@@ -80,8 +80,10 @@ def test_public_pages_load(client, db):
     home = client.get("/").text
     assert daily.question()[1] in home and "Draw where you are looking" in home             # today's question, and the map regions
     assert "keep 60%" in home and "60%" in client.get("/partners").text                     # the split is on show for matchmakers
-    assert "fonts.googleapis.com" not in home                                               # fonts come from this site
-    assert client.get("/static/vendor/fonts/mukta-latin-400-normal.woff2").status_code == 200
+    assert "api.fontshare.com/v2/css?f[]=satoshi@400,500,700,900" in home                   # the typeface, from its foundry
+    for asset in ("img/now-day.jpg", "img/old-gray.jpg", "img/share.jpg", "img/favicon.svg", "css/vow.css"):
+        assert client.get("/static/" + asset).status_code == 200, asset
+    assert "#EBFF57" in home and "#7B1E3C" not in home                                       # the lime pop, not the old burgundy
     assert counted(db, "visit") >= 1
 
 
@@ -238,8 +240,14 @@ def test_daily_picks_without_names_and_mutual_interest(client, db):
     assert mine.candidate_id == rohan.id and "They are interested in you" in mine.reasons and "Rohan" not in page
     assert "Matches what you asked for: Age 26 to 32; Same city as me" in mine.reasons
     assert "1 person is interested in you" in page and "30 km around Patiala" in page
-    r = client.post(f"/me/{asha.token}/pick/{mine.id}", data={"action": "interested"}, follow_redirects=True)
-    assert "They said yes too" in r.text and counted(db, "mutual") == 1
+    r = client.post(f"/me/{asha.token}/pick/{mine.id}", data={"action": "interested"}, follow_redirects=False)
+    assert r.headers["location"] == f"/me/{asha.token}/match/{mine.id}"                 # both said yes: its own screen
+    r = client.get(r.headers["location"])
+    assert "They said yes too" in r.text and "Man, " in r.text and "Rohan" not in r.text and "9811122233" not in r.text
+    assert counted(db, "mutual") == 1
+    his = db.query(Pick).filter(Pick.viewer_id == rohan.id).one()
+    assert "They said yes too" in client.get(f"/me/{rohan.token}/match/{his.id}").text   # he sees it too
+    assert client.get(f"/me/{rohan.token}/match/{mine.id}").status_code == 404           # but not through her pick
     intro = db.query(IntroRequest).filter(IntroRequest.status == "approved").one()
     assert {intro.profile_id, db.query(Profile).filter(Profile.code == intro.requester_code).one().id} == {asha.id, rohan.id}
     assert "Asha" in client.get(f"/me/{asha.token}").text                              # her own first name, on her own page
@@ -250,17 +258,18 @@ def test_question_of_the_day(client, db):
     rohan = db.query(Profile).filter(Profile.full_name == "Rohan Mehta").one()
     key, text, options = daily.question()
     page = client.get(f"/me/{asha.token}").text
-    assert text in page and page.count('name="choice"') == len(options) and "(you)" not in page    # no results before answering
+    assert text in page and page.count('name="choice"') == len(options) and "Your answer" not in page    # no results before answering
     assert client.post(f"/me/{asha.token}/answer", data={"choice": "not an option"}, follow_redirects=False).status_code == 303
     assert db.query(Answer).count() == 0
     r = client.post(f"/me/{asha.token}/answer", data={"choice": options[0]}, follow_redirects=True)
-    assert f"{options[0]} (you)" in r.text and "100%" in r.text and "1-day streak" in r.text
+    assert f'<li class="choice mine">{options[0]}<span class="yours">Your answer</span>' in r.text
+    assert "100%" in r.text and "1-day streak" in r.text
     client.post(f"/me/{asha.token}/answer", data={"choice": options[1]})                   # one answer a day
     db.refresh(asha)
     assert [a.choice for a in asha.answers] == [options[0]] and daily.streak(asha) == 1
     asha.answers[0].day = track.today() - timedelta(days=len(daily.QUESTIONS))             # weeks later the question comes round again
     db.commit()
-    assert "(you)" not in client.get(f"/me/{asha.token}").text
+    assert "Your answer" not in client.get(f"/me/{asha.token}").text
     client.post(f"/me/{asha.token}/answer", data={"choice": options[1]})
     client.post(f"/me/{asha.token}/answer", data={"choice": options[0]})
     db.refresh(asha)

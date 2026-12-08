@@ -231,7 +231,7 @@ def vendors(request: Request, db=Depends(get_db), user=Depends(admin_required)):
         F("name", "Name", required=True), F("category", "Type", "select", options=choices.VENDOR_CATEGORIES, required=True),
         F("city", "City", required=True, help="Used to place the pin."), F("price_from_inr", "Price from (₹)", "number", min=0),
         F("phone", "Phone (private)", "tel"), F("about", "One line about them")], "Add service")
-    return page(request, user, "Wedding services", intro="Pandits, singers and sufi groups shown as gold pins on the map. "
+    return page(request, user, "Wedding services", intro="Pandits, singers and sufi groups shown as diamond pins on the map. "
                 "Their phone number stays private; people enquire through you.", forms=[add],
                 tables=[table("", ["Name", "Type", "City", "From", "About", "Map"], rows)])
 

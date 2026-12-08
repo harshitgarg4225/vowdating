@@ -132,8 +132,25 @@ async def act(request: Request, token: str, pick_id: int, slug: str | None = Non
         for person in (m, cand):
             whatsapp.send_event(db, "mutual_interest", person.whatsapp, [person.full_name.split()[0]], name=person.full_name)
         whatsapp.ops_alert(db, f"Mutual interest: {m.code} and {cand.code}. Introduce them.")
-    flash(request, "They said yes too. We will introduce you both on WhatsApp.")
-    return back
+    return up(request, "/pick/", f"/match/{pick.id}")
+
+
+@route("GET", "/me/{token}/match/{pick_id}")
+def match(request: Request, token: str, pick_id: int, slug: str | None = None, db=Depends(get_db), user=Depends(current_user)):
+    """Both said interested. Shown once, straight after the second yes; also reachable again from the link."""
+    m = find(db, token)
+    pick = db.get(Pick, pick_id)
+    if not pick or pick.viewer_id != m.id:
+        raise HTTPException(404)
+    cand = pick.candidate
+    both = pick.action == "interested" and db.query(Pick).filter(
+        Pick.viewer_id == cand.id, Pick.candidate_id == m.id, Pick.action == "interested").first()
+    if not both:
+        return up(request, "/match/")
+    from_scroll = pick.source == "scroll"
+    return render(request, "match.html", brand=brand_for(request, db, slug, m, user), bare=True, m=m, cand=cand,
+                  same=daily.shared(m, cand)[:3], from_scroll=from_scroll,
+                  back=request.url.path.rsplit("/match/", 1)[0] + ("/explore" if from_scroll else ""))
 
 
 # ---------------------------------------------------------------- the question of the day (app/daily.py)

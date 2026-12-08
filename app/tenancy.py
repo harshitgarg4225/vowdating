@@ -22,8 +22,8 @@ class Brand:
     name: str = "VOW"
     tagline: str = "Meet someone you would say your vows with."
     logo_text: str = "VOW"
-    primary: str = "#7B1E3C"
-    accent: str = "#C9A24B"
+    primary: str = "#EBFF57"       # lime: the pop colour
+    accent: str = "#9EF8E8"        # mint: the second pop
     base: str = ""                 # URL prefix for links: "" or "/p/<slug>"
     partner: object = None
 
@@ -45,10 +45,10 @@ class Brand:
 
 
 def readable_on(hex_colour: str) -> str:
-    """Cream text on dark colours, ink on light ones, so a partner's palette stays legible."""
+    """White text on dark colours, ink on light ones, so a partner's palette stays legible."""
     lin = lambda c: c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4  # noqa: E731
     r, g, b = (lin(int(hex_colour[i:i + 2], 16) / 255) for i in (1, 3, 5))
-    return "#FFF8EC" if 0.2126 * r + 0.7152 * g + 0.0722 * b < 0.30 else "#1A1F33"
+    return "#FFFFFF" if 0.2126 * r + 0.7152 * g + 0.0722 * b < 0.30 else "#111111"
 
 
 def _from_partner(p: Partner, base: str) -> Brand:

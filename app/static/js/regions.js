@@ -4,7 +4,7 @@
 (function () {
   var box = document.getElementById('regions');
   if (!box || !window.L) return;
-  var MAX = +box.dataset.max || 3, START_KM = 30, COLOURS = ['#B03060', '#C9A24B', '#3F63C8'];
+  var MAX = +box.dataset.max || 3, START_KM = 30, COLOURS = ['#111111', '#0E9F8A', '#8A9C00'];
   var list = document.getElementById('region_list'), note = document.getElementById('region_note'),
       value = document.getElementById('region_value'), cityInput = document.getElementById('region_city'),
       addBtn = document.getElementById('region_add'), toggle = document.getElementById('region_toggle'),

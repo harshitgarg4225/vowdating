@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_card.html" import person_card, pick_actions, tabbar %}
+{% from "_card.html" import icon, person_card, pick_actions, tabbar %}
 {% block title %}Your scroll · {{ brand.name }}{% endblock %}
 {% block head %}<meta name="robots" content="noindex">{% endblock %}
 {% set here = brand.base ~ '/me/' ~ m.token %}
@@ -10,12 +10,12 @@
 <section class="me">
 <header class="me-top">
 <p class="hello">Your scroll</p>
-<h1>{{ seen }} of {{ scroll.allowed }} seen</h1>
-<div class="meter gold" role="progressbar" aria-valuenow="{{ seen }}" aria-valuemin="0" aria-valuemax="{{ scroll.allowed }}" aria-label="Profiles seen in your scroll"><span style="width:{{ (100 * seen / scroll.allowed)|round|int if scroll.allowed else 100 }}%"></span></div>
+<h1>{{ seen }} of {{ scroll.allowed }} seen.</h1>
+<div class="meter" role="progressbar" aria-valuenow="{{ seen }}" aria-valuemin="0" aria-valuemax="{{ scroll.allowed }}" aria-label="Profiles seen in your scroll"><span style="width:{{ (100 * seen / scroll.allowed)|round|int if scroll.allowed else 100 }}%"></span></div>
 <p class="lede">Everyone who fits, best first. The first {{ scroll.free }} are free. Each friend who joins through your link and adds a photo opens {{ scroll.per }} more.</p>
 </header>
 
-{% for kind, msg in flashes %}<p class="flash {{ 'bad' if kind == 'bad' else '' }}" role="status">{{ msg }}</p>{% endfor %}
+{% for kind, msg in flashes %}<p class="flash {{ 'bad' if kind == 'bad' else '' }}" role="status" style="margin-top:16px">{{ msg }}</p>{% endfor %}
 
 {% if m.status == 'paused' %}
 <form method="post" action="{{ here }}/resume" class="card warn stack"><h3>Your profile is paused</h3><p>The scroll opens again when you are back.</p><div><button class="btn" type="submit">I am still looking</button></div></form>
@@ -28,17 +28,17 @@
 <div id="more">
 {% if m.status == 'paused' %}
 {% elif scroll.left and waiting %}
-<form method="post" action="{{ here }}/explore/more" class="morebar"><button class="btn" type="submit">Show {{ [page, scroll.left, waiting]|min }} more</button><span class="fine">{{ scroll.left }} left in your scroll</span></form>
+<form method="post" action="{{ here }}/explore/more" class="morebar"><button class="btn big" type="submit">Show {{ [page, scroll.left, waiting]|min }} more<span class="dotico end">{{ icon('arrow', 20) }}</span></button><span class="fine">{{ scroll.left }} left in your scroll</span></form>
 {% elif waiting %}
-<div class="card glow gate stack">
+<div class="card gate stack">
 <h2>You have seen all {{ scroll.allowed }}.</h2>
 <p><b>{{ waiting }}</b> more {{ 'person is' if waiting == 1 else 'people are' }} waiting in your scroll. Bring a friend: when they join through your link and add a photo, {{ scroll.per }} more open for you.</p>
 <p class="copy">{{ invite }}</p>
-<div class="row"><a class="btn gold" href="https://wa.me/?text={{ ('I am on ' ~ brand.name ~ ' to find someone serious. Five picks a day, no biodata PDFs. Join here: ' ~ invite)|urlencode }}" target="_blank" rel="noopener">Share on WhatsApp</a></div>
-<p class="fine">{% if scroll.friends %}{{ scroll.friends }} {{ 'friend has' if scroll.friends == 1 else 'friends have' }} joined so far. {% endif %}{% if scroll.waiting %}{{ scroll.waiting }} joined but {{ 'has' if scroll.waiting == 1 else 'have' }} not added a photo yet; a nudge from you helps. {% endif %}Your {{ settings.picks_per_day }} picks still arrive every morning.</p>
+<div class="row"><a class="btn" href="https://wa.me/?text={{ ('I am on ' ~ brand.name ~ ' to find someone serious. Five picks a day, no biodata PDFs. Join here: ' ~ invite)|urlencode }}" target="_blank" rel="noopener">Share on WhatsApp</a></div>
+<p class="fine" style="color:inherit;opacity:.75">{% if scroll.friends %}{{ scroll.friends }} {{ 'friend has' if scroll.friends == 1 else 'friends have' }} joined so far. {% endif %}{% if scroll.waiting %}{{ scroll.waiting }} joined but {{ 'has' if scroll.waiting == 1 else 'have' }} not added a photo yet; a nudge from you helps. {% endif %}Your {{ settings.picks_per_day }} picks still arrive every morning.</p>
 </div>
 {% else %}
-<div class="card stack"><h3>You have seen everyone who fits right now</h3><p>{% if has_regions %}Widening a circle on your map lets more people in. {% endif %}New members join every day, and they show up here and in your morning picks.</p>{% if has_regions %}<div><a class="btn small ghost" href="{{ brand.base }}/start/regions">Change where</a></div>{% endif %}</div>
+<div class="card stack" style="margin-top:20px"><h3>You have seen everyone who fits right now</h3><p>{% if has_regions %}Widening a circle on your map lets more people in. {% endif %}New members join every day, and they show up here and in your morning picks.</p>{% if has_regions %}<div><a class="btn small" href="{{ brand.base }}/start/regions">Change where</a></div>{% endif %}</div>
 {% endif %}
 </div>
 </section>

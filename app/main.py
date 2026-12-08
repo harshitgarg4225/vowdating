@@ -29,6 +29,10 @@ async def lifespan(app: FastAPI):
         seed.ensure_plans(db)
         seed.ensure_partner_plans(db)
         memory.seed(db)
+        db.query(models.Partner).filter(models.Partner.color_primary == "#7B1E3C",
+                                        models.Partner.color_accent == "#C9A24B").update(
+            {"color_primary": Brand.primary, "color_accent": Brand.accent})      # the defaults before the redesign
+        db.commit()
         if settings.seed_demo:
             seed.seed_demo(db)
     task = asyncio.create_task(jobs.scheduler()) if settings.jobs_enabled else None

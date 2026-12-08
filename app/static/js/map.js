@@ -1,4 +1,4 @@
-// The public map: anonymous singles (round burgundy pins) and wedding services (gold diamonds).
+// The public map: anonymous singles (round pins) and wedding services (diamonds).
 // regions.js draws the visitor's circles on the same map, so the map and the pins are shared.
 (function () {
   var el = document.getElementById('vowmap');

@@ -1,19 +1,22 @@
+{# Small line icons, drawn in the text colour. #}
+{% macro icon(name, size=18) %}<svg viewBox="0 0 24 24" width="{{ size }}" height="{{ size }}" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">{% if name == 'check' %}<path d="M5 12.5l4.5 4.5L19 7.5"/>{% elif name == 'cross' %}<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>{% elif name == 'arrow' %}<path d="M5 12h14M13 6l6 6-6 6"/>{% elif name == 'heart' %}<path fill="currentColor" stroke="none" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>{% endif %}</svg>{% endmacro %}
+
 {# One person, as another member or a partner sees them: photos and details, never the name or number. #}
 {% macro person_card(p, why='', blur=false, same=()) %}
 <div class="shotwrap">
 <div class="gallery" tabindex="0" aria-label="Photos">
-{% for ph in p.photos %}<img src="{{ photo_url(ph, 'blur' if blur else 'card') }}" alt="{{ 'Blurred photo' if blur else 'Photo ' ~ loop.index }}" loading="lazy">{% else %}<div class="none">{{ 'Demo profile, no photos' if p.is_demo else 'No photos yet' }}</div>{% endfor %}
-</div>
-<div class="cap">
-<h3>{{ p.gender }}, {{ p.age }}</h3>
-<p>{{ p.current_city.split(',')[0] }}</p>
+{% for ph in p.photos %}<img src="{{ photo_url(ph, 'blur' if blur else 'card') }}" alt="{{ 'Blurred photo' if blur else 'Photo ' ~ loop.index }}" loading="lazy">{% else %}<div class="none"><span>{{ 'Demo profile, no photos' if p.is_demo else 'No photos yet' }}</span></div>{% endfor %}
 </div>
 {% if p.photos|length > 1 %}<span class="count">{{ p.photos|length }} photos, swipe</span>{% endif %}
 </div>
+<div class="who">
+<h3>{{ p.gender }}, {{ p.age }}</h3>
+<p>{{ p.current_city.split(',')[0] }}</p>
+</div>
 <div class="pick-body">
-{% if p.income_status == 'verified' or p.is_demo %}<p class="marks">{% if p.income_status == 'verified' %}{{ badge('Income verified', 'good') }} {% endif %}{% if p.is_demo %}{{ badge('Demo profile', 'muted') }}{% endif %}</p>{% endif %}
+{% if p.income_status == 'verified' or p.is_demo %}<p class="marks">{% if p.income_status == 'verified' %}{{ badge('Income verified', 'good') }}{% endif %}{% if p.is_demo %}{{ badge('Demo profile', 'muted') }}{% endif %}</p>{% endif %}
 {% if blur and p.photos %}<p class="fine">Their photos are blurred until you add yours.</p>{% endif %}
-{% if why %}<p class="why"><b>Why this pick.</b> {{ why }}</p>{% endif %}
+{% if why %}<p class="why"><b>Why this pick</b>{{ why }}</p>{% endif %}
 {% if same %}<ul class="same" aria-label="You answered the same">{% for question, choice in same %}<li>You both said <b>{{ choice }}</b></li>{% endfor %}</ul>{% endif %}
 <ul class="facts">{% for label, value in public_facts(p) %}<li><b>{{ label }}:</b> {{ value }}</li>{% endfor %}</ul>
 {% if p.about %}<p class="about">{{ p.about }}</p>{% endif %}
@@ -24,7 +27,7 @@
 {# Interested or pass, or what they already said. `here` is the member's own address. #}
 {% macro pick_actions(pk, here) %}
 {% if pk.action %}<p class="acted">{{ 'You said interested.' if pk.action == 'interested' else 'You passed.' }}</p>
-{% else %}<form method="post" action="{{ here }}/pick/{{ pk.id }}" class="decide"><button class="btn" type="submit" name="action" value="interested"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>Interested</button><button class="btn ghost" type="submit" name="action" value="pass">Pass</button></form>{% endif %}
+{% else %}<form method="post" action="{{ here }}/pick/{{ pk.id }}" class="decide"><button class="btn" type="submit" name="action" value="interested"><span class="dotico start">{{ icon('heart', 18) }}</span>Interested</button><button class="btn ghost" type="submit" name="action" value="pass">Pass</button></form>{% endif %}
 {% endmacro %}
 
 {# The three places a member can be. #}

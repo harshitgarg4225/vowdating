@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_card.html" import icon %}
 {% block title %}{{ brand.name }} · {% if brand.is_platform %}matchmaking for people ready to marry{% else %}{{ brand.tagline }}{% endif %}{% endblock %}
 {% block head %}<link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css">{% endblock %}
 {% block content %}
@@ -6,7 +7,7 @@
 <div class="pitch">
 {% if brand.is_platform %}<h1>Find the one you would say your vows to.</h1>{% else %}<p class="eyebrow">{{ brand.name }}</p><h1>{{ brand.tagline }}</h1>{% endif %}
 <p class="lede">Matchmaking for people who are done with biodata PDFs and endless swiping. Five people a day chosen for you, incomes checked by a person, and an introduction on WhatsApp once you both say yes.</p>
-<div class="row"><a class="btn gold big" href="{{ brand.base }}/start">Create your profile</a><a class="btn ghost" href="#map">See who is nearby</a></div>
+<div class="row"><a class="btn big" href="{{ brand.base }}/start">Create your profile<span class="dotico end">{{ icon('arrow', 20) }}</span></a><a class="btn big ghost" href="#map">See who is nearby</a></div>
 <p class="fine">Two minutes, one question at a time. Your name, photo and number never appear on the map.</p>
 {% if stats.members %}<dl class="reach">
 <div><dt>members</dt><dd>{{ stats.members }}</dd></div>
@@ -15,23 +16,30 @@
 </dl>{% endif %}
 </div>
 <div class="art">
-<div class="arch"><img class="now" src="/static/img/now-beach.jpg" width="1500" height="1500" alt="Illustration: a woman in a burgundy lehenga and a man in an ivory sherwani talk over coffee at a beach table at sunset"></div>
-<div class="old"><img src="/static/img/old-way.jpg" width="1000" height="1417" alt="Faded illustration of a formal family meeting in a drawing room"><span class="stamp">Cancelled</span></div>
-<span class="float f1">Five picks, every morning</span>
-<span class="float f2">Income checked by a person</span>
+<figure class="snap old">
+<img src="/static/img/old-gray.jpg" width="1000" height="750" alt="Gray illustration of a formal family meeting in a drawing room">
+<figcaption><b><s>The drawing-room interview</s></b><span>Ten relatives, one tray of tea.</span></figcaption>
+<span class="tag"><i>{{ icon('cross', 14) }}</i>Cancelled</span>
+</figure>
+<figure class="snap now">
+<img src="/static/img/now-day.jpg" width="1100" height="1100" alt="Illustration: a woman in a lime lehenga and a man in a white sherwani talk over coffee at a beach table">
+<figcaption><b>Coffee, just the two of you</b><span>Families join when you are both ready.</span></figcaption>
+<span class="tag yes"><i>{{ icon('check', 14) }}</i>This way</span>
+</figure>
+<span class="float">{{ settings.picks_per_day }} picks every morning</span>
 </div>
 </div></section>
 
 <section class="pollwrap"><div class="wrap">
 <form method="post" action="{{ brand.base }}/poll" class="poll">
-<div class="ask"><p class="eyebrow">Today's question</p><h2>{{ poll.text }}</h2></div>
-<div class="opts">{% for o in poll.options %}<button class="opt" type="submit" name="choice" value="{{ o }}">{{ o }}</button>{% endfor %}</div>
-<p class="fine">Tap your answer. It goes onto the profile you make next, which takes two minutes, and then you see how everyone else answered.{% if poll.votes >= 10 %} {{ poll.votes }} people have answered this one.{% endif %}</p>
+<div class="ask"><p class="eyebrow">Question of the day</p><h2>{{ poll.text }}</h2>
+<p class="fine">Tap your answer. It goes onto the profile you make next, which takes two minutes, and then you see how everyone else answered.{% if poll.votes >= 10 %} {{ poll.votes }} people have answered this one.{% endif %}</p></div>
+<div class="choices">{% for o in poll.options %}<button class="choice" type="submit" name="choice" value="{{ o }}">{{ o }}</button>{% endfor %}</div>
 </form>
 </div></section>
 
 <section class="band" id="how"><div class="wrap">
-<h2>Three steps, no <span class="nb">drawing-room</span> interview.</h2>
+<h2>Three steps. No <span class="nb">drawing-room</span> interview.</h2>
 <div class="grid3">
 <div class="card step"><span class="num">1</span><h3>Answer a few taps</h3><p>One question at a time, no long form. Tell us the three things that matter most, or one thing in your own words, draw where they should live, and add your photos.</p></div>
 <div class="card step"><span class="num">2</span><h3>See who fits</h3><p>Five people every morning, chosen around what you asked for, and {{ free_scroll }} more to scroll whenever you like. Photos and details, never a name.</p></div>
@@ -41,7 +49,7 @@
 
 <section class="band navy" id="map"><div class="wrap">
 <div class="maphead">
-<div class="stack" style="gap:10px"><h2>Who is looking near you</h2>
+<div class="stack" style="gap:12px"><h2>Who is looking near you.</h2>
 <p class="lede">Every round pin is a person who wants to get married. You see their age, field of work and rough area. Nothing more until both of you agree to an introduction.</p></div>
 <div class="stack" style="gap:10px">
 <div class="chips" role="group" aria-label="Show on the map">
@@ -58,10 +66,10 @@
 <form method="post" action="{{ brand.base }}/regions/hold" id="region_go" class="row" hidden>
 <input type="hidden" name="regions" id="region_value" value="[]">
 <b id="region_count"></b>
-<button class="btn gold small" type="submit">Create my profile with these areas</button>
+<button class="btn pop small" type="submit">Create my profile with these areas</button>
 </form>
 </div>
-{% if has_demo %}<p style="margin-top:14px"><span class="demo-note">Some pins are demo data while the first members join. They are marked when you tap them.</span></p>{% endif %}
+{% if has_demo %}<p style="margin-top:16px"><span class="demo-note">Some pins are demo data while the first members join. They are marked when you tap them.</span></p>{% endif %}
 </div></section>
 
 <section class="band paper" id="day"><div class="wrap">
@@ -107,12 +115,12 @@
 <section class="band navy"><div class="wrap grid2" style="align-items:center">
 <div class="stack"><h2>Matchmakers, run this under your own name.</h2>
 <p class="lede">Your brand, your colours, your prices. You keep {{ 100 - share }}% of what your clients pay and VOW's share is {{ share }}%. Opening a profile from our network costs {{ price|inr }} on top.</p></div>
-<div><a class="btn gold" href="/partners">See how partners work</a></div>
+<div><a class="btn big pop" href="/partners">See how partners work<span class="dotico end">{{ icon('arrow', 20) }}</span></a></div>
 </div></section>
 {% endif %}
 
 <section class="band" id="faq"><div class="wrap narrow">
-<h2 style="margin-bottom:24px">Questions people ask</h2>
+<h2 style="margin-bottom:28px">Questions people ask.</h2>
 <details><summary>Who can see my details?</summary><p>On the public map, only your age, your field of work and a rough area, rounded to about a kilometre. Your photos and details go only to the people we show you to and to matchmakers working with VOW. Your name, number and documents are never shown.</p></details>
 <details><summary>How is income verified?</summary><p>You upload an offer letter, a salary slip or an ITR. A person on the team compares it with what you entered and marks your profile verified. Nobody else sees the document.</p></details>
 <details><summary>How does an introduction happen?</summary><p>Two ways. Say interested on someone we showed you; if they say interested on you too, we connect you both on WhatsApp. Or tap a pin on the map and ask for an intro, and we ask them first. Either way, nothing is shared unless both of you agree.</p></details>
@@ -122,7 +130,7 @@
 <details><summary>What do I see about the people you pick for me?</summary><p>Their photos and their details: age, city, work, education, family and more. Never their name or number. Those are shared only when both of you say interested.</p></details>
 {% if brand.is_platform %}<details><summary>I am a matchmaker. Can I use this for my clients?</summary><p>Yes. You get your own branded page and set your own prices. You keep {{ 100 - share }}% of what your clients pay; VOW's share is {{ share }}%. Opening a profile from our network costs {{ price|inr }} on top. <a href="/partners">Apply here</a>.</p></details>{% endif %}
 </div></section>
-{% if top_cities %}<section class="band tight paper"><div class="wrap"><h3>By city</h3><p class="cities">{% for c, n in top_cities %}<a href="/singles/{{ c|lower|replace(' ', '-') }}">{{ c }} ({{ n }})</a>{% endfor %}</p></div></section>{% endif %}
+{% if top_cities %}<section class="band tight"><div class="wrap"><h3>By city</h3><p class="cities">{% for c, n in top_cities %}<a href="/singles/{{ c|lower|replace(' ', '-') }}">{{ c }} ({{ n }})</a>{% endfor %}</p></div></section>{% endif %}
 {% endblock %}
 {% block scripts %}
 <script id="city_points" type="application/json">{{ city_points|tojson }}</script>

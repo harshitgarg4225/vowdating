@@ -60,7 +60,7 @@ A visitor who taps an answer to today's question on the home page, or draws circ
 - same answers to the question of the day; seen in the last three days (up) or quiet for two weeks (down)
 - small boosts for photos and a verified income
 
-Members see photos and details, never a name or number. If they have no photos of their own, other people's photos are blurred on the server. When both say interested, an intro appears in your dashboard as approved and both get a WhatsApp message.
+Members see photos and details, never a name or number. If they have no photos of their own, other people's photos are blurred on the server. When both say interested, the member sees a both-said-yes screen with anything the two answered alike, an intro appears in your dashboard as approved, and both get a WhatsApp message.
 
 ## Who sees what
 
@@ -174,7 +174,21 @@ Webhook for replies: `https://<your site>/webhooks/whatsapp/<interakt|aisensy|gu
 
 ## Design
 
-`app/static/css/vow.css`: navy into burgundy with brushed gold, on cream. Every gradient is built from `--primary` and `--accent`, so a partner's colours carry through their whole site. Fonts (Playfair Display, Mukta; SIL Open Font License) are served from `app/static/vendor/fonts`, so pages make no request to an outside font host.
+`app/static/css/vow.css`. The look comes from the owner's references: a sand background, white cards with large rounded corners, ink-black type and pill buttons, and two pops.
+
+| | |
+| --- | --- |
+| Lime `#EBFF57` | `--primary`, the pop: the one thing to tap, the chosen answer, highlights |
+| Mint `#9EF8E8` | `--accent`, the second pop |
+| Sand `#F0EFE9` | the page |
+| Gray `#808080` | secondary detail (text uses a darker gray, `--muted`, so it stays readable) |
+| Ink `#111111`, white | type, buttons, cards |
+
+- **Type** is Satoshi (Indian Type Foundry), loaded from Fontshare with the link in `templates/_fonts.html`. Its licence is the foundry's own, not an open one, so the files are not copied into this repository; system fonts stand in until it arrives.
+- **Partner sites** swap `--primary` and `--accent` for the partner's two colours. Text on them uses `--on-primary` / `--on-accent`, worked out in `app/tenancy.py`.
+- **Sections** are either open on the sand or a rounded slab: `band paper` (white), `band navy` (ink), `band primary` (the pop colour).
+- **Artwork**: the two hero pictures and the share preview are made from VOW's own illustrations in the same four colours (`static/img`). The wordmark is drawn from plain shapes in `templates/_logo.html`.
+- **Member screens**: profile cards with an inset photo and a large label, the question of the day as coloured tiles, and a both-said-yes screen (`templates/match.html`).
 
 ## Deploying
 
