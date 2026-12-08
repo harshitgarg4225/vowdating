@@ -70,7 +70,7 @@ async def setup(request: Request, db=Depends(get_db)):
     email, password = (form.get("email") or "").strip().lower(), form.get("password") or ""
     error = ""
     if settings.setup_token and not hmac.compare_digest(form.get("token") or "", settings.setup_token):
-        error = "That set-up code is not right. Copy SETUP_TOKEN from Railway, under Variables."
+        error = "That set-up code is not right. Copy SETUP_TOKEN from the web service's Variables in Railway."
     elif not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", email):
         error = "Enter your email address."
     elif len(password) < 10:
