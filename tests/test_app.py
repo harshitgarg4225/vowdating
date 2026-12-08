@@ -7,11 +7,11 @@ import httpx
 from fastapi.testclient import TestClient
 from PIL import Image
 
-from app import daily, geo, memory, prefs, track
+from app import daily, geo, membership, memory, prefs, track
 from app.config import settings
 from app.main import app
-from app.models import (Answer, Event, Experiment, IncomeDocument, IntroRequest, Note, Partner, Payment, Photo, Pick, Profile,
-                        Unlock, WhatsAppMessage, now)
+from app.models import (Answer, Event, Experiment, IncomeDocument, IntroRequest, Note, Partner, Payment, Photo, Pick, PlanRequest,
+                        Profile, Unlock, WhatsAppMessage, now)
 from app.services import rates, wallet, whatsapp
 
 PDF = b"%PDF-1.4\n% a tiny stand-in for a salary slip\n"
@@ -294,7 +294,7 @@ def test_daily_picks_without_names_and_mutual_interest(client, db):
     mine = db.query(Pick).filter(Pick.viewer_id == asha.id).one()
     assert mine.candidate_id == rohan.id and "They are interested in you" in mine.reasons and "Rohan" not in page
     assert "Matches what you asked for: Age 26 to 32; Same city as me" in mine.reasons
-    assert "1 person is interested in you" in page and "30 km around Patiala" in page
+    assert "1 person is interested in you" in page and "30 km around Patiala" in client.get(f"/me/{asha.token}/you").text
     r = client.post(f"/me/{asha.token}/pick/{mine.id}", data={"action": "interested"}, follow_redirects=False)
     assert r.headers["location"] == f"/me/{asha.token}/match/{mine.id}"                 # both said yes: its own screen
     r = client.get(r.headers["location"])
@@ -370,51 +370,156 @@ def test_map_regions_decide_who_is_shown(db):
     db.commit()
 
 
-def test_scroll_is_free_to_a_limit_and_friends_open_more(client, db):
+def test_free_profiles_run_out_then_a_plan_or_a_friend(client, db):
+    """Picks, scroll and map share one count. When it is used up: a plan, or a friend."""
     client.post("/login", data=ADMIN)
-    r = client.post("/admin/rates", data={"platform_share_pct": "40", "unlock_price_inr": "50", "free_scroll": "2",
+    r = client.post("/admin/rates", data={"platform_share_pct": "40", "unlock_price_inr": "50", "free_scroll": "3",
                                           "scroll_per_referral": "2"}, follow_redirects=True)
-    assert "Saved" in r.text and rates.get(db, "free_scroll") == 2
-    assert "0 to 100" in client.post("/admin/rates", data={"platform_share_pct": "140", "unlock_price_inr": "50", "free_scroll": "2",
+    assert "Saved" in r.text and rates.get(db, "free_scroll") == 3
+    assert "0 to 100" in client.post("/admin/rates", data={"platform_share_pct": "140", "unlock_price_inr": "50", "free_scroll": "3",
                                                            "scroll_per_referral": "2"}, follow_redirects=True).text
     client.post("/logout")
 
-    women = [make(db, f"Scroll Woman {i}", "Woman", f"91960000000{i}") for i in range(4)]
+    women = [make(db, f"Scroll Woman {i}", "Woman", f"91960000000{i}") for i in range(7)]
     vikram = make(db, "Vikram Sethi", "Man", "919611111111", status="new")
     me = f"/me/{vikram.token}"
-    page = client.get(me + "/explore").text                                              # opening the scroll reveals the first ones
-    shown = db.query(Pick).filter(Pick.viewer_id == vikram.id, Pick.source == "scroll").all()
-    assert len(shown) == 2 and "2 of 2 seen" in page and "Scroll Woman" not in page
-    assert "Show " not in page and "waiting in your scroll" in page and f"ref={vikram.code}" in page    # the limit: invite to go on
+    page = client.get(me).text                                   # three free, so three picks this morning, not five
+    assert db.query(Pick).filter(Pick.viewer_id == vikram.id, Pick.source == "pick").count() == 3
+    assert "3 new today" in page and "0 of 3 profiles left" in page and "the last of your 3 profiles" in page
+    assert page.count("New today") == 3 and "Scroll Woman" not in page
+    page = client.get(me + "/explore").text                      # nothing more to scroll: the wall, with the one door that is open
+    assert "You have seen all 3 of your profiles" in page and "<b>5</b> more people fit" in page       # the other four, and Asha
+    assert "Invite a friend" in page and "Get a plan" not in page and "Show " not in page
     assert client.post(me + "/explore/more", follow_redirects=False).headers["location"].endswith("/explore#more")
-    assert db.query(Pick).filter(Pick.viewer_id == vikram.id).count() == 2 and counted(db, "gate") >= 1
+    assert db.query(Pick).filter(Pick.viewer_id == vikram.id).count() == 3 and counted(db, "gate") >= 1
+    first = db.query(Pick).filter(Pick.viewer_id == vikram.id).order_by(Pick.id).first()
+    client.post(f"{me}/pick/{first.id}", data={"action": "pass"})
+    for pk in db.query(Pick).filter(Pick.viewer_id == vikram.id):                # the next morning
+        pk.day = track.today() - timedelta(days=1)
+    db.commit()
+    page = client.get(me).text                                   # no new picks: the wall is on the home page, old ones stay
+    assert "You have seen all 3 of your profiles" in page and "Still undecided" in page and "New today" not in page
+    assert db.query(Pick).filter(Pick.viewer_id == vikram.id).count() == 3
+    you = client.get(me + "/you").text
+    assert "0 of 3 profiles left" in you and "3 lasts 1 days" in you and "See plans" not in you
 
-    # saying pass in the scroll comes back to the scroll; the daily picks are separate and still arrive
-    r = client.post(f"{me}/pick/{shown[0].id}", data={"action": "pass"}, follow_redirects=False)
-    assert r.headers["location"] == me + "/explore"
-    client.get(me)
-    assert db.query(Pick).filter(Pick.viewer_id == vikram.id, Pick.source == "pick").count() == 3     # the other three of the five
-    assert "You have seen everyone who fits right now" in client.get(me + "/explore").text            # nobody left, so no invite wall
-
-    # more people join. A friend who only joins opens nothing; once she adds a photo, two more open
-    extra = [make(db, f"Later Woman {i}", "Woman", f"91963000000{i}") for i in range(3)]
+    # a friend who only joins opens nothing; the moment she adds a photo, two more open and he is told once
     friend = TestClient(app)
     with friend:
         join(friend, {**ASHA, "full_name": "Friend One", "whatsapp": "9622222222"}, ref=vikram.code)
-        page = client.get(me + "/explore").text
-        assert "3</b> more people are waiting" in page and "has not added a photo yet" in page
+        page = client.get(me + "/invite").text
+        assert "Friend 1" in page and "No photo yet" in page and f"ref={vikram.code}" in page and "Friend One" not in page
+        assert "<svg" in page and "wa.me" in page
+        assert membership.allowance(db, vikram)["left"] == 0
         friend.post("/start/photos", files=[("photos", photo())])
-    from agents import recommender
-    assert recommender.scroll_quota(db, vikram) == (4, 2, 1, 1)
-    r = client.post(me + "/explore/more", follow_redirects=False)
-    assert "#pick-" in r.headers["location"]
-    assert db.query(Pick).filter(Pick.viewer_id == vikram.id, Pick.source == "scroll").count() == 4
-    assert "4 of 4 seen" in client.get(me + "/explore").text
+    a = membership.allowance(db, vikram)
+    assert (a["allowed"], a["used"], a["left"], a["friends"], a["waiting"]) == (5, 3, 2, 1, 0)
+    assert db.query(WhatsAppMessage).filter(WhatsAppMessage.template == "referral_unlocked").count() == 1
+    page = client.get(me).text
+    assert "2 more profiles are open for you" in page and "2 new today" in page
+    assert "2 more profiles are open for you" not in client.get(me).text
+    assert db.query(Pick).filter(Pick.viewer_id == vikram.id).count() == 5
+    assert "2 opened" in client.get(me + "/invite").text
 
-    for p in women + extra:
+    # a plan: he asks on his page, pays VOW by UPI, and the team marks it paid
+    assert "Plans are not on sale yet" in client.get(me + "/upgrade").text
+    client.post("/login", data=ADMIN)
+    client.post("/admin/plans", data={"price_monthly": "999", "active_monthly": "1", "price_per_profile": "30", "active_per_profile": "1"})
+    assert "does not look like a UPI ID" in client.post("/admin/rates/upi", data={"upi_id": "not a upi"}, follow_redirects=True).text
+    client.post("/admin/rates/upi", data={"upi_id": "vow@okbank", "upi_name": "VOW Matchmaking"})
+    client.post("/logout")
+    page = client.get(me + "/upgrade").text
+    assert "₹999" in page and "10 for ₹300" in page and "Get a plan" in client.get(me + "/explore").text
+    assert client.post(me + "/upgrade", data={"plan": "yearly"}).status_code == 422          # not on sale
+    r = client.post(me + "/upgrade", data={"plan": "per_profile", "quantity": "10"}, follow_redirects=True)
+    assert "₹300" in r.text and "vow@okbank" in r.text and "upi://pay?pa=vow%40okbank" in r.text and "am=300" in r.text
+    client.post(me + "/upgrade", data={"plan": "monthly"})                                   # changed his mind: one open request at a time
+    reqs = db.query(PlanRequest).filter(PlanRequest.profile_id == vikram.id).order_by(PlanRequest.id).all()
+    assert [(x.plan_kind, x.status, x.amount_inr) for x in reqs] == [("per_profile", "cancelled", 300), ("monthly", "new", 999)]
+    client.post(f"{me}/upgrade/{reqs[1].id}", data={"reference": "412345678901"})
+    assert "See how to pay" in client.get(me + "/you").text
+    assert client.post(f"/admin/requests/{reqs[1].id}", data={"action": "paid"}, follow_redirects=False).headers["location"] == "/login"
+    client.post("/login", data=ADMIN)
+    page = client.get("/admin/requests").text
+    assert "412345678901" in page and "Vikram Sethi" in page and "Mark paid" in page
+    assert "Marked paid" in client.post(f"/admin/requests/{reqs[1].id}", data={"action": "paid"}, follow_redirects=True).text
+    assert "already decided" in client.post(f"/admin/requests/{reqs[1].id}", data={"action": "paid"}, follow_redirects=True).text
+    db.refresh(vikram)
+    sale = db.query(Payment).filter(Payment.profile_id == vikram.id).one()
+    assert (sale.amount_inr, sale.plan_kind, sale.partner_id, sale.settled, sale.reference) == (999, "monthly", None, True, "412345678901")
+    assert vikram.plan_kind == "monthly" and vikram.plan_until == track.today() + timedelta(days=30)
+    assert membership.allowance(db, vikram)["unlimited"] and counted(db, "paid") == 1 and counted(db, "upgrade") == 2
+    page = client.get(me).text
+    assert "Your monthly plan is on until" in page and "Monthly plan, to" in page
+    assert "Your monthly plan is on until" not in client.get(me).text
+    page = client.get(me + "/explore").text                      # the scroll opens the rest: no limit while the plan runs
+    assert "No limit." in page and "seen everyone who fits" in page
+    assert db.query(Pick).filter(Pick.viewer_id == vikram.id).count() == 8
+
+    # the plan ends: back to the count. The team can add profiles without a sale.
+    vikram.plan_until = track.today() - timedelta(days=1)
+    db.commit()
+    assert membership.allowance(db, vikram)["left"] == 0
+    r = client.post(f"/admin/profiles/{vikram.id}/grant", data={"profiles": "4"}, follow_redirects=True)
+    db.refresh(vikram)
+    assert "Added 4 profiles" in r.text and membership.allowance(db, vikram)["left"] == 1 and "1 of 9 left" in r.text
+    client.post("/logout")
+
+    for p in women:
         p.status = "paused"
     for key, value in (("free_scroll", 20), ("scroll_per_referral", 20)):
         rates.put(db, key, value)
+    db.commit()
+
+
+def test_member_map_shows_only_people_who_fit_and_opens_them(client, db):
+    asha = db.query(Profile).filter(Profile.full_name == "Asha Verma").one()
+    near, far, hidden = make(db, "Map Near", "Man", "919650000001"), make(db, "Map Far", "Man", "919650000002", "Mumbai"), \
+        make(db, "Map Hidden", "Man", "919650000003")
+    hidden.show_on_map = False
+    db.commit()
+    me = f"/me/{asha.token}"
+
+    def pins():
+        page = client.get(me + "/map").text
+        found = json.loads(page.split('<script id="member_pins" type="application/json">')[1].split("</script>")[0])
+        return page, {p["code"]: p for p in found}
+
+    page, by = pins()
+    assert by[near.code]["state"] == "new" and by[far.code]["state"] == "far" and hidden.code not in by     # she drew a circle on Patiala
+    assert set(by[near.code]) == {"code", "lat", "lng", "who", "age", "field", "area", "verified", "state"}  # nothing a stranger may not know
+    assert "Map Near" not in page and "9650000001" not in page and all(p["who"] == "Man" for p in by.values())
+    assert "1 person to open" in page and "1 more outside your areas" in page and '"km": 30' in page
+
+    used = membership.allowance(db, asha)["used"]
+    r = client.post(f"{me}/open/{near.code}", follow_redirects=False)                   # a tap on the pin, then "Open profile"
+    pick = db.query(Pick).filter(Pick.viewer_id == asha.id, Pick.candidate_id == near.id).one()
+    assert pick.source == "map" and r.headers["location"] == f"{me}/profile/{pick.id}"
+    page = client.get(r.headers["location"]).text
+    assert "Man, 30" in page and "Back to the map" in page and "Map Near" not in page and 'value="interested"' in page
+    client.post(f"{me}/open/{near.code}")                                               # opening the same pin again costs nothing
+    assert membership.allowance(db, asha)["used"] == used + 1
+    assert client.post(f"{me}/open/NOSUCH00", follow_redirects=False).headers["location"] == me + "/map"
+    assert client.get(f"/me/{db.query(Profile).filter(Profile.full_name == 'Rohan Mehta').one().token}/profile/{pick.id}").status_code == 404
+    r = client.post(f"{me}/pick/{pick.id}", data={"action": "interested"}, follow_redirects=False)
+    assert r.headers["location"] == me + "/map"                                          # and back to the map she came from
+    _, by = pins()
+    assert by[near.code]["state"] == "interested" and by[near.code]["pick"] == pick.id
+
+    # someone outside her circles can still be opened by choice, and the circles can be redrawn right on the map
+    assert "/profile/" in client.post(f"{me}/open/{far.code}", follow_redirects=False).headers["location"]
+    client.post(me + "/map/regions", data={"regions": json.dumps([PATIALA, {"lat": 19.08, "lng": 72.88, "km": 40}])})
+    db.refresh(asha)
+    assert len(prefs.regions(asha)) == 2
+    client.post(me + "/map/regions", data={"regions": json.dumps([PATIALA])})
+
+    # with nothing left, a pin leads to the plans instead
+    rates.put(db, "free_scroll", membership.allowance(db, asha)["used"])
+    assert client.post(f"{me}/open/{hidden.code}", follow_redirects=False).headers["location"] == me + "/upgrade"
+    assert db.query(Pick).filter(Pick.viewer_id == asha.id, Pick.candidate_id == hidden.id).count() == 0
+    rates.put(db, "free_scroll", 20)
+    for p in (near, far, hidden):
+        p.status = "paused"
     db.commit()
 
 
@@ -489,7 +594,7 @@ def test_partner_split_wallet_and_opening_profiles(client, db):
     page = client.get("/partner/sales").text
     assert "₹1,800 (60%)" in page and "₹1,200 (40%)" in page and "due" in page and "Mark received" not in page
     assert client.post(f"/admin/payments/{sale.id}/settle", follow_redirects=False).headers["location"] == "/login"   # not theirs to settle
-    direct = db.query(Payment).filter(Payment.partner_id.is_(None)).one()
+    direct = db.query(Payment).filter(Payment.partner_id.is_(None), Payment.amount_inr == 500).one()
     assert (direct.platform_share_inr, direct.partner_share_inr, direct.settled) == (500, 0, True)
     client.post("/logout")
 

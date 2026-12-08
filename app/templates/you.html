@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% from "_card.html" import icon, tabbar, newsline %}
+{% block title %}You · {{ brand.name }}{% endblock %}
+{% block head %}<meta name="robots" content="noindex">{% endblock %}
+{% set here = brand.base ~ '/me/' ~ m.token %}
+{% set seen = [a.used, a.allowed]|min %}
+{% block content %}
+<section class="me">
+<header class="me-top">
+<p class="hello">{{ m.full_name.split()[0] }} · your code is {{ m.code }}</p>
+<h1>You.</h1>
+</header>
+
+{{ newsline(news, flashes) }}
+
+<div class="card stack" id="allowance">
+{% if a.unlimited %}
+<h3>{{ a.plan }} plan</h3>
+<p>No limit on profiles until {{ a.until.strftime('%d %b %Y') }}: five picks every morning and as much of the scroll and map as you like.</p>
+{% else %}
+<h3>{{ a.left }} of {{ a.allowed }} profiles left</h3>
+<div class="meter" role="progressbar" aria-valuenow="{{ seen }}" aria-valuemin="0" aria-valuemax="{{ a.allowed }}" aria-label="Profiles seen"><span style="width:{{ (100 * seen / a.allowed)|round|int if a.allowed else 100 }}%"></span></div>
+<p>Your morning picks, the scroll and the map all count towards the same {{ a.allowed }}: {{ a.free }} free{% if a.friends %}, {{ a.friends * a.per }} from {{ a.friends }} {{ 'friend' if a.friends == 1 else 'friends' }} who joined{% endif %}{% if a.extra %}, {{ a.extra }} added{% endif %}. At five picks a day, {{ a.free }} lasts {{ (a.free / settings.picks_per_day)|round(0, 'ceil')|int }} days.</p>
+{% endif %}
+{% if open_request %}<p class="fine">You asked for {{ choices.PLAN_LABEL.get(open_request.plan_kind, 'a plan')|lower }}. <a href="{{ here }}/upgrade#pay">See how to pay</a>.</p>{% endif %}
+<div class="row">
+{% if has_plans and not open_request %}<a class="btn small" href="{{ here }}/upgrade">{{ 'Add to my plan' if a.unlimited else 'See plans' }}</a>{% endif %}
+<a class="btn small {{ 'plain' if has_plans and not open_request else '' }}" href="{{ here }}/invite">Invite a friend, open {{ a.per }} more</a>
+</div>
+</div>
+
+<h2 class="sub" id="profile">Your profile.</h2>
+<div class="card stack">
+<div class="meter" role="progressbar" aria-valuenow="{{ percent }}" aria-valuemin="0" aria-valuemax="100" aria-label="Profile completeness"><span style="width:{{ percent }}%"></span></div>
+<p>Your profile is <b>{{ percent }}%</b> complete. {% if not m.photos %}Add your photos to see theirs and to be shown to others.{% elif todo %}Each answer is one tap and sharpens tomorrow's picks.{% else %}Nothing left to answer.{% endif %}</p>
+{% if not m.photos or todo or (m.income_status == 'unverified' and not m.documents) %}<div><a class="btn small" href="{{ brand.base }}/start/next">{{ 'Add photos' if not m.photos else 'Answer the next question' if todo else 'Add income proof' }}</a></div>{% endif %}
+</div>
+<div class="rows" style="margin-top:10px">
+<a href="{{ brand.base }}/start/prefs"><span><b>What I want</b>{% if wants %}{{ wants|join('; ') }}{% endif %}{% if m.pref_unique %}{{ '; ' if wants else '' }}"{{ m.pref_unique }}"{% endif %}{% if not wants and not m.pref_unique %}Nothing chosen yet{% endif %}</span>{{ icon('arrow', 18) }}</a>
+<a href="{{ here }}/map"><span><b>Where they should live</b>{{ regions|join('; ') if regions else 'Anywhere' }}</span>{{ icon('arrow', 18) }}</a>
+<a href="{{ brand.base }}/start/photos"><span><b>My photos</b>{{ m.photos|length }} of {{ settings.max_photos }} added</span>{{ icon('arrow', 18) }}</a>
+</div>
+
+<h2 class="sub">More.</h2>
+<div class="rows">
+<a href="{{ here }}/invite"><span><b>Invite a friend</b>{{ a.friends }} joined so far{% if a.waiting %}, {{ a.waiting }} yet to add a photo{% endif %}</span>{{ icon('arrow', 18) }}</a>
+<a href="{{ brand.base }}/services"><span><b>Wedding services</b>Kundli matching, pandits, music and more</span>{{ icon('arrow', 18) }}</a>
+<a href="{{ brand.base }}/intro/{{ m.code }}"><span><b>How others see me</b>The card with no name, photo or number, safe to show family</span>{{ icon('arrow', 18) }}</a>
+<a href="{{ brand.base }}/privacy"><span><b>How we handle your details</b></span>{{ icon('arrow', 18) }}</a>
+</div>
+<p class="fine note">This page is your login. Keep the link, or save it to your home screen.</p>
+</section>
+{{ tabbar(here, tab) }}
+{% endblock %}

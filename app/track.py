@@ -11,7 +11,8 @@ IST = timezone(timedelta(hours=5, minutes=30))
 STEPS = [("visit", "Opened the home page"), ("start", "Started joining"), ("joined", "Finished the six questions"),
          ("prefs", "Said what they want"), ("photo", "Added a photo"), ("open", "Opened their picks"),
          ("answered", "Answered the daily question"), ("interested", "Said interested"), ("mutual", "Mutual interest"),
-         ("gate", "Hit the end of the free scroll"), ("referred", "Joined through a friend's link")]
+         ("gate", "Used up their free profiles"), ("upgrade", "Asked for a plan"), ("paid", "Plan paid and started"),
+         ("referred", "Joined through a friend's link")]
 
 
 def today():

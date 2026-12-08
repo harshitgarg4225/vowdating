@@ -8,7 +8,14 @@
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 12, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
   }).addTo(map);
-  var layers = { single: L.layerGroup().addTo(map), service: L.layerGroup().addTo(map) };
+  // singles in one city overlap at most zooms, so they are drawn as one disc with a count until you zoom in
+  var singles = L.markerClusterGroup ? L.markerClusterGroup({
+    showCoverageOnHover: false, maxClusterRadius: 34, spiderfyDistanceMultiplier: 1.6,
+    iconCreateFunction: function (c) {
+      return L.divIcon({ className: 'pinwrap', html: '<span class="pin-many">' + c.getChildCount() + '</span>', iconSize: [40, 40], iconAnchor: [20, 20] });
+    }
+  }) : L.layerGroup();
+  var layers = { single: singles.addTo(map), service: L.layerGroup().addTo(map) };
 
   function icon(kind) {
     // the shape sits on an inner element because Leaflet positions the outer one with its own transform
@@ -43,7 +50,7 @@
   fetch('/api/pins').then(function (r) { return r.json(); }).then(function (d) {
     d.pins.forEach(function (p) {
       var title = p.t === 'single' ? p.who + ', ' + p.age + ', near ' + p.area : p.name + ', ' + p.kind;
-      L.marker([p.lat, p.lng], { icon: icon(p.t), title: title, alt: title }).bindPopup(popup(p)).addTo(layers[p.t]);
+      layers[p.t].addLayer(L.marker([p.lat, p.lng], { icon: icon(p.t), title: title, alt: title }).bindPopup(popup(p)));
     });
     var count = document.getElementById('pincount');
     if (count) count.textContent = d.pins.length + ' pins on the map';

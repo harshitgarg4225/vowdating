@@ -2,17 +2,18 @@
 the engines, the growth funnel with its experiments, and the shared memory."""
 import json
 import os
+import re
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import FileResponse, RedirectResponse
 from sqlalchemy import func
 
-from .. import choices, geo, memory, seed, track
+from .. import choices, geo, membership, memory, seed, track
 from ..config import settings
 from ..dash import F, act, as_int, form, page, row, table
 from ..db import get_db
-from ..models import (Experiment, IncomeDocument, IntroRequest, JobRun, Match, Note, Partner, Payment, Pick, Plan, Profile,
-                      Unlock, VasEnquiry, Vendor, WalletEntry, WhatsAppMessage, now)
+from ..models import (Experiment, IncomeDocument, IntroRequest, JobRun, Match, Note, Partner, Payment, Pick, Plan, PlanRequest,
+                      Profile, Unlock, VasEnquiry, Vendor, WalletEntry, WhatsAppMessage, now)
 from ..security import admin_required
 from ..services import ledger, rates, wallet, whatsapp
 from ..ui import badge, dt, flash, inr, lines, link, render
@@ -57,6 +58,8 @@ def overview(request: Request, db=Depends(get_db), user=Depends(admin_required))
         ("Profiles", real.count(), "/admin/profiles"),
         ("Income proofs to check", db.query(IncomeDocument).filter(IncomeDocument.status == "pending").count(), "/admin/income"),
         ("New intro requests", db.query(IntroRequest).filter(IntroRequest.status == "new").count(), "/admin/intros"),
+        ("Plan requests to confirm", db.query(PlanRequest).filter(PlanRequest.status == "new", PlanRequest.partner_id.is_(None)).count(),
+         "/admin/requests"),
         ("New service enquiries", db.query(VasEnquiry).filter(VasEnquiry.status == "new").count(), "/admin/enquiries"),
         ("Partners awaiting approval", db.query(Partner).filter(Partner.status == "pending").count(), "/admin/partners"),
         ("Picks sent today", db.query(Pick).filter(Pick.day == now().date()).count(), "/admin/engines"),
@@ -97,7 +100,18 @@ def profile_view(pid: int, request: Request, db=Depends(get_db), user=Depends(ad
     from .. import prefs as _prefs
     return render(request, "dash_profile.html", user=user, p=p, title=f"{p.full_name} · {p.code}",
                   wants=[_prefs.describe(c) for c in _prefs.load(p) if _prefs.is_set(c)],
-                  regions=[_prefs.describe_region(r) for r in _prefs.regions(p)], base="/admin")
+                  regions=[_prefs.describe_region(r) for r in _prefs.regions(p)], base="/admin", a=membership.allowance(db, p))
+
+
+@router.post("/profiles/{pid}/grant")
+async def profile_grant(pid: int, request: Request, db=Depends(get_db), user=Depends(admin_required)):
+    """Give a member more profiles without a sale: a goodwill top-up, or to fix a mistake."""
+    p = db.get(Profile, pid)
+    n = as_int((await request.form()).get("profiles"), 1, 500)
+    if not p or n is None:
+        return back(request, f"/profiles/{pid}", "Enter how many profiles to add, 1 to 500.", "bad")
+    membership.start(db, p, "per_profile", n)
+    return back(request, f"/profiles/{pid}", f"Added {n} profiles. They now have {membership.allowance(db, p)['left']} left.")
 
 
 @router.post("/profiles/{pid}")
@@ -329,6 +343,52 @@ async def plans_save(request: Request, db=Depends(get_db), user=Depends(admin_re
     return back(request, "/plans", "Plans saved.")
 
 
+# ---------------------------------------------------------------- plan requests: a member asked, the seller confirms the money
+def request_rows(q, base, show_seller=False):
+    """Rows for the plan-request table. `base` is /admin or /partner; the same table serves both."""
+    rows = []
+    for r in q.order_by(PlanRequest.status != "new", PlanRequest.id.desc()).limit(300):
+        label = choices.PLAN_LABEL.get(r.plan_kind, r.plan_kind) + (f", {r.quantity} profiles" if r.plan_kind == "per_profile" else "")
+        person = lines(link(f"{base}/{'profiles' if base == '/admin' else 'clients'}/{r.profile_id}", r.profile.code), r.profile.full_name)
+        cells = [dt(r.created_at), person] + ([r.partner.brand_name if r.partner else "VOW"] if show_seller else []) + [
+            label, inr(r.amount_inr), r.reference or "Not given yet", badge(r.status)]
+        acts = [act("Mark paid", f"{base}/requests/{r.id}", "good", action="paid"),
+                act("Cancel", f"{base}/requests/{r.id}", action="cancel")] if r.status == "new" else []
+        rows.append(row(cells, acts))
+    return rows
+
+
+def decide_request(db, rid, action, user, partner_id=None):
+    """Mark a plan request paid or cancelled. -> a message for the person who clicked, or None when it is not theirs."""
+    r = db.get(PlanRequest, rid)
+    if not r or r.status != "new" or (partner_id and r.partner_id != partner_id):
+        return None
+    if action == "paid":
+        membership.mark_paid(db, r, user.id, link=f"{settings.public_url}/me/{r.profile.token}")
+        return f"Marked paid. The sale is recorded and {r.profile.code} can carry on."
+    r.status, r.decided_at = "cancelled", now()
+    db.commit()
+    return "Request cancelled."
+
+
+@router.get("/requests")
+def plan_requests(request: Request, db=Depends(get_db), user=Depends(admin_required)):
+    vpa = rates.text(db, "upi_id")
+    return page(request, user, "Plan requests",
+                intro="Members who asked for a plan on their page. When the money has reached you, mark it paid: that records "
+                      "the sale and switches the plan on. Requests from a partner's clients are the partner's to confirm.",
+                notice="" if vpa else "Members cannot see where to pay yet. Add your UPI ID under Prices and limits.",
+                links=[("Prices and limits", "/admin/rates"), ("VOW's plans", "/admin/plans")],
+                tables=[table("", ["Asked", "Member", "Pays", "Plan", "Amount", "UPI reference", "Status"],
+                              request_rows(db.query(PlanRequest), "/admin", show_seller=True), "Nobody has asked for a plan yet.")])
+
+
+@router.post("/requests/{rid}")
+async def plan_request_decide(rid: int, request: Request, db=Depends(get_db), user=Depends(admin_required)):
+    msg = decide_request(db, rid, (await request.form()).get("action"), user)
+    return back(request, "/requests", msg or "That request is already decided.", "ok" if msg else "bad")
+
+
 # ---------------------------------------------------------------- money: VOW's own sales, and partner wallets
 SALE_COLUMNS = ["When", "Profile", "Plan", "Amount", "How", "Note"]
 
@@ -352,6 +412,18 @@ async def read_sale(request, db, partner_id):
             return None, "No profile with that code" + (" among your clients." if partner_id else ".")
     return dict(partner_id=partner_id, profile_id=profile.id if profile else None, plan_kind=f.get("plan_kind"),
                 amount_inr=amount, method=f.get("method") or "", reference=f.get("reference") or "", note=f.get("note") or ""), None
+
+
+def start_from_sale(db, payment) -> str:
+    """A sale recorded by hand against a member also starts what they paid for. -> a few words to add to the message."""
+    p = payment.profile
+    if not p or payment.plan_kind not in ("per_profile", *membership.PLAN_DAYS):
+        return ""
+    theirs = Plan.partner_id == payment.partner_id if payment.partner_id else Plan.partner_id.is_(None)
+    plan = db.query(Plan).filter(Plan.kind == "per_profile", theirs).first()
+    quantity = max(1, payment.amount_inr // plan.price_inr) if payment.plan_kind == "per_profile" and plan and plan.price_inr else 1
+    membership.start(db, p, payment.plan_kind, quantity)
+    return f" {p.code} now has " + ("no limit on profiles." if membership.plan_on(p) else f"{membership.allowance(db, p)['left']} profiles left.")
 
 
 def split_rows(q, mine=False):
@@ -405,9 +477,11 @@ def payment_settle(pid: int, request: Request, db=Depends(get_db), user=Depends(
 RATE_FIELDS = [
     ("platform_share_pct", "Your share of partner sales (%)", "Partners keep the rest. Applies to sales recorded from now on."),
     ("unlock_price_inr", "Price to open one VOW profile (₹)", "Charged to the partner's wallet, on top of the share."),
-    ("free_scroll", "Free profiles in a member's scroll", "How many a new member may scroll before they are asked to invite."),
+    ("free_scroll", "Free profiles for a new member", "In all: morning picks, scroll and map count together. After this "
+     "they need a plan or a friend."),
     ("scroll_per_referral", "More profiles per friend who joins", "Unlocked when a friend joins through their link and adds a photo."),
 ]
+UPI = re.compile(r"^[\w.\-]{2,}@[A-Za-z]\w+$")          # name@bank
 
 
 @router.get("/rates")
@@ -416,10 +490,28 @@ def rates_page(request: Request, db=Depends(get_db), user=Depends(admin_required
               for key, label, hint in RATE_FIELDS]
     values = {key: rates.get(db, key) for key, _, _ in RATE_FIELDS}
     share, price = values["platform_share_pct"], values["unlock_price_inr"]
+    pay = form("Where members pay you", "/admin/rates/upi", [
+        F("upi_id", "Your UPI ID", placeholder="yourname@bank", maxlength=80,
+          help="Shown to a member who asks for one of VOW's plans, with a pay button and a code to scan."),
+        F("upi_name", "Name on that UPI ID", placeholder="VOW", maxlength=60)], "Save",
+        {"upi_id": rates.text(db, "upi_id"), "upi_name": rates.text(db, "upi_name")},
+        intro="Members who join VOW directly pay you by UPI and you confirm it under Plan requests. A partner's clients "
+              "pay the partner, at the UPI ID on the partner's own brand page.")
     return page(request, user, "Prices and limits",
                 intro=f"Right now: a partner keeps {100 - share}% of what they collect and you get {share}%. Opening a VOW "
                       f"profile costs them {inr(price)} on top. Change any number here; it takes effect at once.",
-                forms=[form("", "/admin/rates", fields, "Save", values)])
+                forms=[form("", "/admin/rates", fields, "Save", values), pay])
+
+
+@router.post("/rates/upi")
+async def rates_upi(request: Request, db=Depends(get_db), user=Depends(admin_required)):
+    f = await request.form()
+    vpa = (f.get("upi_id") or "").strip()
+    if vpa and not UPI.match(vpa):
+        return back(request, "/rates", "That does not look like a UPI ID. It reads like name@bank.", "bad")
+    rates.put_text(db, "upi_id", vpa)
+    rates.put_text(db, "upi_name", f.get("upi_name") or "")
+    return back(request, "/rates", "Saved. Members see this when they ask for a plan.")
 
 
 @router.post("/rates")
@@ -438,8 +530,8 @@ async def payment_add(request: Request, db=Depends(get_db), user=Depends(admin_r
     kw, err = await read_sale(request, db, None)
     if err:
         return back(request, "/payments", err, "bad")
-    ledger.record_sale(db, user_id=user.id, **kw)
-    return back(request, "/payments", "Sale recorded.")
+    payment = ledger.record_sale(db, user_id=user.id, **kw)
+    return back(request, "/payments", "Sale recorded." + start_from_sale(db, payment))
 
 
 @router.get("/wallets")
@@ -494,7 +586,11 @@ REACTIONS = [
      "Anything else comes to you. STOP ends all messages."),
     ("Three WhatsApp messages in a row fail", "Stops messaging that number and hides the profile from picks until they fix it."),
     ("A member goes quiet for two weeks", "They drop down everyone's picks. At 45 days the freshness sweep pauses them."),
-    ("A friend joins through a member's link and adds a photo", "Opens more of that member's scroll."),
+    ("A friend joins through a member's link and adds a photo", "Opens more profiles for that member, and tells them on "
+     "WhatsApp and on their page."),
+    ("A member uses up their free profiles", "The picks stop. Their page shows two doors: a plan, or invite a friend."),
+    ("A member asks for a plan", "They see where to pay. You, or their partner, get the request; marking it paid records "
+     "the sale with its split and switches the plan on."),
     ("A member answers the question of the day", "Shared answers lift a match and show on the card as \"you both said\"."),
     ("A member draws regions on the map", "Picks and the scroll only show people inside those circles."),
     ("A partner records a sale", "Your share is fixed at that moment and shows as due until you mark it received."),

@@ -13,6 +13,13 @@
 </div>
 <div class="row" style="margin-top:16px"><button class="btn small" type="submit">Save</button></div>
 </form>
+
+<h2>Profiles they may see</h2>
+<div class="card stack">
+<p>{% if a.unlimited %}<b>{{ a.plan }} plan</b>, no limit until {{ a.until.strftime('%d %b %Y') }}.{% else %}<b>{{ a.left }} of {{ a.allowed }} left</b> ({{ a.used }} shown so far): {{ a.free }} free{% if a.friends %}, {{ a.friends * a.per }} from {{ a.friends }} {{ 'friend' if a.friends == 1 else 'friends' }}{% endif %}{% if a.extra %}, {{ a.extra }} added{% endif %}.{% endif %}</p>
+<form method="post" action="/admin/profiles/{{ p.id }}/grant" class="row"><label for="profiles">Add profiles without a sale</label><input id="profiles" name="profiles" type="number" inputmode="numeric" min="1" max="500" placeholder="20" style="max-width:120px" required><button class="btn small plain" type="submit">Add</button></form>
+<p class="fine">To start a paid plan, record the sale under Payments with this code ({{ p.code }}), or mark their request paid under Plan requests.</p>
+</div>
 {% endif %}
 
 <h2>Photos</h2>

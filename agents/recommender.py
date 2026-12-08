@@ -10,8 +10,10 @@ Every morning each member gets PICKS_PER_DAY (5) profiles they have not seen bef
   - small boosts for photos and a verified income
 Nobody outside the member's map regions is shown, and nobody whose WhatsApp number has gone dead.
 
-The free scroll (scroll_quota, scroll_more) uses the same ranking: FREE_SCROLL profiles to start,
-SCROLL_PER_REFERRAL more for each friend who joins through the member's link and adds a photo.
+The scroll (scroll_more) and the map (open_one) use the same ranking. All three draw on one allowance
+(app/membership.py): FREE_SCROLL profiles in all, SCROLL_PER_REFERRAL more for each friend who joins through
+the member's link and adds a photo, and no limit while a paid plan runs. So with 20 free and 5 picks a day,
+the picks stop after four days unless the member upgrades or invites.
 
     python -m agents.recommender              # make today's picks for everyone and send the WhatsApp nudge
     python -m agents.recommender --quiet      # make picks, send nothing
@@ -22,11 +24,11 @@ from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import func
 
-from app import daily, prefs
+from app import daily, membership, prefs
 from app.config import settings
 from app.db import SessionLocal
 from app.models import Pick, Profile, now
-from app.services import rates, whatsapp
+from app.services import whatsapp
 
 from . import llm, matchmaker
 
@@ -110,13 +112,14 @@ def rate(viewer, cand, liked_me, unique):
     return pts, " ".join(why)
 
 
-def candidates(db, viewer) -> list:
+def candidates(db, viewer, anywhere=False) -> list:
     """Everyone this member could be shown next: right gender both ways, inside their map regions,
-    reachable on WhatsApp, and not shown to them before."""
+    reachable on WhatsApp, and not shown to them before. `anywhere` ignores the regions, for their own map,
+    where they can see who is outside the circles and open one by choice."""
     seen = {cid for (cid,) in db.query(Pick.candidate_id).filter(Pick.viewer_id == viewer.id)}
     q = db.query(Profile).filter(Profile.status == "active", Profile.gender == matchmaker.WANTS.get(viewer.looking_for),
                                  Profile.wa_unreachable.isnot(True))
-    return [c for c in q if c.id not in seen and fits(viewer, c) and prefs.in_regions(viewer, c) is not False]
+    return [c for c in q if c.id not in seen and fits(viewer, c) and (anywhere or prefs.in_regions(viewer, c) is not False)]
 
 
 def ranked(db, viewer, use_llm=True) -> list:
@@ -128,19 +131,9 @@ def ranked(db, viewer, use_llm=True) -> list:
     return sorted(((rate(viewer, c, liked_me, unique), c) for c in first_pass), key=lambda t: -t[0][0])
 
 
-def scroll_quota(db, viewer):
-    """The free scroll. -> (allowed, used, friends who finished joining, friends who started).
-    Allowed = free_scroll + scroll_per_referral for each friend who joined AND added a photo."""
-    friends = db.query(Profile).filter(Profile.referred_by == viewer.code, Profile.is_demo.is_(False)).all()
-    finished = sum(1 for f in friends if f.photos)
-    used = db.query(Pick).filter(Pick.viewer_id == viewer.id, Pick.source == "scroll").count()
-    return rates.get(db, "free_scroll") + rates.get(db, "scroll_per_referral") * finished, used, finished, len(friends)
-
-
 def scroll_more(db, viewer, n=5) -> list:
-    """Reveal up to n more profiles in the scroll, as far as the quota allows."""
-    allowed, used, _, _ = scroll_quota(db, viewer)
-    take = min(n, allowed - used)
+    """Reveal up to n more profiles in the scroll, as far as the member's allowance goes."""
+    take = min(n, membership.allowance(db, viewer)["left"])
     if take <= 0:
         return []
     rows = [Pick(viewer_id=viewer.id, candidate_id=c.id, day=today(), score=pts, reasons=why, source="scroll")
@@ -150,12 +143,32 @@ def scroll_more(db, viewer, n=5) -> list:
     return rows
 
 
+def open_one(db, viewer, cand):
+    """The member tapped this person's pin on their map. -> the pick, or None when the allowance is used up
+    or this is not someone they could be shown."""
+    seen = db.query(Pick).filter(Pick.viewer_id == viewer.id, Pick.candidate_id == cand.id).first()
+    if seen:
+        return seen
+    if cand.id not in {c.id for c in candidates(db, viewer, anywhere=True)} or membership.allowance(db, viewer)["left"] < 1:
+        return None
+    liked_me = {vid for (vid,) in db.query(Pick.viewer_id).filter(Pick.candidate_id == viewer.id, Pick.action == "interested")}
+    pts, why = rate(viewer, cand, liked_me, {})
+    row = Pick(viewer_id=viewer.id, candidate_id=cand.id, day=today(), score=pts, reasons=why, source="map")
+    db.add(row)
+    db.commit()
+    return row
+
+
 def make_picks(db, viewer, n=None, use_llm=True):
-    """Today's picks for one member. Safe to call twice: the second call returns the same rows."""
+    """Today's picks for one member, as far as their allowance goes. Safe to call twice: the second call
+    returns the same rows."""
     day, n = today(), n or settings.picks_per_day
     done = db.query(Pick).filter(Pick.viewer_id == viewer.id, Pick.day == day, func.coalesce(Pick.source, "pick") == "pick").all()
     if done:
         return done, False
+    n = min(n, membership.allowance(db, viewer)["left"])
+    if n <= 0:
+        return [], False
     picks = [Pick(viewer_id=viewer.id, candidate_id=c.id, day=day, score=pts, reasons=why, source="pick")
              for (pts, why), c in ranked(db, viewer, use_llm)[:n]]
     db.add_all(picks)

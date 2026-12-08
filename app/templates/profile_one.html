@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% from "_card.html" import icon, person_card, pick_actions, tabbar %}
+{% block title %}{{ pk.candidate.gender }}, {{ pk.candidate.age }} · {{ brand.name }}{% endblock %}
+{% block head %}<meta name="robots" content="noindex">{% endblock %}
+{% set here = brand.base ~ '/me/' ~ m.token %}
+{% block content %}
+<section class="me">
+<p class="hello" style="padding:22px 6px 0"><a href="{{ here }}{{ back[0] }}">{{ back[1] }}</a></p>
+{% for kind, msg in flashes %}<p class="flash {{ 'bad' if kind == 'bad' else '' }}" role="status" style="margin-top:16px">{{ msg }}</p>{% endfor %}
+<article class="pick" id="pick-{{ pk.id }}">{% call person_card(pk.candidate, pk.reasons, not m.photos, same) %}{{ pick_actions(pk, here) }}{% endcall %}</article>
+</section>
+{{ tabbar(here, tab) }}
+{% endblock %}

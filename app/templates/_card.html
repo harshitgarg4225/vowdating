@@ -1,12 +1,14 @@
 {# Small line icons, drawn in the text colour. #}
 {% macro icon(name, size=18) %}<svg viewBox="0 0 24 24" width="{{ size }}" height="{{ size }}" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">{% if name == 'check' %}<path d="M5 12.5l4.5 4.5L19 7.5"/>{% elif name == 'cross' %}<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>{% elif name == 'arrow' %}<path d="M5 12h14M13 6l6 6-6 6"/>{% elif name == 'heart' %}<path fill="currentColor" stroke="none" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>{% endif %}</svg>{% endmacro %}
 
-{# One person, as another member or a partner sees them: photos and details, never the name or number. #}
-{% macro person_card(p, why='', blur=false, same=()) %}
+{# One person, as another member or a partner sees them: photos and details, never the name or number.
+   `tag` is a short label over the photo, such as "New today". #}
+{% macro person_card(p, why='', blur=false, same=(), tag='') %}
 <div class="shotwrap">
 <div class="gallery" tabindex="0" aria-label="Photos">
 {% for ph in p.photos %}<img src="{{ photo_url(ph, 'blur' if blur else 'card') }}" alt="{{ 'Blurred photo' if blur else 'Photo ' ~ loop.index }}" loading="lazy">{% else %}<div class="none"><span>{{ 'Demo profile, no photos' if p.is_demo else 'No photos yet' }}</span></div>{% endfor %}
 </div>
+{% if tag %}<span class="count fresh">{{ tag }}</span>{% endif %}
 {% if p.photos|length > 1 %}<span class="count">{{ p.photos|length }} photos, swipe</span>{% endif %}
 </div>
 <div class="who">
@@ -30,11 +32,30 @@
 {% else %}<form method="post" action="{{ here }}/pick/{{ pk.id }}" class="decide"><button class="btn" type="submit" name="action" value="interested"><span class="dotico start">{{ icon('heart', 18) }}</span>Interested</button><button class="btn ghost" type="submit" name="action" value="pass">Pass</button></form>{% endif %}
 {% endmacro %}
 
-{# The three places a member can be. #}
+{# The allowance is used up and people are still waiting: a plan, or a friend. `a` is membership.allowance(). #}
+{% macro doors(here, a, waiting, has_plans) %}
+<div class="card gate stack" id="wall">
+<h2>You have seen all {{ a.allowed }} of your profiles.</h2>
+<p><b>{{ waiting }}</b> more {{ 'person fits' if waiting == 1 else 'people fit' }} you right now. {{ 'Two ways' if has_plans else 'Here is how' }} to keep going.</p>
+<div class="doors">
+{% if has_plans %}<a class="door" href="{{ here }}/upgrade"><span><b>Get a plan</b>No limit on profiles while it runs.</span><span class="dotico">{{ icon('arrow', 20) }}</span></a>{% endif %}
+<a class="door" href="{{ here }}/invite"><span><b>Invite a friend</b>{{ a.per }} more open each time a friend joins and adds a photo.</span><span class="dotico">{{ icon('arrow', 20) }}</span></a>
+</div>
+</div>
+{% endmacro %}
+
+{# What changed since they last looked: said once, at the top of whichever page they open first. #}
+{% macro newsline(news, flashes) %}
+{% for line in news %}<p class="flash news" role="status">{{ line }}</p>{% endfor %}
+{% for kind, msg in flashes %}<p class="flash {{ 'bad' if kind == 'bad' else '' }}" role="status">{{ msg }}</p>{% endfor %}
+{% endmacro %}
+
+{# The four places a member can be. #}
 {% macro tabbar(here, tab) %}
 <nav class="tabbar" aria-label="Your pages">
 <a href="{{ here }}"{% if tab == 'today' %} aria-current="page"{% endif %}>Today</a>
 <a href="{{ here }}/explore"{% if tab == 'scroll' %} aria-current="page"{% endif %}>Scroll</a>
-<a href="{{ here }}#you">You</a>
+<a href="{{ here }}/map"{% if tab == 'map' %} aria-current="page"{% endif %}>Map</a>
+<a href="{{ here }}/you"{% if tab == 'you' %} aria-current="page"{% endif %}>You</a>
 </nav>
 {% endmacro %}

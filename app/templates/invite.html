@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% from "_card.html" import icon, tabbar, newsline %}
+{% block title %}Invite a friend · {{ brand.name }}{% endblock %}
+{% block head %}<meta name="robots" content="noindex">{% endblock %}
+{% set here = brand.base ~ '/me/' ~ m.token %}
+{% block content %}
+<section class="me">
+<header class="me-top">
+<p class="hello"><a href="{{ here }}/you">Back to you</a></p>
+<h1>Bring a friend, open {{ a.per }} more.</h1>
+<p class="lede">Each friend who joins through your link and adds a photo opens {{ a.per }} more profiles for you, the same minute. Every time.</p>
+</header>
+
+{{ newsline(news, flashes) }}
+
+<div class="card pop stack">
+<p class="copy" id="invite_link">{{ link }}</p>
+<div class="row">
+<a class="btn" href="https://wa.me/?text={{ pitch|urlencode }}" target="_blank" rel="noopener noreferrer">Share on WhatsApp</a>
+<button class="btn plain" type="button" id="copy_link" data-copy="{{ link }}">Copy link</button>
+<button class="btn plain" type="button" id="share_link" data-text="{{ pitch }}" hidden>Share another way</button>
+</div>
+</div>
+
+<ol class="steps">
+<li><span><b>Send your link.</b> WhatsApp works best: one friend at a time, with a line from you.</span></li>
+<li><span><b>They join and add a photo.</b> Two minutes, one question at a time. Joining without a photo does not count yet.</span></li>
+<li><span><b>{{ a.per }} more open for you.</b> We tell you on WhatsApp and here, and tomorrow's picks carry on.</span></li>
+</ol>
+
+<h2 class="sub">Your friends.</h2>
+{% if friends %}
+<ul class="friends">
+{% for f in friends %}<li><span><b>Friend {{ loop.index }}</b> joined {{ f.joined|dt }}</span>{% if f.done %}{{ badge(a.per ~ ' opened', 'good') }}{% else %}{{ badge('No photo yet', 'warn') }}{% endif %}</li>{% endfor %}
+</ul>
+{% if a.waiting %}<p class="fine note">{{ a.waiting }} {{ 'friend has' if a.waiting == 1 else 'friends have' }} joined but not added a photo. A nudge from you helps: their {{ a.per }} open the moment they do.</p>{% endif %}
+{% else %}
+<div class="card"><p>Nobody has joined through your link yet. The first one opens {{ a.per }} more profiles.</p></div>
+{% endif %}
+
+<div class="card stack" style="margin-top:20px">
+<h3>Showing it in person?</h3>
+<p>Your friend can point their phone camera at this.</p>
+<div class="qr">{{ code }}</div>
+</div>
+</section>
+{{ tabbar(here, tab) }}
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  var copy = document.getElementById('copy_link'), share = document.getElementById('share_link');
+  if (copy && navigator.clipboard) copy.addEventListener('click', function () {
+    navigator.clipboard.writeText(copy.dataset.copy).then(function () { copy.textContent = 'Copied'; setTimeout(function () { copy.textContent = 'Copy link'; }, 1600); });
+  }); else if (copy) copy.hidden = true;
+  if (share && navigator.share) {
+    share.hidden = false;
+    share.addEventListener('click', function () { navigator.share({ text: share.dataset.text }).catch(function () {}); });
+  }
+})();
+</script>
+{% endblock %}

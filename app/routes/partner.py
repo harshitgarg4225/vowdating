@@ -13,12 +13,12 @@ from .. import choices, seed
 from ..config import settings
 from ..dash import F, as_int, form, page, row, table
 from ..db import get_db
-from ..models import IntroRequest, Partner, Payment, Plan, Profile, Unlock, WalletEntry
+from ..models import IntroRequest, Partner, Payment, Plan, PlanRequest, Profile, Unlock, WalletEntry
 from ..security import partner_required
 from ..services import ledger, rates, wallet, whatsapp
 from ..tenancy import HEX, resolve_brand
 from ..ui import badge, dt, flash, inr, lines, link, render
-from .admin import due, plan_fields, read_sale, save_plans, split_rows, total
+from .admin import UPI, decide_request, due, plan_fields, read_sale, request_rows, save_plans, split_rows, start_from_sale, total
 from .public import create_profile
 
 router = APIRouter(prefix="/partner", include_in_schema=False)
@@ -43,6 +43,8 @@ def overview(request: Request, db=Depends(get_db), user=Depends(partner_required
              ("You collected", inr(total(db, Payment.amount_inr, Payment.partner_id == p.id)), "/partner/sales"),
              ("Yours to keep", inr(total(db, Payment.partner_share_inr, Payment.partner_id == p.id)), "/partner/sales"),
              ("Due to VOW", inr(due(db, p.id)), "/partner/sales"),
+             ("Plan requests to confirm", db.query(PlanRequest).filter(PlanRequest.partner_id == p.id, PlanRequest.status == "new").count(),
+              "/partner/requests"),
              ("Wallet balance", inr(wallet.balance(db, p.id)), "/partner/wallet"),
              ("VOW profiles opened", db.query(Unlock).filter(Unlock.partner_id == p.id).count(), "/partner/network")]
     notice = {"pending": "Your application is being reviewed. Set up your brand and prices now; your page goes live once approved.",
@@ -63,6 +65,8 @@ def brand(request: Request, db=Depends(get_db), user=Depends(partner_required)):
               F("logo_text", "Logo letters", maxlength=4, help="Up to four letters, shown in your logo badge."),
               F("color_primary", "Main colour", "color"), F("color_accent", "Accent colour", "color"),
               F("whatsapp", "WhatsApp number", "tel"), F("city", "City"),
+              F("upi_id", "Your UPI ID", placeholder="yourname@bank", maxlength=80,
+                help="Where your clients pay you. Shown with a pay button when a client asks for one of your plans."),
               F("custom_domain", "Your own domain", placeholder="matches.yourname.in",
                 help="Optional. Point the domain at VOW, then tell us so we can switch it on.")]
     values = {f["name"]: getattr(p, f["name"]) or "" for f in fields}
@@ -83,6 +87,10 @@ async def brand_save(request: Request, db=Depends(get_db), user=Depends(partner_
             setattr(p, key, f.get(key))
     p.whatsapp = whatsapp.normalise(f.get("whatsapp") or "") or p.whatsapp
     p.city = (f.get("city") or "").strip()[:80]
+    vpa = (f.get("upi_id") or "").strip()
+    if vpa and not UPI.match(vpa):
+        return back(request, "/brand", "That does not look like a UPI ID. It reads like name@bank.", "bad")
+    p.upi_id = vpa[:80]
     domain = (f.get("custom_domain") or "").strip().lower()
     if domain and not re.match(r"^[a-z0-9.-]+\.[a-z]{2,}$", domain):
         return back(request, "/brand", "That does not look like a domain.", "bad")
@@ -255,5 +263,25 @@ async def sale_add(request: Request, db=Depends(get_db), user=Depends(partner_re
     kw, err = await read_sale(request, db, user.partner_id)
     if err:
         return back(request, "/sales", err, "bad")
-    ledger.record_sale(db, user_id=user.id, **kw)
-    return back(request, "/sales", "Sale recorded.")
+    payment = ledger.record_sale(db, user_id=user.id, **kw)
+    return back(request, "/sales", "Sale recorded." + start_from_sale(db, payment))
+
+
+# ---------------------------------------------------------------- plan requests from their clients
+@router.get("/requests")
+def plan_requests(request: Request, db=Depends(get_db), user=Depends(partner_required)):
+    p = user.partner
+    return page(request, user, "Plan requests",
+                intro="Clients who asked for one of your plans on their page. They pay you directly. When the money has "
+                      f"reached you, mark it paid: the sale is recorded, you keep {100 - terms(db)[0]}%, and their plan starts.",
+                notice="" if p.upi_id else "Your clients cannot see where to pay yet. Add your UPI ID under Your brand.",
+                links=[("Your prices", "/partner/plans"), ("Your brand", "/partner/brand")],
+                tables=[table("", ["Asked", "Client", "Plan", "Amount", "UPI reference", "Status"],
+                              request_rows(db.query(PlanRequest).filter(PlanRequest.partner_id == p.id), "/partner"),
+                              "No client has asked for a plan yet. They can, from their own page, once your prices are set.")])
+
+
+@router.post("/requests/{rid}")
+async def plan_request_decide(rid: int, request: Request, db=Depends(get_db), user=Depends(partner_required)):
+    msg = decide_request(db, rid, (await request.form()).get("action"), user, partner_id=user.partner_id)
+    return back(request, "/requests", msg or "That request is not open.", "ok" if msg else "bad")

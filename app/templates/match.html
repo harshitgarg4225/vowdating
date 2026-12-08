@@ -19,6 +19,6 @@
 {% else %}
 <div class="agree"><h3>Not sure how to start?</h3><p class="fine" style="margin-top:8px">Answer the question of the day. When the two of you pick the same thing, it shows up here and on their card.</p></div>
 {% endif %}
-<div class="row"><a class="btn big" href="{{ back }}">{{ 'Back to my scroll' if from_scroll else 'Back to my picks' }}<span class="dotico end">{{ icon('arrow', 20) }}</span></a></div>
+<div class="row"><a class="btn big" href="{{ back }}">{{ back_label }}<span class="dotico end">{{ icon('arrow', 20) }}</span></a></div>
 </section>
 {% endblock %}

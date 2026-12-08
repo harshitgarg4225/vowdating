@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% from "_card.html" import icon, tabbar, newsline %}
+{% block title %}Plans · {{ brand.name }}{% endblock %}
+{% block head %}<meta name="robots" content="noindex">{% endblock %}
+{% set here = brand.base ~ '/me/' ~ m.token %}
+{% block content %}
+<section class="me">
+<header class="me-top">
+<p class="hello"><a href="{{ here }}/you">Back to you</a></p>
+<h1>{% if a.unlimited %}Your plan is on.{% else %}Keep going.{% endif %}</h1>
+<p class="lede">{% if a.unlimited %}{{ a.plan }} plan: no limit on profiles until {{ a.until.strftime('%d %b %Y') }}.{% else %}You have {{ a.left }} of {{ a.allowed }} profiles left.{% if waiting %} {{ waiting }} more {{ 'person fits' if waiting == 1 else 'people fit' }} you right now.{% endif %}{% endif %}</p>
+</header>
+
+{{ newsline(news, flashes) }}
+{% if error %}<p class="flash bad">{{ error }}</p>{% endif %}
+
+{% if req %}
+<div class="card stack pay" id="pay">
+<p class="eyebrow">Waiting for your payment</p>
+<h2>{{ req.amount_inr|inr }}</h2>
+<p><b>{{ choices.PLAN_LABEL.get(req.plan_kind, req.plan_kind) }}{% if req.plan_kind == 'per_profile' %}, {{ req.quantity }} profiles{% endif %}.</b> {{ gives(req.plan_kind, req.quantity) }}</p>
+{% if pay %}
+<p>Pay <b>{{ pay.payee }}</b> by UPI:</p>
+<p class="copy">{{ pay.vpa }}</p>
+<div class="row"><a class="btn pop" href="{{ pay.link }}">Open my UPI app<span class="dotico end">{{ icon('arrow', 18) }}</span></a></div>
+<div class="qrrow"><div class="qr">{{ pay.code }}</div><p class="fine">On a computer? Scan this with any UPI app on your phone. The amount is filled in.</p></div>
+<form method="post" action="{{ here }}/upgrade/{{ req.id }}" class="stack">
+<div class="field"><label for="reference">UPI reference, once you have paid</label><input id="reference" name="reference" value="{{ req.reference or '' }}" inputmode="numeric" maxlength="40" placeholder="12 digits, from your UPI app"><small>It helps {{ pay.payee }} find your payment faster.</small></div>
+<div class="row"><button class="btn small" type="submit">I have paid</button><button class="btn small plain" type="submit" name="cancel" value="1">Cancel this request</button></div>
+</form>
+<p class="fine">{{ pay.payee }} switches this on once the payment shows on their side, and you get a message here and on WhatsApp.</p>
+{% else %}
+<p>{{ payee }} will message you on WhatsApp with how to pay. This switches on as soon as the payment is confirmed.</p>
+<form method="post" action="{{ here }}/upgrade/{{ req.id }}"><button class="btn small plain" type="submit" name="cancel" value="1">Cancel this request</button></form>
+{% endif %}
+</div>
+{% endif %}
+
+{% if plans %}
+<h2 class="sub">{{ 'Pick a different one' if req else 'Plans' }}.</h2>
+{% for p in plans %}
+{% if p.kind == 'per_match' %}
+<div class="card plan"><div><h3>Per match</h3><p>{{ gives(p.kind) }}{% if p.blurb %} {{ p.blurb }}{% endif %}</p></div><div class="planbuy"><p class="price">{{ p.price_inr|inr }}</p></div></div>
+{% elif p.kind == 'per_profile' %}
+<form method="post" action="{{ here }}/upgrade" class="card plan pack">
+<div><h3>More profiles</h3><p>{{ p.price_inr|inr }} a profile, used whenever you like.{% if p.blurb %} {{ p.blurb }}{% endif %}</p></div>
+<input type="hidden" name="plan" value="per_profile">
+<div class="row">{% for n in packs %}<button class="btn small {{ '' if loop.first else 'plain' }}" type="submit" name="quantity" value="{{ n }}">{{ n }} for {{ (p.price_inr * n)|inr }}</button>{% endfor %}</div>
+</form>
+{% else %}
+<form method="post" action="{{ here }}/upgrade" class="card plan">
+<div><h3>{{ choices.PLAN_LABEL[p.kind] }}</h3><p>{{ gives(p.kind) }}{% if p.blurb %} {{ p.blurb }}{% endif %}</p></div>
+<div class="planbuy"><p class="price">{{ p.price_inr|inr }}</p><button class="btn small" type="submit" name="plan" value="{{ p.kind }}">Choose</button></div>
+</form>
+{% endif %}
+{% endfor %}
+<p class="fine note">You pay {{ payee }} directly. Nothing is charged here.</p>
+{% else %}
+<div class="card"><h3>Plans are not on sale yet</h3><p>{{ payee }} has not set prices. Until then, each friend you invite opens {{ a.per }} more profiles.</p></div>
+{% endif %}
+
+<a class="card go" href="{{ here }}/invite">
+<div><h3>Or invite a friend.</h3><p>{{ a.per }} more profiles each time a friend joins and adds a photo. No payment.</p></div>
+<span class="dotico">{{ icon('arrow', 22) }}</span>
+</a>
+</section>
+{{ tabbar(here, tab) }}
+{% endblock %}

@@ -24,6 +24,9 @@ EVENTS = {
     "nudge": "To finish a profile: {{1}} name, {{2}} what is missing, {{3}} link",
     "still_looking": "To someone inactive for weeks: {{1}} name, {{2}} link",
     "wallet_low": "To a partner whose wallet is nearly empty: {{1}} name, {{2}} balance",
+    "referral_unlocked": "To a member when a friend they invited adds a photo: {{1}} name, {{2}} how many more profiles, {{3}} link",
+    "plan_request": "To a partner when their client asks for a plan: {{1}} name, {{2}} client code, {{3}} plan and amount",
+    "plan_active": "To a member when their payment is confirmed: {{1}} name, {{2}} plan, {{3}} link",
     "ops_alert": "To you (OPS_WHATSAPP): {{1}} what happened",
     "outreach": "Used by agents/outreach.py: {{1}} name",
 }

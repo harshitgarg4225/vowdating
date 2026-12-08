@@ -22,7 +22,7 @@ from ..models import Answer, Photo, Profile, now
 from ..onboarding import ESSENTIAL, MORE, STEPS, answered, next_more
 from ..security import current_user
 from ..services import photos as photo_store
-from ..services import storage, whatsapp
+from ..services import rates, storage, whatsapp
 from ..config import settings
 from ..tenancy import resolve_brand
 from ..ui import flash, render
@@ -233,6 +233,11 @@ async def photos_save(request: Request, slug: str | None = None, db=Depends(get_
     db.commit()
     if not had and m.photos:
         track.hit(db, "photo")
+        friend = db.query(Profile).filter(Profile.code == m.referred_by).first() if m.referred_by else None
+        if friend:          # the friend who invited them gets more profiles this minute, and is told
+            whatsapp.send_event(db, "referral_unlocked", friend.whatsapp,
+                                [friend.full_name.split()[0], rates.get(db, "scroll_per_referral"),
+                                 f"{settings.public_url}/me/{friend.token}"], name=friend.full_name)
     return photos_view(request, brand, m, errors, 422 if errors else 200)
 
 

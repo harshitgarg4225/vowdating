@@ -46,6 +46,7 @@ class Partner(Base):
     custom_domain = Column(String(120), unique=True, nullable=True)
     status = Column(String(12), default="pending")        # pending | active | suspended
     credit_limit_inr = Column(Integer, default=0)         # how far the wallet may go below zero
+    upi_id = S(80)                                        # where their clients pay them; shown on the client's plan page
     created_at = Column(DateTime, default=now)
     plans = relationship("Plan", back_populates="partner", cascade="all, delete-orphan")
 
@@ -116,6 +117,11 @@ class Profile(Base):
     wa_unreachable = Column(Boolean, default=False)       # three failures: stop messaging and stop showing them
     paused_from = S(10)                                   # status before a pause, so "still looking" restores it
     pref_regions = Column(Text, default="")               # up to three circles on the map: [{"lat","lng","km"}]
+    # how many profiles they may be shown (app/membership.py): free ones, plus these
+    plan_kind = S(20)                                     # monthly | half_yearly | yearly while a paid plan runs
+    plan_until = Column(Date, nullable=True)              # last day of that plan
+    extra_profiles = Column(Integer, default=0)           # bought as a pack, or given by the team
+    friends_seen = Column(Integer, default=0)             # friends who finished joining that we have already told them about
 
     # map pin: stored already rounded, never the exact spot
     lat = Column(Float, nullable=True); lng = Column(Float, nullable=True)
@@ -270,10 +276,30 @@ class Pick(Base):
     score = Column(Integer, default=0)
     reasons = Column(Text, default="")
     action = Column(String(12), default="")               # "" | interested | pass
-    source = Column(String(8), default="pick")            # pick (the daily five) | scroll (the free scroll)
+    source = Column(String(8), default="pick")            # pick (the daily five) | scroll | map (opened from a pin)
     acted_at = Column(DateTime, nullable=True)
     viewer = relationship("Profile", foreign_keys=[viewer_id])
     candidate = relationship("Profile", foreign_keys=[candidate_id])
+
+
+class PlanRequest(Base):
+    """A member asked for a paid plan. Whoever sells to them (VOW, or their partner) marks it paid,
+    which records the sale and starts the plan."""
+    __tablename__ = "plan_requests"
+    id = Column(Integer, primary_key=True)
+    profile_id = Column(Integer, ForeignKey("profiles.id"), nullable=False, index=True)
+    partner_id = Column(Integer, ForeignKey("partners.id"), nullable=True, index=True)    # the seller; NULL = VOW
+    plan_kind = Column(String(20), nullable=False)
+    quantity = Column(Integer, default=1)                 # profiles in the pack, for per_profile
+    amount_inr = Column(Integer, nullable=False)          # the price shown to them when they asked
+    reference = S(80)                                     # the UPI reference they typed, if any
+    status = Column(String(10), default="new")            # new | paid | cancelled
+    payment_id = Column(Integer, ForeignKey("payments.id"), nullable=True)
+    told = Column(Boolean, default=False)                 # the member has seen "your plan is on"
+    created_at = Column(DateTime, default=now)
+    decided_at = Column(DateTime, nullable=True)
+    profile = relationship("Profile")
+    partner = relationship("Partner")
 
 
 class Unlock(Base):

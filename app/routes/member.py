@@ -1,17 +1,30 @@
-"""A member's private pages (/me/<token>): today's picks without names, the question of the day,
-the free scroll, and what to do next. The link itself is the login, so it is long, random and
-never shown to anyone else."""
+"""A member's private pages (/me/<token>). The link itself is the login, so it is long, random and never
+shown to anyone else.
+
+  /me/<token>            today: the question of the day and the morning's picks
+  /me/<token>/explore    the scroll: everyone who fits, best first
+  /me/<token>/map        the same people as pins; tap one to open that profile
+  /me/<token>/you        their own profile, their allowance, and everything they can change
+  /me/<token>/invite     their link, and which friends have joined
+  /me/<token>/upgrade    plans on sale, and how to pay for the one they asked for
+
+Picks, scroll and map all draw on one allowance (app/membership.py). When it is used up the member sees
+two doors: a plan, or a friend.
+"""
+import json
+
 from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.responses import FileResponse, RedirectResponse, Response
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
 from sqlalchemy import func
 
-from .. import daily, prefs, track
+from .. import choices, daily, geo, membership, prefs, track
+from ..config import settings
 from ..db import get_db
-from ..models import IntroRequest, Pick, Profile, now
+from ..models import IntroRequest, Pick, PlanRequest, Profile, now
 from ..onboarding import completeness, next_more
 from ..security import current_user
 from ..services import photos as photo_store
-from ..services import rates, whatsapp
+from ..services import qr, whatsapp
 from ..tenancy import resolve_brand
 from ..ui import flash, render
 
@@ -50,12 +63,10 @@ def seen_now(request, db, m):
     db.commit()
 
 
-def scroll_state(db, m) -> dict:
-    """Where this member stands in the free scroll."""
+def waiting_for(db, m) -> int:
+    """People who fit this member and have not been shown to them yet."""
     from agents import recommender
-    allowed, used, finished, started = recommender.scroll_quota(db, m)
-    return dict(allowed=allowed, used=used, left=max(0, allowed - used), friends=finished, waiting=started - finished,
-                per=rates.get(db, "scroll_per_referral"), free=rates.get(db, "free_scroll"))
+    return len(recommender.candidates(db, m)) if m.status != "paused" else 0
 
 
 def question_state(db, m) -> dict:
@@ -68,6 +79,28 @@ def question_state(db, m) -> dict:
 def shared_map(m, picks) -> dict:
     """{pick id: [(question, the answer both gave)]} for the "you both said" line on a card."""
     return {pk.id: daily.shared(m, pk.candidate)[:2] for pk in picks}
+
+
+def news(db, m, a) -> list:
+    """Things that changed since they last looked, each said once: a friend's join opened more, or a plan started."""
+    out = []
+    told = m.friends_seen or 0
+    if a["friends"] > told:
+        opened = (a["friends"] - told) * a["per"]
+        out.append(f"A friend joined through your link and added a photo. {opened} more profiles are open for you.")
+        m.friends_seen = a["friends"]
+    for req in db.query(PlanRequest).filter(PlanRequest.profile_id == m.id, PlanRequest.status == "paid", PlanRequest.told.isnot(True)):
+        label = choices.PLAN_LABEL.get(req.plan_kind, req.plan_kind)
+        out.append(f"Payment received. {req.quantity} more profiles are open for you." if req.plan_kind == "per_profile"
+                   else f"Payment received. Your {label.lower()} plan is on until {m.plan_until:%d %b %Y}.")
+        req.told = True
+    if out:
+        db.commit()
+    return out
+
+
+def invite_link(brand, m) -> str:
+    return f"{settings.public_url}{brand.base}/start?ref={m.code}"
 
 
 @router.get("/media/{signed}")
@@ -91,16 +124,20 @@ def home(request: Request, token: str, slug: str | None = None, welcome: int = 0
     if m.status != "paused":
         from agents import recommender
         today_picks, _ = recommender.make_picks(db, m)
+    a = membership.allowance(db, m)
+    waiting = waiting_for(db, m)
+    wall = not a["unlimited"] and not a["left"] and waiting > 0
+    if wall and not today_picks:
+        track.hit(db, "gate")
     earlier = db.query(Pick).filter(Pick.viewer_id == m.id, Pick.action == "", func.coalesce(Pick.source, "pick") == "pick",
                                     ~Pick.id.in_([p.id for p in today_picks] or [0])).order_by(Pick.id.desc()).limit(10).all()
     # people who said interested in this member and are still waiting for an answer
     fans = {v for (v,) in db.query(Pick.viewer_id).filter(Pick.candidate_id == m.id, Pick.action == "interested")}
     decided = {c for (c,) in db.query(Pick.candidate_id).filter(Pick.viewer_id == m.id, Pick.action != "")}
     return render(request, "me.html", brand=brand, bare=True, m=m, picks=today_picks, earlier=earlier, welcome=welcome,
-                  percent=completeness(m), todo=next_more(m, request.session.get("skipped") or ()),
-                  wants=[prefs.describe(c) for c in prefs.load(m) if prefs.is_set(c)],
-                  regions=[prefs.describe_region(r) for r in prefs.regions(m)], q=question_state(db, m),
-                  scroll=scroll_state(db, m), fans=len(fans - decided), same=shared_map(m, today_picks + earlier), tab="today")
+                  q=question_state(db, m), a=a, waiting=waiting, wall=wall, news=news(db, m, a), fans=len(fans - decided),
+                  regions=bool(prefs.regions(m)), has_plans=bool(membership.plans_for(db, m)),
+                  same=shared_map(m, today_picks + earlier), today=track.today(), tab="today")
 
 
 @route("POST", "/me/{token}/pick/{pick_id}")
@@ -113,7 +150,7 @@ async def act(request: Request, token: str, pick_id: int, slug: str | None = Non
     pick.action, pick.acted_at = action, now()
     db.commit()
     cand = pick.candidate
-    back = up(request, "/pick/", "/explore" if pick.source == "scroll" else "")
+    back = up(request, "/pick/", {"scroll": "/explore", "map": "/map"}.get(pick.source, ""))
     if action == "pass":
         return back
     track.hit(db, "interested")
@@ -147,10 +184,9 @@ def match(request: Request, token: str, pick_id: int, slug: str | None = None, d
         Pick.viewer_id == cand.id, Pick.candidate_id == m.id, Pick.action == "interested").first()
     if not both:
         return up(request, "/match/")
-    from_scroll = pick.source == "scroll"
+    place = {"scroll": ("/explore", "Back to my scroll"), "map": ("/map", "Back to the map")}.get(pick.source, ("", "Back to my picks"))
     return render(request, "match.html", brand=brand_for(request, db, slug, m, user), bare=True, m=m, cand=cand,
-                  same=daily.shared(m, cand)[:3], from_scroll=from_scroll,
-                  back=request.url.path.rsplit("/match/", 1)[0] + ("/explore" if from_scroll else ""))
+                  same=daily.shared(m, cand)[:3], back=request.url.path.rsplit("/match/", 1)[0] + place[0], back_label=place[1])
 
 
 # ---------------------------------------------------------------- the question of the day (app/daily.py)
@@ -162,22 +198,23 @@ async def answer(request: Request, token: str, slug: str | None = None, db=Depen
     return up(request, "/answer", "#today")
 
 
-# ---------------------------------------------------------------- the free scroll: 20 profiles, 20 more per friend who joins
+# ---------------------------------------------------------------- the scroll: everyone who fits, as far as the allowance goes
 @route("GET", "/me/{token}/explore")
 def explore(request: Request, token: str, slug: str | None = None, db=Depends(get_db), user=Depends(current_user)):
     from agents import recommender
     m = find(db, token)
     brand = brand_for(request, db, slug, m, user)
     seen_now(request, db, m)
-    cards = db.query(Pick).filter(Pick.viewer_id == m.id, Pick.source == "scroll", Pick.action == "").order_by(Pick.id).all()
+    cards = db.query(Pick).filter(Pick.viewer_id == m.id, Pick.source.in_(("scroll", "map")), Pick.action == "").order_by(Pick.id).all()
     if not cards and m.status != "paused":
         cards = recommender.scroll_more(db, m, SCROLL_PAGE)
-    state = scroll_state(db, m)
-    waiting = len(recommender.candidates(db, m)) if m.status != "paused" else 0     # people not shown to them yet
-    if not cards and not state["left"] and waiting:
+    a = membership.allowance(db, m)
+    waiting = waiting_for(db, m)
+    if not cards and not a["left"] and waiting:
         track.hit(db, "gate")
-    return render(request, "explore.html", brand=brand, bare=True, m=m, cards=cards, scroll=state, waiting=waiting,
-                  same=shared_map(m, cards), has_regions=bool(prefs.regions(m)), page=SCROLL_PAGE, tab="scroll")
+    return render(request, "explore.html", brand=brand, bare=True, m=m, cards=cards, a=a, waiting=waiting, news=news(db, m, a),
+                  same=shared_map(m, cards), has_regions=bool(prefs.regions(m)), has_plans=bool(membership.plans_for(db, m)),
+                  page=SCROLL_PAGE, tab="scroll")
 
 
 @route("POST", "/me/{token}/explore/more")
@@ -185,9 +222,158 @@ def explore_more(request: Request, token: str, slug: str | None = None, db=Depen
     from agents import recommender
     m = find(db, token)
     new = recommender.scroll_more(db, m, SCROLL_PAGE) if m.status != "paused" else []
-    if not new and not scroll_state(db, m)["left"]:
+    if not new and not membership.allowance(db, m)["left"]:
         track.hit(db, "gate")
     return up(request, "/more", f"#pick-{new[0].id}" if new else "#more")
+
+
+# ---------------------------------------------------------------- the map: the same people as pins
+def fitting_pins(db, m) -> list:
+    """Pins this member may see on their own map: people who fit and are still unseen (inside their circles,
+    or outside them), plus people already opened. Only what a stranger may know: age, field of work, rough
+    area. Never a name."""
+    from agents import recommender
+    out = []
+    if m.status == "paused":
+        return out
+    for c in recommender.candidates(db, m, anywhere=True):
+        if c.lat is not None and c.show_on_map:
+            out.append({"code": c.code, "lat": c.lat, "lng": c.lng, "who": c.gender, "age": c.age, "field": c.work_field,
+                        "area": c.current_city.split(",")[0], "verified": c.income_status == "verified",
+                        "state": "new" if prefs.in_regions(m, c) is not False else "far"})
+    for pk in db.query(Pick).filter(Pick.viewer_id == m.id):
+        c = pk.candidate
+        if c and c.lat is not None and c.show_on_map and c.status == "active":
+            out.append({"code": c.code, "lat": c.lat, "lng": c.lng, "who": c.gender, "age": c.age, "field": c.work_field,
+                        "area": c.current_city.split(",")[0], "verified": c.income_status == "verified",
+                        "state": pk.action or "open", "pick": pk.id})
+    return out
+
+
+@route("GET", "/me/{token}/map")
+def member_map(request: Request, token: str, slug: str | None = None, db=Depends(get_db), user=Depends(current_user)):
+    m = find(db, token)
+    brand = brand_for(request, db, slug, m, user)
+    seen_now(request, db, m)
+    a = membership.allowance(db, m)
+    pins = fitting_pins(db, m)
+    return render(request, "member_map.html", brand=brand, bare=True, m=m, a=a, pins=pins,
+                  fresh=sum(1 for p in pins if p["state"] == "new"), regions=prefs.regions(m), max_regions=prefs.MAX_REGIONS,
+                  city_points=geo.city_points(), has_plans=bool(membership.plans_for(db, m)), tab="map")
+
+
+@route("POST", "/me/{token}/map/regions")
+async def member_map_regions(request: Request, token: str, slug: str | None = None, db=Depends(get_db), user=Depends(current_user)):
+    """Circles changed on the member's own map: save them, and the pins follow."""
+    m = find(db, token)
+    form = await request.form()
+    m.pref_regions = json.dumps([] if form.get("anywhere") else prefs.clean_regions(form.get("regions") or ""))
+    db.commit()
+    return up(request, "/regions")
+
+
+@route("POST", "/me/{token}/open/{code}")
+def open_pin(request: Request, token: str, code: str, slug: str | None = None, db=Depends(get_db), user=Depends(current_user)):
+    from agents import recommender
+    m = find(db, token)
+    cand = db.query(Profile).filter(Profile.code == code.upper(), Profile.status == "active").first()
+    pick = recommender.open_one(db, m, cand) if cand and m.status != "paused" else None
+    if not pick:
+        if cand and not membership.allowance(db, m)["left"]:
+            track.hit(db, "gate")
+            return up(request, "/open/", "/upgrade")
+        return up(request, "/open/", "/map")
+    return up(request, "/open/", f"/profile/{pick.id}")
+
+
+@route("GET", "/me/{token}/profile/{pick_id}")
+def one_profile(request: Request, token: str, pick_id: int, slug: str | None = None, db=Depends(get_db), user=Depends(current_user)):
+    """One person the member has been shown, on a page of their own (where a pin leads)."""
+    m = find(db, token)
+    pick = db.get(Pick, pick_id)
+    if not pick or pick.viewer_id != m.id:
+        raise HTTPException(404)
+    back = {"scroll": ("/explore", "Back to my scroll"), "map": ("/map", "Back to the map")}.get(pick.source, ("", "Back to today"))
+    return render(request, "profile_one.html", brand=brand_for(request, db, slug, m, user), bare=True, m=m, pk=pick,
+                  same=daily.shared(m, pick.candidate)[:2], back=back, tab="map" if pick.source == "map" else "")
+
+
+# ---------------------------------------------------------------- you: profile, allowance, and what can be changed
+@route("GET", "/me/{token}/you")
+def you(request: Request, token: str, slug: str | None = None, db=Depends(get_db), user=Depends(current_user)):
+    m = find(db, token)
+    brand = brand_for(request, db, slug, m, user)
+    seen_now(request, db, m)
+    a = membership.allowance(db, m)
+    return render(request, "you.html", brand=brand, bare=True, m=m, a=a, percent=completeness(m), news=news(db, m, a),
+                  todo=next_more(m, request.session.get("skipped") or ()),
+                  wants=[prefs.describe(c) for c in prefs.load(m) if prefs.is_set(c)],
+                  regions=[prefs.describe_region(r) for r in prefs.regions(m)], has_plans=bool(membership.plans_for(db, m)),
+                  open_request=db.query(PlanRequest).filter(PlanRequest.profile_id == m.id, PlanRequest.status == "new").first(),
+                  tab="you")
+
+
+# ---------------------------------------------------------------- invite: their link, and which friends have joined
+@route("GET", "/me/{token}/invite")
+def invite(request: Request, token: str, slug: str | None = None, db=Depends(get_db), user=Depends(current_user)):
+    m = find(db, token)
+    brand = brand_for(request, db, slug, m, user)
+    seen_now(request, db, m)
+    a = membership.allowance(db, m)
+    friends = db.query(Profile).filter(Profile.referred_by == m.code, Profile.is_demo.is_(False)).order_by(Profile.id).all()
+    link = invite_link(brand, m)
+    return render(request, "invite.html", brand=brand, bare=True, m=m, a=a, link=link, code=qr.svg(link, 5), news=news(db, m, a),
+                  friends=[dict(joined=f.created_at, done=bool(f.photos)) for f in friends],
+                  pitch=f"I am on {brand.name} to find someone serious. Five picks a day, no biodata PDFs. Join here: {link}", tab="you")
+
+
+# ---------------------------------------------------------------- upgrade: ask for a plan, pay the seller, they switch it on
+def upgrade_view(request, db, brand, m, status=200, error=""):
+    a = membership.allowance(db, m)
+    req = db.query(PlanRequest).filter(PlanRequest.profile_id == m.id, PlanRequest.status == "new").order_by(PlanRequest.id.desc()).first()
+    vpa, payee = membership.pay_to(db, m)
+    pay = None
+    if req and vpa:
+        link = membership.upi_link(vpa, payee, req.amount_inr, f"{brand.name} {m.code}")
+        pay = dict(vpa=vpa, payee=payee, link=link, code=qr.svg(link, 5))
+    return render(request, "upgrade.html", status_code=status, brand=brand, bare=True, m=m, a=a, req=req, pay=pay, payee=payee,
+                  plans=membership.plans_for(db, m), packs=membership.PACKS, gives=membership.gives, error=error,
+                  waiting=waiting_for(db, m), news=news(db, m, a), tab="you")
+
+
+@route("GET", "/me/{token}/upgrade")
+def upgrade(request: Request, token: str, slug: str | None = None, db=Depends(get_db), user=Depends(current_user)):
+    m = find(db, token)
+    seen_now(request, db, m)
+    return upgrade_view(request, db, brand_for(request, db, slug, m, user), m)
+
+
+@route("POST", "/me/{token}/upgrade")
+async def upgrade_ask(request: Request, token: str, slug: str | None = None, db=Depends(get_db), user=Depends(current_user)):
+    m = find(db, token)
+    form = await request.form()
+    quantity = int(form.get("quantity")) if str(form.get("quantity") or "").isdigit() else 1
+    if not membership.ask(db, m, form.get("plan") or "", quantity):
+        return upgrade_view(request, db, brand_for(request, db, slug, m, user), m, 422, "Pick one of the plans below.")
+    return up(request, "/upgrade", "/upgrade#pay")
+
+
+@route("POST", "/me/{token}/upgrade/{rid}")
+async def upgrade_update(request: Request, token: str, rid: int, slug: str | None = None, db=Depends(get_db),
+                         user=Depends(current_user)):
+    """The member adds the UPI reference after paying, or drops the request."""
+    m = find(db, token)
+    req = db.get(PlanRequest, rid)
+    if not req or req.profile_id != m.id or req.status != "new":
+        raise HTTPException(404)
+    form = await request.form()
+    if form.get("cancel"):
+        req.status, req.decided_at = "cancelled", now()
+    else:
+        req.reference = (form.get("reference") or "").strip()[:80]
+        flash(request, "Thank you. Your plan starts as soon as the payment is confirmed.")
+    db.commit()
+    return up(request, f"/upgrade/{rid}", "/upgrade#pay")
 
 
 # ---------------------------------------------------------------- keeping the profile alive
