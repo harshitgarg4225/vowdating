@@ -77,7 +77,7 @@ main:has(.tabbar) + .app-foot{padding-bottom:120px}
 .reach div{display:flex;flex-direction:row-reverse;align-items:baseline;gap:8px;padding:10px 18px;border-radius:999px;background:#fff}
 .reach dd{margin:0;font-weight:900;font-size:1.35rem;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
 .reach dt{color:var(--muted);font-size:.96rem}
-.art{position:relative;padding:10px 0 24px}
+.art{position:relative;padding:10px 14px 24px 0}
 .art::before,.art::after{content:"";position:absolute;z-index:0;border-radius:50%;filter:blur(46px);pointer-events:none}
 .art::before{width:58%;aspect-ratio:1;left:-6%;top:-4%;background:var(--primary)}
 .art::after{width:52%;aspect-ratio:1;right:-4%;bottom:2%;background:var(--accent)}
@@ -346,6 +346,7 @@ tr:last-child td{border-bottom:0} td form{display:inline} td .btn{min-height:36p
   .cancelled li{gap:4px}
   .day{grid-template-columns:1fr 1fr}
   .hero{padding:30px 0 40px} .hero .wrap{gap:36px} .art{width:min(100%,460px);margin:0 auto}
+  .float{display:none}
   .band > .wrap{padding-top:44px;padding-bottom:44px}
   .band.paper > .wrap,.band.navy > .wrap,.band.primary > .wrap{padding:40px 24px;border-radius:32px}
   .poll{padding:30px 22px;border-radius:32px}
