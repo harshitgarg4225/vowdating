@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% from "_card.html" import person_card %}
+{% block title %}Your picks · {{ brand.name }}{% endblock %}
+{% block head %}<meta name="robots" content="noindex">{% endblock %}
+{% set here = brand.base ~ '/me/' ~ m.token %}
+{% set blur = not m.photos %}
+{% block content %}
+<section class="me">
+{% for kind, msg in flashes %}<p class="flash {{ 'bad' if kind == 'bad' else '' }}" role="status">{{ msg }}</p>{% endfor %}
+<p class="eyebrow">{{ m.full_name.split()[0] }}, this page is only yours</p>
+<h1 style="margin:8px 0 12px">{% if welcome %}You are in. Here are your first picks.{% else %}Today's picks{% endif %}</h1>
+<p class="lede">{{ settings.picks_per_day }} new people every morning, chosen around what you asked for. Say interested or pass. When two people both say interested, we introduce them on WhatsApp.</p>
+<p class="fine" style="margin-top:10px">Save this page: it is your private link. {% if m.status == 'new' %}Your own profile is being reviewed before others see it.{% endif %}</p>
+
+{% if m.status == 'paused' %}
+<form method="post" action="{{ here }}/resume" class="card stack" style="margin-top:22px"><p>Your profile is paused, so there are no new picks.</p><div><button class="btn" type="submit">I am still looking</button></div></form>
+{% endif %}
+
+{% macro actions(pk) %}
+{% if pk.action %}<p class="acted" style="margin:14px -24px -24px">{{ 'You said interested.' if pk.action == 'interested' else 'You passed.' }}</p>
+{% else %}<form method="post" action="{{ here }}/pick/{{ pk.id }}" class="row" style="margin-top:16px"><button class="btn" type="submit" name="action" value="interested">Interested</button><button class="btn ghost" type="submit" name="action" value="pass">Pass</button></form>{% endif %}
+{% endmacro %}
+
+{% for pk in picks %}
+<article class="pick">{% call person_card(pk.candidate, pk.reasons, blur) %}{{ actions(pk) }}{% endcall %}</article>
+{% else %}
+{% if m.status != 'paused' %}<div class="card" style="margin-top:22px"><h3>No new picks today.</h3><p>You have seen everyone who fits right now. New members join every day; we will message you when there is someone for you.</p></div>{% endif %}
+{% endfor %}
+
+{% if earlier %}
+<h2 style="margin-top:44px;font-size:1.6rem">Still undecided</h2>
+{% for pk in earlier %}<article class="pick">{% call person_card(pk.candidate, pk.reasons, blur) %}{{ actions(pk) }}{% endcall %}</article>{% endfor %}
+{% endif %}
+
+<h2 style="margin-top:48px;font-size:1.6rem">Make your picks better</h2>
+<div class="card stack" style="margin-top:14px">
+<div class="meter" role="progressbar" aria-valuenow="{{ percent }}" aria-valuemin="0" aria-valuemax="100" aria-label="Profile completeness"><span style="width:{{ percent }}%"></span></div>
+<p>Your profile is <b>{{ percent }}%</b> complete. {% if not m.photos %}Add your photos to see theirs and to be shown to others.{% elif todo %}Each answer is one tap and sharpens tomorrow's picks.{% else %}Nothing left to answer.{% endif %}</p>
+<p class="fine">You asked for: {% if wants %}{{ wants|join('; ') }}.{% endif %}{% if m.pref_unique %} In your words: "{{ m.pref_unique }}"{% endif %}{% if not wants and not m.pref_unique %}nothing yet.{% endif %}</p>
+<div class="row">
+{% if not m.photos or todo or (m.income_status == 'unverified' and not m.documents) %}<a class="btn small" href="{{ brand.base }}/start/next">{{ 'Add photos' if not m.photos else 'Answer the next question' if todo else 'Add income proof' }}</a>{% endif %}
+<a class="btn small ghost" href="{{ brand.base }}/start/prefs">Change what I want</a>
+<a class="btn small ghost" href="{{ brand.base }}/start/photos">My photos ({{ m.photos|length }}/{{ settings.max_photos }})</a>
+</div>
+</div>
+
+<h2 style="margin-top:48px;font-size:1.6rem">Know someone who should be here?</h2>
+<div class="card stack" style="margin-top:14px">
+<p>Send them your link. More good people on the map means better picks for you.{% if invited %} <b>{{ invited }}</b> joined through you so far.{% endif %}</p>
+<p class="copy">{{ settings.public_url }}{{ brand.base }}/start?ref={{ m.code }}</p>
+<p>Want your family to see how you appear? This card has no name, photo or number on it:</p>
+<p class="copy">{{ settings.public_url }}{{ brand.base }}/intro/{{ m.code }}</p>
+<div class="row"><a class="btn small gold" href="https://wa.me/?text={{ ('I am on ' ~ brand.name ~ ' to find someone serious. Join here: ' ~ settings.public_url ~ brand.base ~ '/start?ref=' ~ m.code)|urlencode }}" target="_blank" rel="noopener">Share on WhatsApp</a></div>
+</div>
+</section>
+{% endblock %}

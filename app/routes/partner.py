@@ -1,4 +1,8 @@
-"""A middleman's dashboard: their brand, their prices, their clients, their earnings."""
+"""A reseller's dashboard: their brand, their prices, their clients, the VOW network and their wallet.
+
+The partner charges clients whatever they like and keeps all of it. VOW charges the partner a
+fixed cost for what they use: PROFILE_UNLOCK_INR for each VOW-onboarded profile they open.
+"""
 import re
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -7,18 +11,18 @@ from sqlalchemy import func
 
 from .. import choices, seed
 from ..config import settings
-from ..dash import F, form, page, row, table
+from ..dash import F, as_int, form, page, row, table
 from ..db import get_db
-from ..models import Partner, Payment, Plan, Profile
+from ..models import IntroRequest, Partner, Payment, Plan, Profile, Unlock, WalletEntry
 from ..security import partner_required
-from ..services import ledger, whatsapp
+from ..services import ledger, wallet, whatsapp
 from ..tenancy import HEX, resolve_brand
 from ..ui import badge, dt, flash, inr, lines, link, render
-from .admin import PAY_COLUMNS, payment_rows, plan_fields, read_payment, save_plans
+from .admin import SALE_COLUMNS, plan_fields, read_sale, sale_rows, save_plans
 from .public import create_profile
 
 router = APIRouter(prefix="/partner", include_in_schema=False)
-KEEP = 100 - settings.platform_share_pct
+PRICE = settings.unlock_price_inr
 
 
 def back(request, path, msg=None, kind="ok"):
@@ -30,16 +34,19 @@ def back(request, path, msg=None, kind="ok"):
 @router.get("")
 def overview(request: Request, db=Depends(get_db), user=Depends(partner_required)):
     p = user.partner
-    total = lambda col, *flt: db.query(func.coalesce(func.sum(col), 0)).filter(Payment.partner_id == p.id, *flt).scalar()  # noqa: E731
+    sales = db.query(func.coalesce(func.sum(Payment.amount_inr), 0)).filter(Payment.partner_id == p.id).scalar()
     tiles = [("Clients", db.query(Profile).filter(Profile.partner_id == p.id).count(), "/partner/clients"),
-             ("Collected", inr(total(Payment.amount_inr)), "/partner/payments"),
-             (f"Yours ({KEEP}%)", inr(total(Payment.partner_share_inr)), "/partner/payments"),
-             ("VOW's share still to send", inr(total(Payment.platform_share_inr, Payment.settled.is_(False))), "/partner/payments")]
-    notice = {"pending": "Your application is being reviewed. You can set up your brand and plans now; your page goes live once approved.",
+             ("Wallet balance", inr(wallet.balance(db, p.id)), "/partner/wallet"),
+             ("VOW profiles opened", db.query(Unlock).filter(Unlock.partner_id == p.id).count(), "/partner/network"),
+             ("Your sales", inr(sales), "/partner/sales")]
+    notice = {"pending": "Your application is being reviewed. Set up your brand and prices now; your page goes live once approved.",
               "suspended": "Your page is paused. Message us to sort it out."}.get(p.status, "")
     return page(request, user, p.brand_name, tiles=tiles, notice=notice,
-                intro=lines(f"Your page: /p/{p.slug}", "Share this link with clients. Anyone who joins through it is yours."),
-                links=[("Open your page", f"/p/{p.slug}"), ("Add a client", "/partner/clients/new")])
+                intro=lines(f"Your page: {settings.public_url}/p/{p.slug}",
+                            "Clients who join through it are yours. Charge them what you like; all of it is yours.",
+                            f"VOW charges you only for what you use: {inr(PRICE)} for each VOW profile you open."),
+                links=[("Open your page", f"/p/{p.slug}"), ("Find profiles for a client", "/partner/network"),
+                       ("Add a client", "/partner/clients/new")])
 
 
 @router.get("/brand")
@@ -83,26 +90,29 @@ async def brand_save(request: Request, db=Depends(get_db), user=Depends(partner_
 def plans(request: Request, db=Depends(get_db), user=Depends(partner_required)):
     seed.ensure_plans(db, user.partner_id)
     fields, values = plan_fields(db.query(Plan).filter(Plan.partner_id == user.partner_id).all())
-    return page(request, user, "Your plans",
-                intro=f"Set your own prices. Tick the plans you want to offer. You keep {KEEP}% of every payment; VOW keeps "
-                      f"{settings.platform_share_pct}%.",
-                forms=[form("", "/partner/plans", fields, "Save plans", values)])
+    return page(request, user, "Your prices",
+                intro="What you charge your clients. Tick the plans you offer; they show on your page. "
+                      "Clients pay you directly and you keep all of it.",
+                forms=[form("", "/partner/plans", fields, "Save prices", values)])
 
 
 @router.post("/plans")
 async def plans_save(request: Request, db=Depends(get_db), user=Depends(partner_required)):
     save_plans(await request.form(), db.query(Plan).filter(Plan.partner_id == user.partner_id).all())
     db.commit()
-    return back(request, "/plans", "Plans saved.")
+    return back(request, "/plans", "Prices saved.")
 
 
+# ---------------------------------------------------------------- clients
 @router.get("/clients")
 def clients(request: Request, db=Depends(get_db), user=Depends(partner_required)):
     rows = [row([lines(link(f"/partner/clients/{c.id}", c.code), c.full_name), f"{c.gender}, {c.age}", c.current_city,
-                 badge(c.income_status), badge(c.status), "Your form" if c.source == "partner" else "Your link", dt(c.created_at)])
+                 badge(c.income_status), badge(c.status), "You added them" if c.source == "partner" else "Your link",
+                 link(f"/partner/network?client={c.id}", "Find matches"), dt(c.created_at)])
             for c in db.query(Profile).filter(Profile.partner_id == user.partner_id).order_by(Profile.id.desc())]
     return page(request, user, "Your clients", links=[("Add a client", "/partner/clients/new")],
-                tables=[table("", ["Client", "Who", "City", "Income", "Status", "Came via", "Joined"], rows,
+                intro=f"Or send clients your link and they answer a few questions themselves: {settings.public_url}/p/{user.partner.slug}/start",
+                tables=[table("", ["Client", "Who", "City", "Income", "Status", "Came via", "Network", "Joined"], rows,
                               "No clients yet. Add one, or share your page link.")])
 
 
@@ -126,29 +136,107 @@ def client_view(pid: int, request: Request, db=Depends(get_db), user=Depends(par
     p = db.get(Profile, pid)
     if not p or p.partner_id != user.partner_id:
         raise HTTPException(404)
-    return render(request, "dash_profile.html", user=user, p=p, title=f"{p.full_name} · {p.code}", base="/partner")
+    from .. import prefs as _prefs
+    return render(request, "dash_profile.html", user=user, p=p, title=f"{p.full_name} · {p.code}",
+                  wants=[_prefs.describe(c) for c in _prefs.load(p) if _prefs.is_set(c)], base="/partner")
 
 
-@router.get("/payments")
-def payments(request: Request, db=Depends(get_db), user=Depends(partner_required)):
-    rec = form("Record a payment", "/partner/payments", [
+# ---------------------------------------------------------------- the VOW network: browse, open, request an intro
+def network_pool(db):
+    return db.query(Profile).filter(Profile.partner_id.is_(None), Profile.status == "active", Profile.is_demo.is_(False))
+
+
+@router.get("/network")
+def network(request: Request, looking: str = "", city: str = "", client: int = 0, db=Depends(get_db), user=Depends(partner_required)):
+    from agents import recommender
+    mine = db.query(Profile).filter(Profile.partner_id == user.partner_id).order_by(Profile.full_name).all()
+    for_client = next((c for c in mine if c.id == client), None)
+    people = network_pool(db).all()
+    if for_client:
+        people = [p for p in people if recommender.fits(for_client, p)]
+        scored = sorted(((recommender.rate(for_client, p, set(), {}), p) for p in people), key=lambda t: -t[0][0])
+        cards = [(p, pts, why) for (pts, why), p in scored]
+    else:
+        if looking in choices.GENDER:
+            people = [p for p in people if p.gender == looking]
+        if city.strip():
+            people = [p for p in people if city.strip().lower() in p.current_city.lower()]
+        cards = [(p, None, "") for p in sorted(people, key=lambda p: -p.id)]
+    return render(request, "partner_network.html", user=user, title="Find profiles", cards=cards[:120], mine=mine,
+                  for_client=for_client, looking=looking, city=city, opened=wallet.unlocked_ids(db, user.partner_id),
+                  balance=wallet.balance(db, user.partner_id), spendable=wallet.spendable(db, user.partner), price=PRICE)
+
+
+@router.post("/network/{pid}/open")
+def network_open(pid: int, request: Request, db=Depends(get_db), user=Depends(partner_required)):
+    p = network_pool(db).filter(Profile.id == pid).first()
+    if not p:
+        raise HTTPException(404)
+    if user.partner.status != "active":
+        return back(request, "/network", "You can open profiles once your page is approved.", "bad")
+    try:
+        wallet.unlock(db, user.partner, p, user.id)
+    except ValueError as exc:
+        return back(request, "/wallet", str(exc), "bad")
+    return back(request, f"/network/{pid}")
+
+
+@router.get("/network/{pid}")
+def network_view(pid: int, request: Request, db=Depends(get_db), user=Depends(partner_required)):
+    p = db.get(Profile, pid)
+    if not p or pid not in wallet.unlocked_ids(db, user.partner_id):
+        raise HTTPException(404)
+    mine = db.query(Profile).filter(Profile.partner_id == user.partner_id).order_by(Profile.full_name).all()
+    return render(request, "partner_profile.html", user=user, title=f"Profile {p.code}", p=p, mine=mine)
+
+
+@router.post("/network/{pid}/intro")
+async def network_intro(pid: int, request: Request, db=Depends(get_db), user=Depends(partner_required)):
+    p = db.get(Profile, pid)
+    if not p or pid not in wallet.unlocked_ids(db, user.partner_id):
+        raise HTTPException(404)
+    f = await request.form()
+    client = db.get(Profile, as_int(f.get("client_id")) or 0)
+    if not client or client.partner_id != user.partner_id:
+        return back(request, f"/network/{pid}", "Pick which client this is for.", "bad")
+    db.add(IntroRequest(profile_id=p.id, partner_id=user.partner_id, requester_name=f"{client.full_name} (via {user.partner.brand_name})",
+                        requester_whatsapp=user.partner.whatsapp, requester_code=client.code,
+                        message=(f.get("message") or "").strip()[:1000]))
+    db.commit()
+    whatsapp.ops_alert(db, f"{user.partner.brand_name} asked for an intro to {p.code} for client {client.code}")
+    return back(request, f"/network/{pid}", "Request sent. VOW asks them first and comes back to you with their answer.")
+
+
+@router.get("/wallet")
+def wallet_page(request: Request, db=Depends(get_db), user=Depends(partner_required)):
+    p = user.partner
+    rows = [row([dt(e.created_at), {"topup": "Money added", "unlock": "Profile opened", "adjust": "Adjustment"}.get(e.kind, e.kind),
+                 e.note, inr(e.amount_inr)])
+            for e in db.query(WalletEntry).filter(WalletEntry.partner_id == p.id).order_by(WalletEntry.id.desc()).limit(300)]
+    tiles = [("Balance", inr(wallet.balance(db, p.id)), "#"), ("You can spend", inr(max(0, wallet.spendable(db, p))), "#"),
+             ("Cost per profile", inr(PRICE), "#")]
+    return page(request, user, "Wallet", tiles=tiles,
+                intro=f"Opening a VOW profile costs {inr(PRICE)}, taken from this wallet. To add money, pay VOW and send "
+                      "us the reference; your balance updates when we record it.",
+                tables=[table("Activity", ["When", "What", "Note", "Amount"], rows, "Nothing yet.")])
+
+
+@router.get("/sales")
+def sales(request: Request, db=Depends(get_db), user=Depends(partner_required)):
+    rec = form("Record a sale", "/partner/sales", [
         F("profile_code", "Client code", placeholder="Optional"),
         F("plan_kind", "Plan", "select", options=choices.PLAN_KINDS, required=True),
-        F("amount_inr", "Amount collected (₹)", "number", min=1, required=True),
+        F("amount_inr", "Amount you collected (₹)", "number", min=1, required=True),
         F("method", "How", "select", options=choices.PAY_METHODS), F("reference", "Reference", placeholder="UPI ref, receipt no."),
-        F("note", "Note")], "Record payment",
-        intro=f"Log what you collect from a client. {KEEP}% is yours; send VOW its {settings.platform_share_pct}%.")
+        F("note", "Note")], "Record sale", intro="Your own books: what clients paid you. All of it is yours; VOW takes no cut.")
     q = db.query(Payment).filter(Payment.partner_id == user.partner_id)
-    return page(request, user, "Payments", forms=[rec],
-                tables=[table("Your ledger", PAY_COLUMNS, payment_rows(db, q), "No payments recorded yet.")])
+    return page(request, user, "Your sales", forms=[rec], tables=[table("", SALE_COLUMNS, sale_rows(q), "No sales recorded yet.")])
 
 
-@router.post("/payments")
-async def payment_add(request: Request, db=Depends(get_db), user=Depends(partner_required)):
-    if user.partner.status != "active":
-        return back(request, "/payments", "You can record payments once your page is approved.", "bad")
-    kw, err = await read_payment(request, db, user.partner_id)
+@router.post("/sales")
+async def sale_add(request: Request, db=Depends(get_db), user=Depends(partner_required)):
+    kw, err = await read_sale(request, db, user.partner_id)
     if err:
-        return back(request, "/payments", err, "bad")
-    p = ledger.record_payment(db, user_id=user.id, **kw)
-    return back(request, "/payments", f"Recorded. Yours: {inr(p.partner_share_inr)}. VOW's share: {inr(p.platform_share_inr)}.")
+        return back(request, "/sales", err, "bad")
+    ledger.record_sale(db, user_id=user.id, **kw)
+    return back(request, "/sales", "Sale recorded.")

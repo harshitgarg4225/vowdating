@@ -6,6 +6,10 @@
 <title>{% block title %}{{ brand.name }}{% endblock %}</title>
 <meta name="description" content="{% block desc %}{{ brand.tagline }}{% endblock %}">
 <link rel="icon" href="/static/img/favicon.svg" type="image/svg+xml">
+<meta property="og:title" content="{{ self.title() }}">
+<meta property="og:description" content="{{ self.desc() }}">
+<meta property="og:image" content="{{ settings.public_url }}/static/img/now-beach.jpg">
+<meta property="og:type" content="website">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,600&family=Manrope:wght@400;500;700&display=swap" rel="stylesheet">
@@ -16,22 +20,23 @@
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-head"><div class="wrap">
-<a class="logo" href="{{ brand.home }}" aria-label="{{ brand.name }} home">{% include "_logo.html" %}{% if brand.is_platform %}<span style="font:500 .95rem var(--sans);letter-spacing:.02em;color:var(--muted)">vowdating.ai</span>{% else %}<span>{{ brand.name }}</span>{% endif %}</a>
-<nav aria-label="Main">
+<a class="logo" href="{{ brand.home }}" aria-label="{{ brand.name }} home">{% include "_logo.html" %}{% if not brand.is_platform %}<span>{{ brand.name }}</span>{% endif %}</a>
+{% if not bare %}<nav aria-label="Main">
 <a href="{{ brand.home }}#map">The map</a>
 <a href="{{ brand.home }}#how">How it works</a>
 <a href="{{ brand.base }}/services">Wedding services</a>
 {% if brand.is_platform %}<a href="/partners">For matchmakers</a>{% endif %}
-<a class="btn small" href="{{ brand.base }}/join">Create profile</a>
-</nav>
+<a class="btn small" href="{{ brand.base }}/start">Create profile</a>
+</nav>{% endif %}
 </div></header>
 <main id="main">
 {% block content %}{% endblock %}
 </main>
-<footer class="site-foot"><div class="wrap">
+{% if bare %}<p class="fine" style="text-align:center;padding:0 20px 34px"><a href="{{ brand.base }}/privacy">How we handle your details</a></p>
+{% else %}<footer class="site-foot"><div class="wrap">
 <div><strong>{{ brand.name }}</strong>{% if not brand.is_platform %} · runs on VOW{% endif %}<br>{{ brand.tagline }}</div>
 <div><a href="{{ brand.base }}/privacy">How we handle your details</a> · <a href="/login">Team and partner login</a></div>
-</div></footer>
+</div></footer>{% endif %}
 {% block scripts %}{% endblock %}
 </body>
 </html>

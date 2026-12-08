@@ -8,3 +8,4 @@ itsdangerous==2.2.0
 httpx==0.29.0
 bcrypt==5.1.0
 anthropic==2.18.0
+Pillow==13.0.0

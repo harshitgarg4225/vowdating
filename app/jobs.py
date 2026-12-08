@@ -1,0 +1,107 @@
+"""Background engines and the scheduler that runs them.
+
+The web app starts one small loop (see main.py). Every few minutes it checks, in India time,
+which engines are due today and have not run yet, and runs them. A row in job_runs with a
+unique (job, day) is the lock, so an engine runs once a day even after a restart or with
+two copies of the app. Each engine can also be run from the dashboard (Engines) or by hand.
+"""
+import asyncio
+import logging
+from datetime import datetime, time, timedelta, timezone
+
+from sqlalchemy.exc import IntegrityError
+
+from .config import settings
+from .db import SessionLocal
+from .models import IncomeDocument, JobRun, now
+
+log = logging.getLogger("vow.jobs")
+IST = timezone(timedelta(hours=5, minutes=30))
+
+
+def _picks(db):
+    from agents import recommender
+    return recommender.run(db)
+
+
+def _income(db):
+    from agents import income_verifier, llm
+    if not llm.available():
+        return "skipped: ANTHROPIC_API_KEY not set"
+    docs = db.query(IncomeDocument).filter(IncomeDocument.status == "pending", IncomeDocument.ai_summary == "").limit(20).all()
+    done = 0
+    for d in docs:
+        try:
+            income_verifier.check_document(db, d)
+            done += 1
+        except Exception:
+            continue
+    return f"{done} of {len(docs)} proofs summarised"
+
+
+def _upkeep(name):
+    def run(db):
+        from agents import upkeep
+        return getattr(upkeep, name)(db)
+    return run
+
+
+# key, name, time of day (IST), what it does, function
+JOBS = [
+    ("daily_picks", "Daily picks", time(9, 0), f"Chooses {settings.picks_per_day} new profiles for every member from their "
+     "top criteria and sends the WhatsApp link.", _picks),
+    ("income_precheck", "Income pre-check", time(10, 0), "Claude reads new income proofs and writes a summary, so your "
+     "review takes seconds. It never approves anything.", _income),
+    ("photo_check", "Photo check", time(10, 30), "Claude looks at new photos and flags ones that are not a clear photo "
+     "of one adult.", _upkeep("photos")),
+    ("nudges", "Finish-your-profile nudges", time(18, 30), "Reminds people, at most every three days, to add photos, "
+     "preferences or income proof.", _upkeep("nudges")),
+    ("wallet_alerts", "Partner wallet alerts", time(11, 0), "Warns partners whose wallet cannot cover two more profiles.",
+     _upkeep("wallets")),
+    ("freshness", "Freshness sweep", time(3, 0), "Pauses profiles that have not opened their picks in 45 days and asks "
+     "if they are still looking.", _upkeep("freshness")),
+]
+BY_KEY = {j[0]: j for j in JOBS}
+
+
+def run_job(key: str, manual: bool = False) -> JobRun | None:
+    """Run one engine now. Returns its run row, or None if today's scheduled run already happened."""
+    stamp = datetime.now(IST)
+    day = stamp.strftime("%Y-%m-%d") + (stamp.strftime(" %H:%M:%S manual") if manual else "")
+    with SessionLocal() as db:
+        run = JobRun(job=key, day=day)
+        db.add(run)
+        try:
+            db.commit()
+        except IntegrityError:
+            db.rollback()
+            return None
+        try:
+            run.result = str(BY_KEY[key][4](db))[:2000]
+        except Exception as exc:
+            db.rollback()
+            run = db.get(JobRun, run.id)
+            run.ok, run.result = False, f"{type(exc).__name__}: {exc}"[:2000]
+            log.exception("job %s failed", key)
+        run.finished_at = now()
+        db.commit()
+        return run
+
+
+def due(db) -> list:
+    stamp = datetime.now(IST)
+    ran = {j for (j,) in db.query(JobRun.job).filter(JobRun.day == stamp.strftime("%Y-%m-%d"))}
+    return [key for key, _, at, _, _ in JOBS if stamp.time() >= at and key not in ran]
+
+
+async def scheduler():
+    await asyncio.sleep(45)
+    while True:
+        try:
+            with SessionLocal() as db:
+                todo = due(db)
+            for key in todo:
+                await asyncio.to_thread(run_job, key)
+        except Exception:
+            log.exception("scheduler pass failed")
+        await asyncio.sleep(300)

@@ -13,11 +13,11 @@
 {% block head %}{% endblock %}
 </head>
 <body>
-{% set admin_nav = [('/admin', 'Overview'), ('/admin/profiles', 'Profiles'), ('/admin/income', 'Income checks'), ('/admin/intros', 'Intro requests'), ('/admin/matches', 'Matches'), ('/admin/enquiries', 'Service enquiries'), ('/admin/vendors', 'Wedding services'), ('/admin/partners', 'Partners'), ('/admin/plans', "VOW's plans"), ('/admin/payments', 'Payments'), ('/admin/whatsapp', 'WhatsApp')] %}
-{% set partner_nav = [('/partner', 'Overview'), ('/partner/brand', 'Your brand'), ('/partner/plans', 'Your plans'), ('/partner/clients', 'Clients'), ('/partner/payments', 'Payments')] %}
+{% set admin_nav = [('/admin', 'Overview'), ('/admin/profiles', 'Profiles'), ('/admin/income', 'Income checks'), ('/admin/intros', 'Intro requests'), ('/admin/matches', 'Matches'), ('/admin/engines', 'Engines'), ('/admin/enquiries', 'Service enquiries'), ('/admin/vendors', 'Wedding services'), ('/admin/partners', 'Partners'), ('/admin/wallets', 'Partner wallets'), ('/admin/plans', "VOW's plans"), ('/admin/payments', 'Payments'), ('/admin/whatsapp', 'WhatsApp')] %}
+{% set partner_nav = [('/partner', 'Overview'), ('/partner/clients', 'Clients'), ('/partner/network', 'Find profiles'), ('/partner/wallet', 'Wallet'), ('/partner/plans', 'Your prices'), ('/partner/sales', 'Your sales'), ('/partner/brand', 'Your brand')] %}
 <div class="dash">
 <aside class="side">
-<a class="logo" href="/">{% include "_logo.html" %}</a>
+<a class="logo" href="/" aria-label="VOW home">{% include "_logo.html" %}</a>
 <nav aria-label="Dashboard" style="display:contents">
 {% for href, label in (admin_nav if user.role == 'admin' else partner_nav) %}<a class="nav" href="{{ href }}"{% if request.url.path == href %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
 </nav>

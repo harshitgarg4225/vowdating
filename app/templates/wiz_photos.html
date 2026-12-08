@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Your photos · {{ brand.name }}{% endblock %}
+{% set left = settings.max_photos - m.photos|length %}
+{% block content %}
+<section class="wiz">
+<div class="bar" role="progressbar" aria-valuenow="{{ progress }}" aria-valuemin="0" aria-valuemax="100" aria-label="How far along you are"><span style="width:{{ progress }}%"></span></div>
+<div class="stack" style="gap:22px">
+<h1 class="q">Add four photos</h1>
+<p class="lede">Clear, recent, and only you. Use the original from your camera, at least {{ settings.min_photo_px }} pixels on the shorter side. Only people we pick for you see them, and never with your name.</p>
+{% for e in errors %}<p class="flash bad">{{ e }}</p>{% endfor %}
+<div class="shots">
+{% for ph in m.photos %}<div class="shot"><img src="{{ photo_url(ph) }}" alt="Your photo {{ loop.index }}"><form method="post" action="{{ brand.base }}/start/photos"><button type="submit" name="remove" value="{{ ph.id }}" aria-label="Remove photo {{ loop.index }}">Remove</button></form></div>{% endfor %}
+{% for n in range(left) %}<div class="shot">Photo {{ m.photos|length + loop.index }}</div>{% endfor %}
+</div>
+{% if left %}
+<form method="post" action="{{ brand.base }}/start/photos" enctype="multipart/form-data" class="stack" id="upform">
+<div class="field"><label for="photos">Choose up to {{ left }} photo{{ 's' if left != 1 }}</label><input id="photos" name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple required><small>JPG or PNG, up to {{ settings.max_photo_mb }} MB each.</small></div>
+<div><button class="btn" type="submit" id="upbtn">Upload</button></div>
+</form>
+{% endif %}
+<div class="row wiz-foot">
+{% if m.photos %}<a class="btn {{ 'ghost' if left else '' }}" href="{{ brand.base }}{{ '/start/map' if first_run else '/start/next' }}">{{ 'Continue' if not left else 'Continue with ' ~ m.photos|length }}</a>{% else %}<span></span>{% endif %}
+{% if not m.photos %}<a href="{{ brand.base }}/start/photos/skip">Add photos later</a>{% endif %}
+</div>
+{% if not m.photos %}<p class="fine">Without photos you can still see your picks, but their photos stay blurred and you are not shown to others.</p>{% endif %}
+</div>
+</section>
+{% endblock %}
+{% block scripts %}<script>(function(){var f=document.getElementById('upform');if(f)f.addEventListener('submit',function(){var b=document.getElementById('upbtn');b.textContent='Uploading...';b.disabled=true;});})();</script>{% endblock %}

@@ -12,7 +12,7 @@
 {% elif f.type == 'textarea' %}
 <textarea id="f-{{ f.name }}" name="{{ f.name }}"{% if f.maxlength %} maxlength="{{ f.maxlength }}"{% endif %}{% if f.placeholder %} placeholder="{{ f.placeholder }}"{% endif %}>{{ value or '' }}</textarea>
 {% else %}
-<input id="f-{{ f.name }}" name="{{ f.name }}" type="{{ f.type }}" value="{{ value if value is not none else '' }}"{% if f.required %} required{% endif %}{% if f.placeholder %} placeholder="{{ f.placeholder }}"{% endif %}{% if f.maxlength %} maxlength="{{ f.maxlength }}"{% endif %}{% if f.min is defined %} min="{{ f.min }}"{% endif %}{% if f.max is defined %} max="{{ f.max }}"{% endif %}{% if f.step %} step="{{ f.step }}"{% endif %}{% if f.type == 'tel' %} inputmode="tel" autocomplete="tel"{% endif %}>
+<input id="f-{{ f.name }}" name="{{ f.name }}" type="{{ f.type }}" value="{{ value if value is not none else '' }}"{% if f.required %} required{% endif %}{% if f.placeholder %} placeholder="{{ f.placeholder }}"{% endif %}{% if f.maxlength %} maxlength="{{ f.maxlength }}"{% endif %}{% if f.min is defined %} min="{{ f.min }}"{% endif %}{% if f.max is defined %} max="{{ f.max }}"{% endif %}{% if f.step %} step="{{ f.step }}"{% endif %}{% if f.type == 'tel' %} inputmode="tel" autocomplete="tel"{% endif %}{% if f.list %} list="{{ f.list }}"{% endif %}>
 {% endif %}
 {% if f.help %}<small>{{ f.help }}</small>{% endif %}
 {% if error %}<p class="err">{{ error }}</p>{% endif %}

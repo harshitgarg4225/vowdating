@@ -1,0 +1,15 @@
+{# One person, as another member or a partner sees them: photos and details, never the name or number. #}
+{% macro person_card(p, why='', blur=false) %}
+<div class="gallery" tabindex="0" aria-label="Photos">
+{% for ph in p.photos %}<img src="{{ photo_url(ph, 'blur' if blur else 'card') }}" alt="{{ 'Blurred photo' if blur else 'Photo ' ~ loop.index }}" loading="lazy">{% else %}<div class="none">{{ 'Demo profile: no photos.' if p.is_demo else 'No photos yet.' }}</div>{% endfor %}
+</div>
+<div class="pick-body">
+<h3>{{ p.gender }}, {{ p.age }} · {{ p.current_city.split(',')[0] }}</h3>
+<p style="margin-top:6px">{% if p.income_status == 'verified' %}{{ badge('Income verified', 'good') }} {% endif %}{% if p.is_demo %}{{ badge('Demo profile', 'muted') }}{% endif %}</p>
+{% if blur and p.photos %}<p class="fine" style="margin-top:10px">Their photos are blurred until you add yours.</p>{% endif %}
+<ul class="facts">{% for label, value in public_facts(p) %}<li><b>{{ label }}:</b> {{ value }}</li>{% endfor %}</ul>
+{% if p.about %}<p style="margin-bottom:14px">{{ p.about }}</p>{% endif %}
+{% if why %}<p class="why"><b>Why this pick.</b> {{ why }}</p>{% endif %}
+{{ caller() if caller else '' }}
+</div>
+{% endmacro %}

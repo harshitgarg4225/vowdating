@@ -12,22 +12,27 @@ def _age(dob: date) -> int:
     return t.year - dob.year - ((t.month, t.day) < (dob.month, dob.day))
 
 
-def parse_profile(form):
-    """-> (values, errors). `values` is safe to set on a Profile; `errors` maps field name to a message."""
+def parse_fields(form, fields):
+    """Clean the given fields out of a submitted form. -> (values, errors)."""
     values, errors = {}, {}
-    for f in PROFILE_FIELDS:
+    for f in fields:
         name, kind = f["name"], f["type"]
+        if kind == "checkbox":
+            values[name] = bool(form.get(name))
+            continue
         raw = (form.get(name) or "").strip()
         if not raw:
             if f.get("required"):
                 errors[name] = f"{f['label']} is needed."
-            values[name] = None if kind in ("number", "date") else ""
+            values[name] = None if kind in ("number", "date") or f.get("cast") else ""
             continue
         if kind == "select":
-            if raw not in f["options"]:
+            allowed = [o if isinstance(o, str) else o[0] for o in f["options"]]
+            if raw not in allowed:
                 errors[name] = "Pick one of the options."
-                raw = ""
-            values[name] = raw
+                values[name] = None if f.get("cast") else ""
+            else:
+                values[name] = f["cast"](raw) if f.get("cast") else raw
         elif kind == "number":
             try:
                 num = float(raw)
@@ -45,20 +50,28 @@ def parse_profile(form):
                 values[name] = None
         else:
             values[name] = raw[: f.get("maxlength", 160)]
-
     if values.get("whatsapp"):
         number = normalise(values["whatsapp"])
         if number:
             values["whatsapp"] = number
         else:
             errors["whatsapp"] = "Enter a 10-digit Indian mobile number."
-    dob = values.get("dob")
-    if dob:
-        age, floor = _age(dob), MIN_AGE.get(values.get("gender"), 18)
-        if age < floor:
-            errors["dob"] = f"You need to be at least {floor} to join."
-        elif age > 90:
-            errors["dob"] = "Check the year of birth."
+    return values, errors
+
+
+def age_error(dob, gender):
+    """A message when someone is too young to join (or mistyped the year), else None."""
+    age, floor = _age(dob), MIN_AGE.get(gender, 18)
+    if age < floor:
+        return f"You need to be at least {floor} to join."
+    return "Check the year of birth." if age > 90 else None
+
+
+def parse_profile(form):
+    """The whole profile at once (the partner's add-client form). -> (values, errors)."""
+    values, errors = parse_fields(form, PROFILE_FIELDS)
+    if values.get("dob") and age_error(values["dob"], values.get("gender")):
+        errors["dob"] = age_error(values["dob"], values.get("gender"))
     return values, errors
 
 

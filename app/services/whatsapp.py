@@ -12,13 +12,18 @@ import re
 import httpx
 
 from ..config import settings
-from ..models import WhatsAppMessage
+from ..models import Profile, WhatsAppMessage
 
 EVENTS = {
-    "profile_received": "To a new member: {{1}} name, {{2}} profile code",
+    "profile_received": "To a new member: {{1}} name, {{2}} profile code, {{3}} their private link",
     "intro_request": "To someone who asked for an intro: {{1}} name, {{2}} code of the profile",
     "income_verified": "To a member whose income proof was approved: {{1}} name",
     "partner_approved": "To a partner once approved: {{1}} contact name, {{2}} brand link",
+    "daily_picks": "Every morning, to each member: {{1}} name, {{2}} link to today's picks",
+    "mutual_interest": "To both people when each liked the other: {{1}} name",
+    "nudge": "To finish a profile: {{1}} name, {{2}} what is missing, {{3}} link",
+    "still_looking": "To someone inactive for weeks: {{1}} name, {{2}} link",
+    "wallet_low": "To a partner whose wallet is nearly empty: {{1}} name, {{2}} balance",
     "ops_alert": "To you (OPS_WHATSAPP): {{1}} what happened",
     "outreach": "Used by agents/outreach.py: {{1}} name",
 }
@@ -73,6 +78,8 @@ def send_event(db, event: str, to: str, params: list, name: str = "", template: 
     template = template or settings.wa_template(event)
     if not number:
         msg.status = "skipped: not a valid number"
+    elif event != "ops_alert" and db.query(Profile.id).filter(Profile.whatsapp == number, Profile.wa_opt_out.is_(True)).first():
+        msg.status = "skipped: they replied STOP"
     elif not configured():
         msg.status = "skipped: provider not configured"
     elif not template:
@@ -129,5 +136,9 @@ def log_inbound(db, provider: str, payload):
         provider_id=_find(payload, ["id", "messageId", "gsId"])[:120],
         raw=json.dumps(payload)[:8000])
     db.add(msg)
+    if msg.body.strip().upper() in ("STOP", "UNSUBSCRIBE", "STOP ALL"):       # honour opt-outs straight away
+        number = normalise(msg.number)
+        for p in (db.query(Profile).filter(Profile.whatsapp == number) if number else []):
+            p.wa_opt_out = True
     db.commit()
     return msg

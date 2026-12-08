@@ -1,13 +1,13 @@
 {% extends "base.html" %}
-{% set keep = 100 - settings.platform_share_pct %}
+{% set price = settings.unlock_price_inr %}
 {% block title %}For matchmakers · VOW{% endblock %}
-{% block desc %}Run matchmaking under your own brand on VOW. Set your prices and keep {{ keep }}% of what you collect.{% endblock %}
+{% block desc %}Resell VOW under your own brand. Set any price, keep all of it, and pay a fixed cost only for the profiles you open.{% endblock %}
 {% block content %}
 <section class="hero"><div class="wrap" style="grid-template-columns:1fr">
 <div class="narrow">
 <p class="eyebrow">For matchmakers</p>
 <h1>Your name on the door. Our engine behind it.</h1>
-<p class="lede">You know the families. VOW gives you the page, the profiles, the income checks and the pool of matches. You set the prices and keep {{ keep }}% of everything you collect.</p>
+<p class="lede">Run matchmaking under your own brand and charge clients whatever you like. All of it is yours. You pay VOW a fixed cost only for what you use: {{ price|inr }} for each profile you open from our network.</p>
 <div class="row"><a class="btn" href="#apply">Apply to be a partner</a><a class="btn ghost" href="/login">Partner login</a></div>
 </div>
 </div></section>
@@ -16,22 +16,23 @@
 <h2>What you get</h2>
 <div class="grid3">
 <div class="card"><h3>Your own branded page</h3><p>Your name, logo letters, colours and tagline at your own link. Clients see your brand, not ours.</p></div>
-<div class="card"><h3>Your own prices</h3><p>Offer any of five plans: per profile, monthly, 6 months, 12 months or per match. Change them whenever you like.</p></div>
-<div class="card"><h3>A bigger pool</h3><p>Your clients can be matched with members across the whole network, not only the people you already know.</p></div>
+<div class="card"><h3>Your own prices</h3><p>Per profile, monthly, 6 months, 12 months or per match. Set any price and change it whenever you like. We take no cut.</p></div>
+<div class="card"><h3>The VOW network</h3><p>Browse people we have onboarded and verified. Pick a client and we rank the network by what that client asked for.</p></div>
+<div class="card"><h3>Pay only for what you open</h3><p>Looking is free. Opening a profile, with photos and the full biodata, costs {{ price|inr }} from your wallet.</p></div>
+<div class="card"><h3>Easy onboarding for your clients</h3><p>Send your link. Clients answer one question at a time on their phone, or you fill it in for them.</p></div>
 <div class="card"><h3>Income checks done for you</h3><p>Clients upload an offer letter, salary slip or ITR. The VOW team verifies it.</p></div>
-<div class="card"><h3>A simple ledger</h3><p>Record each payment you collect. The dashboard shows your {{ keep }}% and VOW's {{ settings.platform_share_pct }}% on every one.</p></div>
-<div class="card"><h3>Wedding services to offer</h3><p>Kundli matching, pandits, musical pheras, live singers and sufi nights, ready to offer your families.</p></div>
 </div>
 </div></section>
 
 <section class="band navy"><div class="wrap grid2" style="align-items:center">
-<div class="stack"><h2>What could you keep?</h2><p class="lede">Move the numbers. Your share is {{ keep }}% of what you collect.</p></div>
+<div class="stack"><h2>What could you make?</h2><p class="lede">Move the numbers. Your cost is {{ price|inr }} for each profile you open.</p></div>
 <div class="card" style="color:var(--ink)">
 <div class="form-grid">
-<div class="field"><label for="calc_price">Your price per client (₹)</label><input id="calc_price" type="number" min="0" step="100" value="5000"></div>
+<div class="field"><label for="calc_price">You charge each client (₹)</label><input id="calc_price" type="number" min="0" step="100" value="5000"></div>
 <div class="field"><label for="calc_clients">Paying clients a month</label><input id="calc_clients" type="number" min="0" value="20"></div>
+<div class="field"><label for="calc_open">Profiles you open per client</label><input id="calc_open" type="number" min="0" value="10"></div>
 </div>
-<p style="margin-top:18px">You keep <span class="price" id="calc_out"></span> a month. VOW's share: <strong id="calc_vow"></strong>.</p>
+<p style="margin-top:18px">You keep <span class="price" id="calc_out"></span> a month, after paying VOW <strong id="calc_vow"></strong>.</p>
 <p class="fine">An example with your own numbers, not a promise of earnings.</p>
 </div>
 </div></section>
@@ -52,14 +53,15 @@
 {% block scripts %}
 <script>
 (function () {
-  var price = document.getElementById('calc_price'), clients = document.getElementById('calc_clients');
-  var out = document.getElementById('calc_out'), vow = document.getElementById('calc_vow'), keep = {{ keep }};
+  var ids = ['calc_price', 'calc_clients', 'calc_open'].map(function (i) { return document.getElementById(i); });
+  var out = document.getElementById('calc_out'), vow = document.getElementById('calc_vow'), cost = {{ price }};
   function rupees(n) { return '₹' + Math.round(n).toLocaleString('en-IN'); }
   function draw() {
-    var total = Math.max(0, +price.value || 0) * Math.max(0, +clients.value || 0);
-    out.textContent = rupees(total * keep / 100); vow.textContent = rupees(total * (100 - keep) / 100);
+    var v = ids.map(function (el) { return Math.max(0, +el.value || 0); });
+    var toVow = v[1] * v[2] * cost;
+    out.textContent = rupees(v[0] * v[1] - toVow); vow.textContent = rupees(toVow);
   }
-  price.addEventListener('input', draw); clients.addEventListener('input', draw); draw();
+  ids.forEach(function (el) { el.addEventListener('input', draw); }); draw();
 })();
 </script>
 {% endblock %}

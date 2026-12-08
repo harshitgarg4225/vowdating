@@ -6,7 +6,7 @@ with the client, so `partner_id` on a profile says who brought them in.
 import secrets
 from datetime import date, datetime, timezone
 
-from sqlalchemy import Boolean, Column, Date, DateTime, Float, ForeignKey, Integer, String, Text
+from sqlalchemy import Boolean, Column, Date, DateTime, Float, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import relationship
 
 from .db import Base
@@ -19,6 +19,10 @@ def now():
 def new_code():
     alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
     return "".join(secrets.choice(alphabet) for _ in range(8))
+
+
+def new_token():
+    return secrets.token_urlsafe(24)
 
 
 def S(n=160):
@@ -41,6 +45,7 @@ class Partner(Base):
     city = S(80)
     custom_domain = Column(String(120), unique=True, nullable=True)
     status = Column(String(12), default="pending")        # pending | active | suspended
+    credit_limit_inr = Column(Integer, default=0)         # how far the wallet may go below zero
     created_at = Column(DateTime, default=now)
     plans = relationship("Plan", back_populates="partner", cascade="all, delete-orphan")
 
@@ -97,6 +102,17 @@ class Profile(Base):
     kundli_matters = S(5); manglik = S(15)
     about = Column(Text, default="")
 
+    # what they want: up to three criteria (JSON list) and, or instead, one thing in their own words
+    pref_criteria = Column(Text, default="")
+    pref_unique = Column(Text, default="")
+
+    # private link (/me/<token>) that works as the member's login
+    token = Column(String(40), default=new_token, index=True)
+    referred_by = S(8)                                    # code of the member who invited them
+    last_seen_at = Column(DateTime, nullable=True)
+    last_nudge_at = Column(DateTime, nullable=True)
+    wa_opt_out = Column(Boolean, default=False)           # replied STOP
+
     # map pin: stored already rounded, never the exact spot
     lat = Column(Float, nullable=True); lng = Column(Float, nullable=True)
     show_on_map = Column(Boolean, default=True)
@@ -109,6 +125,7 @@ class Profile(Base):
 
     partner = relationship("Partner")
     documents = relationship("IncomeDocument", back_populates="profile", cascade="all, delete-orphan")
+    photos = relationship("Photo", back_populates="profile", cascade="all, delete-orphan", order_by="Photo.position")
 
     @property
     def age(self):
@@ -220,3 +237,74 @@ class WhatsAppMessage(Base):
     status = S(40); provider_id = S(120)
     raw = Column(Text, default="")
     created_at = Column(DateTime, default=now)
+
+
+class Photo(Base):
+    """One of up to four profile photos. Two files on disk: <path>_full.jpg and <path>_card.jpg."""
+    __tablename__ = "photos"
+    id = Column(Integer, primary_key=True)
+    profile_id = Column(Integer, ForeignKey("profiles.id"), nullable=False, index=True)
+    position = Column(Integer, default=0)
+    path = Column(String(400), nullable=False)
+    width = Column(Integer, default=0); height = Column(Integer, default=0)
+    sharpness = Column(Float, default=0)
+    flag = S(160)                                         # why a person should look at it; empty = fine
+    ai_checked = Column(Boolean, default=False)
+    created_at = Column(DateTime, default=now)
+    profile = relationship("Profile", back_populates="photos")
+
+
+class Pick(Base):
+    """A profile recommended to a member on a given day, and what they did with it."""
+    __tablename__ = "picks"
+    __table_args__ = (UniqueConstraint("viewer_id", "candidate_id"),)
+    id = Column(Integer, primary_key=True)
+    viewer_id = Column(Integer, ForeignKey("profiles.id"), nullable=False, index=True)
+    candidate_id = Column(Integer, ForeignKey("profiles.id"), nullable=False, index=True)
+    day = Column(Date, nullable=False, index=True)
+    score = Column(Integer, default=0)
+    reasons = Column(Text, default="")
+    action = Column(String(12), default="")               # "" | interested | pass
+    acted_at = Column(DateTime, nullable=True)
+    viewer = relationship("Profile", foreign_keys=[viewer_id])
+    candidate = relationship("Profile", foreign_keys=[candidate_id])
+
+
+class Unlock(Base):
+    """A partner paid to open one VOW-onboarded profile."""
+    __tablename__ = "unlocks"
+    __table_args__ = (UniqueConstraint("partner_id", "profile_id"),)
+    id = Column(Integer, primary_key=True)
+    partner_id = Column(Integer, ForeignKey("partners.id"), nullable=False, index=True)
+    profile_id = Column(Integer, ForeignKey("profiles.id"), nullable=False)
+    price_inr = Column(Integer, nullable=False)
+    created_at = Column(DateTime, default=now)
+    profile = relationship("Profile")
+
+
+class WalletEntry(Base):
+    """Money in and out of a partner's wallet with VOW. Positive = they paid in; negative = a charge."""
+    __tablename__ = "wallet_entries"
+    id = Column(Integer, primary_key=True)
+    partner_id = Column(Integer, ForeignKey("partners.id"), nullable=False, index=True)
+    kind = Column(String(10), nullable=False)             # topup | unlock | adjust
+    amount_inr = Column(Integer, nullable=False)
+    profile_id = Column(Integer, ForeignKey("profiles.id"), nullable=True)
+    note = S(200)
+    created_by = Column(Integer, ForeignKey("users.id"), nullable=True)
+    created_at = Column(DateTime, default=now)
+    partner = relationship("Partner")
+    profile = relationship("Profile")
+
+
+class JobRun(Base):
+    """One run of a background engine (see app/jobs.py)."""
+    __tablename__ = "job_runs"
+    __table_args__ = (UniqueConstraint("job", "day"),)
+    id = Column(Integer, primary_key=True)
+    job = Column(String(40), nullable=False, index=True)
+    day = Column(String(30), nullable=False)              # IST date, or date + time for a manual run
+    started_at = Column(DateTime, default=now)
+    finished_at = Column(DateTime, nullable=True)
+    ok = Column(Boolean, default=True)
+    result = Column(Text, default="")

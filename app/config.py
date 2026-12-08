@@ -24,7 +24,16 @@ class Settings:
             self.secret_key = "dev-only-not-a-secret"
 
         self.base_domain = e("BASE_DOMAIN", "vowdating.ai").lower()
-        self.platform_share_pct = int(e("PLATFORM_SHARE_PCT", "40"))   # VOW keeps 40, the partner 60
+        # reseller model: partners buy from VOW at a fixed cost and charge their clients whatever they like
+        self.unlock_price_inr = int(e("PROFILE_UNLOCK_INR", "50"))         # what a partner pays VOW to open one VOW profile
+        self.partner_credit_limit_inr = int(e("PARTNER_CREDIT_LIMIT_INR", "0"))   # how far a new partner's wallet may go below zero
+        self.picks_per_day = int(e("PICKS_PER_DAY", "5"))
+        self.min_photo_px = int(e("MIN_PHOTO_PX", "1000"))                 # shorter side, so photos are high resolution
+        self.max_photo_mb = int(e("MAX_PHOTO_MB", "12"))
+        self.max_photos = 4
+        self.jobs_enabled = not _bool(e("JOBS_DISABLED"))
+        domain = e("RAILWAY_PUBLIC_DOMAIN", "")
+        self.public_url = (e("PUBLIC_URL") or (f"https://{domain}" if domain else "http://127.0.0.1:8000")).rstrip("/")
         self.upload_dir = e("UPLOAD_DIR", "./uploads")
         self.max_upload_mb = int(e("MAX_UPLOAD_MB", "8"))
         self.setup_token = e("SETUP_TOKEN", "")

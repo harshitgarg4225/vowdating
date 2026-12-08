@@ -68,7 +68,7 @@ PROFILE_SECTIONS = [
         F("dob", "Date of birth", "date", required=True),
     ]),
     ("Primary details", [
-        F("current_city", "Current city", required=True, placeholder="Patiala, Punjab"),
+        F("current_city", "Current city", required=True, placeholder="Patiala", list="cities"),
         F("religion", "Religion", "select", options=RELIGION),
         F("caste", "Caste"),
         F("height_cm", "Height (cm)", "number", min=120, max=230),

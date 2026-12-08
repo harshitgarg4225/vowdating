@@ -1,0 +1,14 @@
+{% extends "dash_base.html" %}
+{% from "_card.html" import person_card %}
+{% block content %}
+<p><a href="/partner/network">Back to the network</a></p>
+<h1>Profile {{ p.code }}</h1>
+<p class="lede">Yours to show a client. Names and numbers are shared only after this person agrees to an introduction.</p>
+<article class="pick" style="max-width:720px">{{ person_card(p) }}</article>
+<h2>Ask for an introduction</h2>
+<form method="post" action="/partner/network/{{ p.id }}/intro" class="card form-grid" style="max-width:720px">
+<div class="field"><label for="client_id">For which client?</label><select id="client_id" name="client_id" required><option value="">Choose</option>{% for c in mine %}<option value="{{ c.id }}">{{ c.full_name }} ({{ c.code }})</option>{% endfor %}</select>{% if not mine %}<small><a href="/partner/clients/new">Add a client first.</a></small>{% endif %}</div>
+<div class="field wide"><label for="message">Anything VOW should tell them</label><textarea id="message" name="message" maxlength="1000"></textarea></div>
+<div class="field wide"><button class="btn small" type="submit">Send request</button></div>
+</form>
+{% endblock %}

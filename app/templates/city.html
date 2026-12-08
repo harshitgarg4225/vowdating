@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Singles in {{ city }} looking to marry · {{ brand.name }}{% endblock %}
+{% block desc %}{{ total }} people in {{ city }} are on VOW to find someone to marry. Income checked by a person, introductions on WhatsApp.{% endblock %}
+{% block content %}
+<section class="band"><div class="wrap">
+<p class="eyebrow">{{ city }}</p>
+<h1 style="margin:8px 0 14px">{{ total }} {{ 'person' if total == 1 else 'people' }} in {{ city }} looking to marry</h1>
+<p class="lede">No names or photos here. Answer a few questions and you get five picks every morning, with photos, chosen around what you want.</p>
+<div class="row" style="margin-top:22px"><a class="btn" href="/start">Create your profile</a><a class="btn ghost" href="/#map">See the map</a></div>
+<div class="grid3">
+{% for p in people %}<div class="card"><h3>{{ p.gender }}, {{ p.age }}</h3><p>{{ [p.work_field, p.education_degree]|select|join(' · ') or 'Member' }}</p><p style="margin-top:10px">{% if p.income_status == 'verified' %}{{ badge('Income verified', 'good') }} {% endif %}<a href="/intro/{{ p.code }}">Ask for an intro</a></p></div>{% endfor %}
+</div>
+</div></section>
+{% endblock %}

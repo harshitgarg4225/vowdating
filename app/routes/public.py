@@ -18,6 +18,11 @@ from ..ui import flash, render
 router = APIRouter()
 
 
+def settings_credit():
+    from ..config import settings
+    return settings.partner_credit_limit_inr
+
+
 def route(method: str, path: str):
     """Register a handler for both the VOW site and the /p/<slug> white-label site."""
     def deco(fn):
@@ -36,14 +41,55 @@ def _plans(db, brand):
 
 
 @route("GET", "/")
-def landing(request: Request, slug: str | None = None, db=Depends(get_db), user=Depends(current_user)):
+def landing(request: Request, slug: str | None = None, ref: str = "", db=Depends(get_db), user=Depends(current_user)):
     brand = resolve_brand(request, db, slug, user)
+    if ref:
+        request.session["ref"] = ref.upper()[:8]
     real = db.query(Profile).filter(Profile.is_demo.is_(False), Profile.status == "active")
     stats = {"members": real.count(),
              "verified": real.filter(Profile.income_status == "verified").count(),
              "intros": db.query(IntroRequest).filter(IntroRequest.status == "connected").count()}
     has_demo = db.query(Profile).filter(Profile.is_demo.is_(True)).count() > 0
-    return render(request, "landing.html", brand=brand, plans=_plans(db, brand), stats=stats, has_demo=has_demo)
+    return render(request, "landing.html", brand=brand, plans=_plans(db, brand), stats=stats, has_demo=has_demo,
+                  top_cities=city_counts(db)[:12])
+
+
+def city_counts(db):
+    """[(city, how many active members)] for the city pages, biggest first."""
+    counts = {}
+    for (city,) in db.query(Profile.current_city).filter(Profile.status == "active", Profile.is_demo.is_(False)):
+        name = city.split(",")[0].strip().title()
+        if name:
+            counts[name] = counts.get(name, 0) + 1
+    return sorted(counts.items(), key=lambda t: -t[1])
+
+
+@router.get("/singles/{city}", include_in_schema=False)
+def city_page(request: Request, city: str, db=Depends(get_db)):
+    """A page per city, so a search for "matchmaking in Patiala" can land here."""
+    name = city.replace("-", " ").strip().title()
+    people = [p for p in db.query(Profile).filter(Profile.status == "active", Profile.is_demo.is_(False))
+              if p.current_city.split(",")[0].strip().title() == name]
+    if not people:
+        raise HTTPException(404, "Nobody from this city yet. Be the first.")
+    return render(request, "city.html", brand=resolve_brand(request, db), city=name, people=people[:60], total=len(people))
+
+
+@router.get("/sitemap.xml", include_in_schema=False)
+def sitemap(db=Depends(get_db)):
+    from fastapi.responses import Response
+    from ..config import settings
+    paths = ["/", "/start", "/services", "/partners", "/privacy"] + [f"/singles/{c.lower().replace(' ', '-')}" for c, _ in city_counts(db)]
+    body = "".join(f"<url><loc>{settings.public_url}{p}</loc></url>" for p in paths)
+    return Response(f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{body}</urlset>',
+                    media_type="application/xml")
+
+
+@router.get("/robots.txt", include_in_schema=False)
+def robots():
+    from fastapi.responses import PlainTextResponse
+    from ..config import settings
+    return PlainTextResponse(f"User-agent: *\nDisallow: /me/\nDisallow: /admin\nDisallow: /partner/\nDisallow: /media/\nSitemap: {settings.public_url}/sitemap.xml\n")
 
 
 @router.get("/api/pins")
@@ -64,8 +110,8 @@ def pins(db=Depends(get_db)):
 
 @route("GET", "/join")
 def join_form(request: Request, slug: str | None = None, db=Depends(get_db), user=Depends(current_user)):
-    brand = resolve_brand(request, db, slug, user)
-    return render(request, "join.html", brand=brand, values={}, errors={})
+    """The long form is gone from the public site; old links land on the one-question-at-a-time flow."""
+    return RedirectResponse(resolve_brand(request, db, slug, user).base + "/start", status_code=303)
 
 
 async def create_profile(db, form, *, partner_id=None, user_id=None, source="web"):
@@ -90,22 +136,11 @@ async def create_profile(db, form, *, partner_id=None, user_id=None, source="web
     if any(saved):
         p.income_status = "pending"
     db.commit()
-    whatsapp.send_event(db, "profile_received", p.whatsapp, [p.full_name.split()[0], p.code], name=p.full_name)
+    from ..config import settings
+    whatsapp.send_event(db, "profile_received", p.whatsapp, [p.full_name.split()[0], p.code, f"{settings.public_url}/me/{p.token}"],
+                        name=p.full_name)
     whatsapp.ops_alert(db, f"New profile {p.code} from {p.current_city} ({source})")
     return p, None
-
-
-@route("POST", "/join")
-async def join_submit(request: Request, slug: str | None = None, db=Depends(get_db), user=Depends(current_user)):
-    brand = resolve_brand(request, db, slug, user)
-    form = await request.form()
-    profile, again = await create_profile(db, form, partner_id=brand.partner.id if brand.partner else None)
-    if again:
-        return render(request, "join.html", status_code=422, brand=brand, values=again[0], errors=again[1])
-    body = ("We have your details. " + ("Someone on the team will check your income proof and mark your profile verified. "
-            if profile.income_status == "pending" else "") + "Your pin goes on the map once we have reviewed your profile.")
-    return render(request, "message.html", brand=brand, title="You are in.", body=body,
-                  note=f"Your profile code is {profile.code}. Keep it; you will need it when you ask for an introduction.")
 
 
 @route("GET", "/intro/{code}")
@@ -210,7 +245,8 @@ async def partners_apply(request: Request, db=Depends(get_db)):
     if errors:
         return render(request, "partners.html", status_code=422, brand=brand, errors=errors, values=values)
     partner = Partner(slug=slug, brand_name=values["brand_name"][:80], contact_name=values["contact_name"][:80],
-                      whatsapp=number, email=email, city=values["city"][:80], logo_text=values["brand_name"][:1].upper())
+                      whatsapp=number, email=email, city=values["city"][:80], logo_text=values["brand_name"][:1].upper(),
+                      credit_limit_inr=settings_credit())
     db.add(partner)
     db.flush()
     user = User(email=email, password_hash=hash_password(password), role="partner", partner_id=partner.id)

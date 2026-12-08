@@ -50,7 +50,15 @@ def lines(*parts):
 
 
 templates.env.filters.update(inr=inr, dt=dt)
-templates.env.globals.update(choices=choices, settings=settings, asset_v=str(int(time.time())), badge=badge)
+def _globals():
+    from . import geo
+    from .onboarding import public_facts
+    from .services.photos import photo_url
+    return dict(choices=choices, settings=settings, asset_v=str(int(time.time())), badge=badge, photo_url=photo_url,
+                public_facts=public_facts, cities=sorted({c.title() for c in geo.CITIES}))
+
+
+templates.env.globals.update(_globals())
 
 
 def flash(request, msg, kind="ok"):
