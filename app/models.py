@@ -71,6 +71,7 @@ class User(Base):
     password_hash = Column(String(200), nullable=False)
     role = Column(String(10), nullable=False)             # admin | partner
     partner_id = Column(Integer, ForeignKey("partners.id"), nullable=True)
+    google_sub = S(40)                                    # set when they connect Google while logged in (services/google.py)
     created_at = Column(DateTime, default=now)
     partner = relationship("Partner")
 
@@ -122,6 +123,8 @@ class Profile(Base):
     plan_until = Column(Date, nullable=True)              # last day of that plan
     extra_profiles = Column(Integer, default=0)           # bought as a pack, or given by the team
     friends_seen = Column(Integer, default=0)             # friends who finished joining that we have already told them about
+    google_sub = S(40)                                    # set when they join through Google or connect it from their own page
+    link_asked_at = Column(DateTime, nullable=True)       # they asked for their link again and it could not be sent by itself
 
     # map pin: stored already rounded, never the exact spot
     lat = Column(Float, nullable=True); lng = Column(Float, nullable=True)

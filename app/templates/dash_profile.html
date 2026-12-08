@@ -12,13 +12,14 @@
 {% if biodata %}<a class="btn small plain" href="/partner/biodatas/{{ biodata.id }}/file" target="_blank" rel="noopener">The biodata file</a>{% endif %}
 </div>
 <p class="fine" style="margin-top:8px">Their page is where photos, preferences and picks live. It is their login, so share the link only with them.</p>
+{% if p.link_asked_at %}<form method="post" action="/admin/profiles/{{ p.id }}/link-sent" class="card row pop" style="margin-top:14px;justify-content:space-between"><span><b>They asked for their link again</b> on {{ p.link_asked_at|dt }}. Tap Send them their link above, then mark it done.</span>{% if base == '/admin' %}<button class="btn small" type="submit">I have sent it</button>{% endif %}</form>{% endif %}
 
 {% if base == '/admin' %}
 <form method="post" action="/admin/profiles/{{ p.id }}" class="card" style="margin-top:18px">
 <div class="form-grid">
-<div class="field"><label for="status">Status</label><select id="status" name="status">{% for s in ['new', 'active', 'paused'] %}<option value="{{ s }}"{% if s == p.status %} selected{% endif %}>{{ s|capitalize }}</option>{% endfor %}</select><small>Only active profiles show on the map and get matched.</small></div>
-<div class="field"><label for="income_status">Income</label><select id="income_status" name="income_status">{% for s in ['unverified', 'pending', 'verified', 'rejected'] %}<option value="{{ s }}"{% if s == p.income_status %} selected{% endif %}>{{ s|capitalize }}</option>{% endfor %}</select></div>
-<div class="field check"><input type="checkbox" id="show_on_map" name="show_on_map" value="1"{% if p.show_on_map %} checked{% endif %}><label for="show_on_map">Show as an anonymous pin{% if p.lat is none %} (no pin yet: the city is not in our list){% endif %}</label></div>
+<div class="field"><span class="label" id="l-status">Status</span><div class="seg" role="radiogroup" aria-labelledby="l-status">{% for s in ['new', 'active', 'paused'] %}<label><input type="radio" name="status" value="{{ s }}"{% if s == p.status %} checked{% endif %}><span>{{ s|capitalize }}</span></label>{% endfor %}</div><small>Only active profiles show on the map and get matched.</small></div>
+<div class="field"><span class="label" id="l-income">Income</span><div class="seg" role="radiogroup" aria-labelledby="l-income">{% for s in ['unverified', 'pending', 'verified', 'rejected'] %}<label><input type="radio" name="income_status" value="{{ s }}"{% if s == p.income_status %} checked{% endif %}><span>{{ s|capitalize }}</span></label>{% endfor %}</div></div>
+<div class="field wide"><label class="switch"><input type="checkbox" id="show_on_map" name="show_on_map" value="1"{% if p.show_on_map %} checked{% endif %}><span class="knob" aria-hidden="true"></span><span>Show as an anonymous pin{% if p.lat is none %} (no pin yet: the city is not in our list){% endif %}</span></label></div>
 </div>
 <div class="row" style="margin-top:16px"><button class="btn small" type="submit">Save</button></div>
 </form>

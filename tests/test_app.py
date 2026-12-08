@@ -1,8 +1,12 @@
 """End-to-end checks through the real routes, in the order a new deployment is used."""
+import base64
 import io
 import json
+import re
+import time
 import zipfile
 from datetime import date, timedelta
+from urllib.parse import parse_qs, urlparse
 
 import httpx
 from fastapi.testclient import TestClient
@@ -937,6 +941,134 @@ def test_wedding_services_from_a_tap_to_booked(client, db):
     c.post(f"/me/{asha.token}/services/r/{other.id}", data={"cancel": "1"})
     db.refresh(other)
     assert other.status == "closed" and "Sufi night" not in c.get(f"/me/{asha.token}/services").text.split("Ask for something else")[0]
+    client.post("/logout")
+
+
+def test_getting_in_by_link_google_and_password(client, db, monkeypatch):
+    """A member gets back in with their link, or with Google. The team and partners use a password, Google once they
+    have connected it, or a reset link. Google never opens an account its owner has not connected."""
+    from app.services import google
+    asha = db.query(Profile).filter(Profile.full_name == "Asha Verma").one()
+    rohan = db.query(Profile).filter(Profile.full_name == "Rohan Mehta").one()
+
+    # a lost link: the answer is the same whether or not that number has a profile
+    v = TestClient(app)
+    page = v.get("/signin").text
+    assert "Send me my link" in page and "Continue with Google" not in page             # Google is off until its two values are set
+    assert v.get("/auth/google", follow_redirects=False).status_code == 404
+    known, unknown = v.post("/signin", data={"whatsapp": "98765 43210"}).text, v.post("/signin", data={"whatsapp": "9000000001"}).text
+    assert "Check WhatsApp" in known and "Check WhatsApp" in unknown and "Asha" not in known
+    db.refresh(asha)
+    sent = db.query(WhatsAppMessage).filter(WhatsAppMessage.template == "link_again").one()
+    assert asha.link_asked_at is not None and f"/me/{asha.token}" in sent.body         # nobody to send it here, so the team does
+    assert "Enter the 10-digit" in v.post("/signin", data={"whatsapp": "12"}).text
+    client.post("/login", data=ADMIN)
+    assert "wants their link" in client.get("/admin/profiles?asked=1").text
+    assert "They asked for their link again" in client.get(f"/admin/profiles/{asha.id}").text
+    client.post(f"/admin/profiles/{asha.id}/link-sent")
+    db.refresh(asha)
+    assert asha.link_asked_at is None and "Nobody is waiting" in client.get("/admin/profiles?asked=1").text
+
+    # Google, switched on. `who` is what Google says about the person signing in.
+    monkeypatch.setattr(settings, "google_client_id", "client-id.apps.example")
+    monkeypatch.setattr(settings, "google_client_secret", "not-a-real-secret")
+    monkeypatch.setattr(settings, "public_url", "http://testserver")
+
+    def google_says(status=200, **changed):
+        """What google.finish makes of an answer from Google's token address carrying these claims."""
+        claims = dict(iss="https://accounts.google.com", aud="client-id.apps.example", exp=time.time() + 600, nonce="n1",
+                      email_verified=True, sub="123", email="Someone@Example.com", name="Some One") | changed
+        body = base64.urlsafe_b64encode(json.dumps(claims).encode()).decode().rstrip("=")
+        monkeypatch.setattr(httpx, "post", lambda url, **kw: httpx.Response(status, json={"id_token": f"header.{body}.signature"}))
+        return google.finish("code", "n1")
+    assert google_says() == {"sub": "123", "email": "someone@example.com", "name": "Some One"}
+    for wrong in (dict(aud="another-app"), dict(exp=time.time() - 5), dict(nonce="not-ours"), dict(email_verified=False),
+                  dict(iss="https://accounts.example.com"), dict(sub="")):
+        assert google_says(**wrong) is None, wrong
+    assert google_says(status=400) is None
+
+    who = {"sub": "g-asha-1", "email": "asha@example.com", "name": "Asha Verma"}
+    monkeypatch.setattr(google, "finish", lambda code, nonce: dict(who) if code == "good" else None)
+
+    def through_google(c, intent, code="good"):
+        r = c.get(f"/auth/google?intent={intent}", follow_redirects=False)
+        there = urlparse(r.headers["location"])
+        asked = parse_qs(there.query)
+        assert there.netloc == "accounts.google.com" and asked["redirect_uri"] == ["http://testserver/auth/google/callback"]
+        assert asked["scope"] == ["openid email profile"] and asked["client_id"] == ["client-id.apps.example"]
+        return c.get(f"/auth/google/callback?code={code}&state={asked['state'][0]}", follow_redirects=False), asked["state"][0]
+
+    a = TestClient(app)
+    assert "Continue with Google" in a.get("/signin").text
+    assert through_google(a, "signin")[0].headers["location"] == "/signin"              # nobody has connected this Google account
+    assert "No profile or login is connected to asha@example.com" in a.get("/signin").text
+    asha.email = "asha@example.com"                                                    # an address typed into a profile is not a way in
+    db.commit()
+    assert through_google(a, "signin")[0].headers["location"] == "/signin"
+    assert "Connect Google" in a.get(f"/me/{asha.token}/you").text                      # she connects it from her own page
+    assert through_google(a, "connect-member")[0].headers["location"] == f"/me/{asha.token}/you"
+    db.refresh(asha)
+    assert asha.google_sub == "g-asha-1" and "Google is connected" in a.get(f"/me/{asha.token}/you").text
+    fresh = TestClient(app)                                                             # another phone: Google opens her profile
+    r, state = through_google(fresh, "signin")
+    assert r.headers["location"] == f"/me/{asha.token}" and "Asha" in fresh.get("/signin").text
+    # the answer from Google works once, only in the browser that asked, and only if Google vouches for it
+    assert fresh.get(f"/auth/google/callback?code=good&state={state}", follow_redirects=False).headers["location"] == "/signin"
+    assert TestClient(app).get(f"/auth/google/callback?code=good&state={state}", follow_redirects=False).headers["location"] == "/signin"
+    assert through_google(TestClient(app), "signin", code="bad")[0].headers["location"] == "/signin"
+    b = TestClient(app)                                                                 # one Google account, one profile
+    b.get(f"/me/{rohan.token}/you")
+    through_google(b, "connect-member")
+    db.refresh(rohan)
+    assert not rohan.google_sub and "already opens another profile" in b.get(f"/me/{rohan.token}/you").text
+
+    # someone new joins through Google: their name comes along, and Google opens the profile afterwards
+    who.update(sub="g-isha-1", email="isha@example.com", name="Isha Kapoor")
+    n = TestClient(app)
+    assert "Continue with Google" in n.get("/start/gender").text
+    assert through_google(n, "join")[0].headers["location"] == "/start/gender"
+    n.post("/start/gender", data={"gender": "Woman"})
+    n.post("/start/looking_for", data={"looking_for": "A man"})
+    assert 'value="Isha Kapoor"' in n.get("/start/full_name").text
+    n.post("/start/full_name", data={"full_name": "Isha Kapoor"})
+    n.post("/start/whatsapp", data={"whatsapp": "9700011223", "consent": "1"})
+    n.post("/start/dob", data={"dob_d": "9", "dob_m": "9", "dob_y": "1996"})
+    n.post("/start/current_city", data={"current_city": "Mohali"})
+    isha = db.query(Profile).filter(Profile.full_name == "Isha Kapoor").one()
+    assert (isha.google_sub, isha.email) == ("g-isha-1", "isha@example.com")
+    assert through_google(TestClient(app), "signin")[0].headers["location"] == f"/me/{isha.token}"
+
+    # the team: the password first. The same address at Google is not enough until they connect it.
+    who.update(sub="g-admin-1", email=ADMIN["email"], name="Me")
+    assert through_google(TestClient(app), "signin")[0].headers["location"] == "/signin"
+    t = TestClient(app)
+    assert t.get("/account", follow_redirects=False).headers["location"] == "/login"
+    t.post("/login", data=ADMIN)
+    assert "Connect Google" in t.get("/account").text
+    assert through_google(t, "connect-user")[0].headers["location"] == "/account" and "Connected." in t.get("/account").text
+    t2 = TestClient(app)
+    assert through_google(t2, "signin")[0].headers["location"] == "/admin" and t2.get("/admin").status_code == 200
+    assert "current password is not right" in t.post("/account", data={"current": "wrong", "password": "x" * 12}, follow_redirects=True).text
+    assert "at least 10" in t.post("/account", data={"current": ADMIN["password"], "password": "short"}, follow_redirects=True).text
+    assert "Password changed" in t.post("/account", data={"current": ADMIN["password"], "password": ADMIN["password"]}, follow_redirects=True).text
+    t.post("/account", data={"disconnect": "1"})
+    assert through_google(TestClient(app), "signin")[0].headers["location"] == "/signin"
+
+    # a partner who forgot their password: the team makes a link, and it works once
+    gupta = db.query(Partner).filter(Partner.slug == "gupta-rishtey").one()
+    r = client.post(f"/admin/partners/{gupta.id}/reset", follow_redirects=True)
+    link = re.search(r"http://testserver(/reset/[\w.\-]+)", r.text).group(1)
+    p = TestClient(app)
+    page = p.get(link).text
+    assert "Choose a new password" in page and "gupta@example.com" in page and p.post(link, data={"password": "short"}).status_code == 422
+    assert p.post(link, data={"password": "another-password"}, follow_redirects=False).headers["location"] == "/partner"
+    assert p.get(link).status_code == 410 and TestClient(app).get("/reset/forged").status_code == 410
+    # and the owner's own way back in, with the code only Railway holds
+    monkeypatch.setattr(settings, "setup_token", "the-setup-code")
+    o = TestClient(app)
+    assert o.post("/forgot", data={"email": ADMIN["email"], "token": "wrong", "password": ADMIN["password"]}).status_code == 422
+    r = o.post("/forgot", data={"email": ADMIN["email"], "token": "the-setup-code", "password": ADMIN["password"]}, follow_redirects=False)
+    assert r.headers["location"] == "/admin" and o.get("/admin").status_code == 200
     client.post("/logout")
 
 

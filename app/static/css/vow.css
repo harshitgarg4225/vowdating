@@ -425,6 +425,12 @@ fieldset{border:0;padding:0;margin:0 0 34px} legend{padding:0;margin-bottom:16px
 .match .agree .same{margin-top:12px} .match .agree .same li{border-radius:18px}
 .match .row{justify-content:center;margin-top:28px}
 
+.or{display:flex;align-items:center;gap:14px;color:var(--muted);font-weight:500;font-size:.94rem}
+.or::before,.or::after{content:"";flex:1;height:1.5px;background:var(--sand-deep)}
+.btn.wide{width:100%;justify-content:center}
+.wiz-door{margin-top:26px;text-align:center}
+.side small a{color:inherit} .side small a[aria-current=page]{color:#fff}
+
 /* wedding services: tiles on a wide page, rows on a phone and in a member's pages */
 .svcs{list-style:none;margin:28px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .svc{display:flex;flex-direction:column;gap:16px;height:100%;min-height:214px;padding:22px;border-radius:var(--r-lg);background:#fff;color:var(--muted);text-decoration:none;transition:transform .12s ease}

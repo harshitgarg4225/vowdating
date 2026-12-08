@@ -1,0 +1,27 @@
+{% extends "dash_base.html" %}
+{% block content %}
+<h1>Your login</h1>
+<p class="lede">{{ user.email }}</p>
+
+<h2>Password</h2>
+<form method="post" action="/account" class="card stack" style="max-width:520px">
+<div class="field"><label for="current">Current password</label><input id="current" name="current" type="password" autocomplete="current-password" required></div>
+<div class="field"><label for="password">New password</label><input id="password" name="password" type="password" autocomplete="new-password" minlength="10" required><small>At least 10 characters.</small></div>
+<div><button class="btn small" type="submit">Change password</button></div>
+</form>
+
+<h2>Google</h2>
+<div class="card stack" style="max-width:520px">
+{% if user.google_sub %}
+<p><b>Connected.</b> Continue with Google on the log-in page opens this dashboard.</p>
+<form method="post" action="/account"><button class="btn small plain" type="submit" name="disconnect" value="1">Disconnect Google</button></form>
+{% elif google %}
+<p>Connect a Google account once, and after that Continue with Google on the log-in page opens this dashboard without the password.</p>
+<div><a class="btn small" href="/auth/google?intent=connect-user">Connect Google</a></div>
+{% elif google_possible %}
+<p>Google sign-in works on the main site address only. Open the dashboard there to connect it.</p>
+{% else %}
+<p>Google sign-in is not switched on for this site yet.{% if user.role == 'admin' %} To switch it on, create an OAuth client in Google Cloud, add <span class="copy" style="display:inline-block;margin:6px 0">{{ settings.public_url }}/auth/google/callback</span> as its redirect address, and put its two values in Railway as GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET.{% endif %}</p>
+{% endif %}
+</div>
+{% endblock %}

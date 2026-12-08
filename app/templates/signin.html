@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% from "_fields.html" import field %}
+{% block title %}Open your profile · {{ brand.name }}{% endblock %}
+{% block head %}<meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+<section class="band"><div class="wrap slim stack">
+<h1>Open your profile</h1>
+<p class="lede">There is no password to remember. Your private link opens your profile, and we can send it to you again.</p>
+{% for kind, msg in flashes %}<p class="flash {{ 'bad' if kind == 'bad' else '' }}" role="status">{{ msg }}</p>{% endfor %}
+{% if error %}<p class="flash bad" role="alert">{{ error }}</p>{% endif %}
+{% if mine %}<a class="card go" href="{{ brand.base }}/me/{{ mine.token }}"><div><h3>Carry on as {{ mine.full_name.split()[0] }}.</h3><p>This phone already knows you.</p></div><span class="dotico"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>{% endif %}
+{% if sent %}
+<div class="card stack"><h3>Check WhatsApp.</h3>
+<p>If that number has a profile, its link is on the way.{% if by_hand %} A person on our team sends it, so give it a little while.{% endif %}</p>
+<p class="fine">Nothing arrived? The number may be different from the one you joined with. <a href="{{ brand.base }}/signin">Try another number</a>.</p></div>
+{% else %}
+<form method="post" action="{{ brand.base }}/signin" class="card stack">
+{{ field({'name': 'whatsapp', 'label': 'The WhatsApp number you joined with', 'type': 'tel', 'ui': 'phone'}, '') }}
+<div><button class="btn" type="submit">Send me my link</button></div>
+</form>
+{% if google %}
+<p class="or"><span>or</span></p>
+<a class="btn plain wide" href="/auth/google?base={{ brand.base }}">Continue with Google</a>
+<p class="fine">Works if you joined through Google, or connected it from the You page.</p>
+{% endif %}
+{% endif %}
+<p class="fine">New here? <a href="{{ brand.base }}/start">Create your profile</a>. On the team, or a partner? <a href="/login">Log in here</a>.</p>
+</div></section>
+{% endblock %}

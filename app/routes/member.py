@@ -25,7 +25,7 @@ from ..models import IntroRequest, Pick, PlanRequest, Profile, VasEnquiry, now
 from ..onboarding import completeness, next_more
 from ..security import current_user
 from ..services import photos as photo_store
-from ..services import qr, whatsapp
+from ..services import google, qr, whatsapp
 from ..tenancy import resolve_brand
 from ..ui import flash, render
 
@@ -45,7 +45,7 @@ def route(method: str, path: str):
 def find(db, token):
     m = db.query(Profile).filter(Profile.token == token).first()
     if not m:
-        raise HTTPException(404, "This link is not right. Open the one we sent you on WhatsApp.")
+        raise HTTPException(404, "This link is not right. Open the one we sent you on WhatsApp, or ask for it again at /signin.")
     return m
 
 
@@ -321,7 +321,7 @@ def you(request: Request, token: str, slug: str | None = None, db=Depends(get_db
                   open_request=db.query(PlanRequest).filter(PlanRequest.profile_id == m.id, PlanRequest.status == "new").first(),
                   requests=db.query(VasEnquiry).filter(VasEnquiry.profile_id == m.id,
                                                        VasEnquiry.status.in_(("new", "contacted", "quoted", "booked"))).count(),
-                  tab="you")
+                  google=google.here(request), tab="you")
 
 
 # ---------------------------------------------------------------- invite: their link, and which friends have joined

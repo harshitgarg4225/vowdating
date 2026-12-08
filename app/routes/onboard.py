@@ -22,7 +22,7 @@ from ..models import Answer, Photo, Profile, now
 from ..onboarding import ESSENTIAL, MORE, STEPS, answered, next_more
 from ..security import current_user
 from ..services import photos as photo_store
-from ..services import rates, storage, whatsapp
+from ..services import google, rates, storage, whatsapp
 from ..config import settings
 from ..tenancy import resolve_brand
 from ..ui import flash, render
@@ -305,6 +305,9 @@ def create_from_wiz(request, db, brand, wiz):
     held = request.session.pop("regions", None)
     if held:
         p.pref_regions = json.dumps(prefs.clean_regions(json.dumps(held)))
+    g = request.session.pop("google", None) or {}              # they came in through Google: it opens this profile from now on
+    if g.get("sub") and not db.query(Profile.id).filter(Profile.google_sub == g["sub"]).first():
+        p.google_sub, p.email = g["sub"], g.get("email", "")
     poll = request.session.pop("poll", None)
     key, _, options = daily.question()
     if poll and list(poll)[:1] == [key] and poll[1] in options:
@@ -332,8 +335,9 @@ def step_view(request, brand, step, values, errors, m, status=200):
         todo = [s for s in MORE if s["when"] is None or s["when"](m)]
         n = [s["key"] for s in todo].index(step["key"]) if step in todo else 0
         back, progress, skip = f"/me/{m.token}", round(100 * n / max(1, len(todo))), f"/start/{step['key']}/skip"
+    first = step["key"] == ESSENTIAL_KEYS[0] and not request.session.get("google")
     return render(request, "wiz_step.html", status_code=status, brand=brand, bare=True, step=step, values=values, errors=errors,
-                  progress=progress, back=back, skip=skip)
+                  progress=progress, back=back, skip=skip, door=first, google=first and google.here(request))
 
 
 @route("GET", "/start/{key}/skip")

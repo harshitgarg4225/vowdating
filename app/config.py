@@ -57,6 +57,10 @@ class Settings:
         self.webhook_token = e("WEBHOOK_TOKEN", "")
         self.ops_whatsapp = e("OPS_WHATSAPP", "")      # your own number, for alerts
 
+        # Sign in with Google: off until both are set. Register {PUBLIC_URL}/auth/google/callback with Google.
+        self.google_client_id = e("GOOGLE_CLIENT_ID", "")
+        self.google_client_secret = e("GOOGLE_CLIENT_SECRET", "")
+
         # AI agents
         self.anthropic_api_key = e("ANTHROPIC_API_KEY", "")
         self.llm_model = e("VOW_LLM_MODEL", "claude-sonnet-5-5")

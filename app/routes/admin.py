@@ -13,7 +13,7 @@ from ..config import settings
 from ..dash import F, act, as_int, form, page, row, table
 from ..db import get_db
 from ..models import (Biodata, Experiment, IncomeDocument, IntroRequest, JobRun, Match, Note, Partner, Payment, Pick, Plan,
-                      PlanRequest, Profile, Unlock, VasEnquiry, Vendor, WalletEntry, WhatsAppMessage, now)
+                      PlanRequest, Profile, Unlock, User, VasEnquiry, Vendor, WalletEntry, WhatsAppMessage, now)
 from ..security import admin_required
 from ..services import ledger, rates, wallet, whatsapp
 from ..ui import badge, dt, flash, inr, lines, link, render
@@ -64,6 +64,7 @@ def overview(request: Request, db=Depends(get_db), user=Depends(admin_required))
         ("Service requests to price", db.query(VasEnquiry).filter(VasEnquiry.status.in_(("new", "contacted"))).count(),
          "/admin/enquiries"),
         ("Partners awaiting approval", db.query(Partner).filter(Partner.status == "pending").count(), "/admin/partners"),
+        ("Asked for their link again", real.filter(Profile.link_asked_at.isnot(None)).count(), "/admin/profiles?asked=1"),
         ("Picks sent today", db.query(Pick).filter(Pick.day == now().date()).count(), "/admin/engines"),
         ("Money in", inr(money_in(db)), "/admin/payments"),
         ("Due from partners", inr(due(db)), "/admin/payments"),
@@ -85,11 +86,21 @@ def demo_clear(request: Request, db=Depends(get_db), user=Depends(admin_required
 
 # ---------------------------------------------------------------- profiles
 @router.get("/profiles")
-def profiles(request: Request, db=Depends(get_db), user=Depends(admin_required)):
+def profiles(request: Request, asked: int = 0, db=Depends(get_db), user=Depends(admin_required)):
+    q = db.query(Profile)
+    if asked:
+        q = q.filter(Profile.link_asked_at.isnot(None))
     rows = [row([who(p), lines(f"{p.gender}, {p.age}", badge("demo") if p.is_demo else ""), p.current_city,
-                 p.partner.brand_name if p.partner else "VOW", badge(p.income_status), badge(p.status),
+                 p.partner.brand_name if p.partner else "VOW", badge(p.income_status),
+                 lines(badge(p.status), badge("wants their link", "warn") if p.link_asked_at else ""),
                  "Yes" if p.show_on_map and p.lat else "No", dt(p.created_at)])
-            for p in db.query(Profile).order_by(Profile.id.desc()).limit(500)]
+            for p in q.order_by(Profile.id.desc()).limit(500)]
+    if asked:
+        return page(request, user, "Asked for their link again", links=[("All profiles", "/admin/profiles")],
+                    intro="These members could not get in and asked for their private link. Open each one and tap "
+                          "Send them their link.",
+                    tables=[table("", ["Profile", "Who", "City", "Brought in by", "Income", "Status", "On map", "Joined"], rows,
+                                  empty="Nobody is waiting for their link.")])
     return page(request, user, "Profiles", intro="Everyone in the network, newest first. Open one to review and switch it on.",
                 tables=[table("", ["Profile", "Who", "City", "Brought in by", "Income", "Status", "On map", "Joined"], rows)])
 
@@ -180,6 +191,17 @@ async def profile_update(pid: int, request: Request, db=Depends(get_db), user=De
         p.lat, p.lng = geo.pin_for(p.current_city, salt=p.code)
     db.commit()
     return back(request, f"/profiles/{pid}", "Saved.")
+
+
+@router.post("/profiles/{pid}/link-sent")
+def profile_link_sent(pid: int, request: Request, db=Depends(get_db), user=Depends(admin_required)):
+    """They asked for their link again and you have sent it by hand."""
+    p = db.get(Profile, pid)
+    if not p:
+        raise HTTPException(404)
+    p.link_asked_at = None
+    db.commit()
+    return back(request, f"/profiles/{pid}", "Noted.")
 
 
 # ---------------------------------------------------------------- income verification
@@ -395,6 +417,7 @@ def partners(request: Request, db=Depends(get_db), user=Depends(admin_required))
         acts = [act("Approve", f"/admin/partners/{p.id}", "good", status="active")] if p.status != "active" else []
         if p.status != "suspended":
             acts.append(act("Suspend", f"/admin/partners/{p.id}", "bad", status="suspended"))
+        acts.append(act("Password link", f"/admin/partners/{p.id}/reset"))
         rows.append(row([lines(link(f"/p/{p.slug}", p.brand_name), f"/p/{p.slug}"),
                          lines(p.contact_name, "+" + p.whatsapp, p.email), p.city, clients,
                          inr(total(db, Payment.amount_inr, Payment.partner_id == p.id)), inr(due(db, p.id)), opened,
@@ -418,8 +441,18 @@ async def partner_update(pid: int, request: Request, db=Depends(get_db), user=De
         if status == "active" and was != "active":
             whatsapp.send_event(db, "partner_approved", p.whatsapp,
                                 [p.contact_name.split()[0] if p.contact_name else p.brand_name,
-                                 f"https://{settings.base_domain}/p/{p.slug}"], name=p.contact_name)
+                                 f"{settings.public_url}/p/{p.slug}"], name=p.contact_name)
     return back(request, "/partners", "Saved.")
+
+
+@router.post("/partners/{pid}/reset")
+def partner_reset(pid: int, request: Request, db=Depends(get_db), user=Depends(admin_required)):
+    """Make a link that lets a partner choose a new password. You send it to them yourself."""
+    from .auth import RESET_HOURS, reset_link
+    login = db.query(User).filter(User.partner_id == pid, User.role == "partner").first()
+    if not login:
+        return back(request, "/partners", "That partner has no login.", "bad")
+    return back(request, "/partners", f"Send this to {login.email}. It works once, within {RESET_HOURS} hours: {reset_link(login)}")
 
 
 def plan_fields(plans):
@@ -729,6 +762,8 @@ REACTIONS = [
     ("A member uses up their free profiles", "The picks stop. Their page shows two doors: a plan, or invite a friend."),
     ("A member asks for a plan", "They see where to pay. You, or their partner, get the request; marking it paid records "
      "the sale with its split and switches the plan on."),
+    ("A member asks for their link again", "It is sent to the WhatsApp number on their profile. Until WhatsApp sending is "
+     "on, it shows on your overview instead, with a button to send it yourself."),
     ("Someone asks for a wedding service", "You are alerted. Send a price from Service enquiries; a member sees it on "
      "their page with a pay button. Marking it paid records the payment and shows it as booked."),
     ("A member answers the question of the day", "Shared answers lift a match and show on the card as \"you both said\"."),

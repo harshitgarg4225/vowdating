@@ -45,6 +45,8 @@
 <div class="rows">
 <a href="{{ here }}/invite"><span><b>Invite a friend</b>{{ a.friends }} joined so far{% if a.waiting %}, {{ a.waiting }} yet to add a photo{% endif %}</span>{{ icon('arrow', 18) }}</a>
 <a href="{{ here }}/services"><span><b>Wedding services</b>{% if requests %}{{ requests }} {{ 'request' if requests == 1 else 'requests' }} in progress{% else %}Kundli matching, pandits, music and more{% endif %}</span>{{ icon('arrow', 18) }}</a>
+{% if m.google_sub %}<a href="{{ brand.base }}/signin"><span><b>Google is connected</b>Continue with Google opens this profile on any phone</span>{{ icon('check', 18) }}</a>
+{% elif google %}<a href="/auth/google?intent=connect-member&amp;base={{ brand.base }}"><span><b>Connect Google</b>Open your profile on any phone, even without this link</span>{{ icon('arrow', 18) }}</a>{% endif %}
 <a href="{{ brand.base }}/intro/{{ m.code }}"><span><b>How others see me</b>The card with no name, photo or number, safe to show family</span>{{ icon('arrow', 18) }}</a>
 <a href="{{ brand.base }}/privacy"><span><b>How we handle your details</b></span>{{ icon('arrow', 18) }}</a>
 </div>
