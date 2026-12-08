@@ -51,7 +51,7 @@ p{margin:0} a{color:inherit;text-decoration-thickness:2px;text-underline-offset:
 .site-head{position:sticky;top:0;z-index:50;background:rgba(240,239,233,.88);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 .site-head .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-top:12px;padding-bottom:12px}
 .logo{display:inline-flex;align-items:center;gap:10px;color:var(--ink);text-decoration:none;font:900 1.3rem var(--sans);letter-spacing:-.03em}
-.logo .wordmark{height:26px;width:auto;display:block}
+.logo .wordmark{height:38px;width:auto;display:block;margin-top:-12px}   /* the letters are 26px; the stone on the O rises 12px above them */
 .logo .mono{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--primary);color:var(--on-primary);font:900 .9rem var(--sans);letter-spacing:0}
 .site-head nav{display:flex;align-items:center;gap:6px 26px}
 .site-head nav a:not(.btn){text-decoration:none;font-weight:500;padding:10px 0}
