@@ -116,7 +116,7 @@ button.choice:hover{transform:translateY(-3px) rotate(-1deg)} button.choice:acti
 .choice .lock{position:absolute;right:12px;top:12px;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--ink);color:#fff}
 .choice:nth-child(4n+3) .lock{background:var(--primary);color:var(--on-primary)}
 .choices.done .choice{min-height:150px;cursor:default} .choices.done .choice:not(.mine){opacity:.62}
-.choice .yours{display:block;margin-top:6px;font-weight:700;font-size:.9rem;letter-spacing:0}
+.choice .yours{display:block;margin-top:6px;font-weight:700;font-size:.9rem;letter-spacing:0;white-space:nowrap}
 @keyframes grow{from{transform:scaleX(0)}}
 
 /* sections: open on the sand, or a rounded slab of white, ink or the pop colour */
