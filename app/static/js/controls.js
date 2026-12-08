@@ -194,6 +194,18 @@
     draw();
   });
 
+  // the dashboard menu folds away on a phone, leaving the page you are on and a Menu button
+  each('.side .menu-btn', function (btn) {
+    var side = btn.closest('.side');
+    btn.hidden = false;
+    side.classList.add('fold');
+    btn.addEventListener('click', function () {
+      var open = side.classList.toggle('open');
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      btn.textContent = open ? 'Close' : 'Menu';
+    });
+  });
+
   // a button that copies its words: <button data-copy="...">; the label says so for a moment
   function copyOldWay(text) {
     return new Promise(function (done, fail) {

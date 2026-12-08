@@ -10,7 +10,7 @@ Every page also exists under /p/<slug> on a partner's site.
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse
 
-from .. import choices, membership, vas
+from .. import choices, membership, throttle, vas
 from ..choices import F
 from ..db import get_db
 from ..models import Pick, Profile, VasEnquiry, Vendor, now
@@ -93,6 +93,8 @@ async def take(request, db, brand, key, m=None):
             errors["whatsapp"] = "Enter a 10-digit Indian mobile number."
     vendor = db.get(Vendor, int(values["vendor_id"])) if values["vendor_id"].isdigit() else None
     vendor = vendor if vendor and vendor.active and vas.VENDOR_SERVICE.get(vendor.category) == key else None
+    if not errors and not m and not throttle.allow("service:" + throttle.who(request), 10, 3600):
+        errors["name"] = "That is a lot of requests from one place. Try again in an hour."
     if errors:
         return None, ask_page(request, db, brand, key, m=m, values=values, errors=errors, vendor=vendor, about=values["about"], status=422)
     partner = brand.partner or (m.partner if m else None)

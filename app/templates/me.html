@@ -25,7 +25,7 @@
 <form method="post" action="{{ here }}/number" class="card warn stack">
 <h3>We cannot reach you on WhatsApp</h3>
 <p>Three messages to the number ending {{ m.whatsapp[-4:] }} failed, so we stopped sending and other people are not being shown your profile. Give us a number that works.</p>
-<div class="row"><input type="tel" name="whatsapp" inputmode="tel" autocomplete="tel" placeholder="10-digit mobile" aria-label="WhatsApp number" required style="max-width:240px"><button class="btn small" type="submit">Save number</button></div>
+<div class="row"><div class="amount lead" style="max-width:260px"><span class="unit">+91</span><input type="tel" name="whatsapp" inputmode="numeric" autocomplete="tel-national" maxlength="16" placeholder="98765 43210" aria-label="WhatsApp number" required></div><button class="btn small" type="submit">Save number</button></div>
 </form>
 {% endif %}
 

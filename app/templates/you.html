@@ -36,6 +36,7 @@
 {% if not m.photos or todo or (m.income_status == 'unverified' and not m.documents) %}<div><a class="btn small" href="{{ brand.base }}/start/next">{{ 'Add photos' if not m.photos else 'Answer the next question' if todo else 'Add income proof' }}</a></div>{% endif %}
 </div>
 <div class="rows" style="margin-top:10px">
+<a href="{{ here }}/details"><span><b>My details</b>Everything you have told us, each answer one tap to change</span>{{ icon('arrow', 18) }}</a>
 <a href="{{ brand.base }}/start/prefs"><span><b>What I want</b>{% if wants %}{{ wants|join('; ') }}{% endif %}{% if m.pref_unique %}{{ '; ' if wants else '' }}"{{ m.pref_unique }}"{% endif %}{% if not wants and not m.pref_unique %}Nothing chosen yet{% endif %}</span>{{ icon('arrow', 18) }}</a>
 <a href="{{ here }}/map"><span><b>Where they should live</b>{{ regions|join('; ') if regions else 'Anywhere' }}</span>{{ icon('arrow', 18) }}</a>
 <a href="{{ brand.base }}/start/photos"><span><b>My photos</b>{{ m.photos|length }} of {{ settings.max_photos }} added</span>{{ icon('arrow', 18) }}</a>
@@ -49,6 +50,7 @@
 {% elif google %}<a href="/auth/google?intent=connect-member&amp;base={{ brand.base }}"><span><b>Connect Google</b>Open your profile on any phone, even without this link</span>{{ icon('arrow', 18) }}</a>{% endif %}
 <a href="{{ brand.base }}/intro/{{ m.code }}"><span><b>How others see me</b>The card with no name, photo or number, safe to show family</span>{{ icon('arrow', 18) }}</a>
 <a href="{{ brand.base }}/privacy"><span><b>How we handle your details</b></span>{{ icon('arrow', 18) }}</a>
+<a href="{{ here }}/leave"><span><b>Take a break, or leave</b>{{ 'You asked us to delete your profile' if m.delete_asked_at else 'Pause your profile, or ask us to delete it' }}</span>{{ icon('arrow', 18) }}</a>
 </div>
 <p class="fine note">This page is your login. Keep the link, or save it to your home screen.</p>
 </section>

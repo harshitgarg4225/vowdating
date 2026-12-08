@@ -19,7 +19,7 @@
 {% block content %}
 <h1>{{ title }}</h1>
 {% if intro %}<p class="lede">{{ intro }}</p>{% endif %}
-{% if notice %}<p class="flash" style="margin-top:16px;background:#FBEBC8;color:#5E3D00">{{ notice }}</p>{% endif %}
+{% if notice %}<p class="flash warn">{{ notice }}</p>{% endif %}
 {% if steps %}
 <ol class="todo" aria-label="Getting started">
 {% for done, label, hint, href in steps %}<li class="{{ 'done' if done else '' }}"><a href="{{ href }}"><span class="tick" aria-hidden="true"></span><span><b>{{ label }}</b>{{ hint }}</span><span class="state">{{ 'Done' if done else 'To do' }}</span></a></li>{% endfor %}

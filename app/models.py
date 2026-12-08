@@ -125,12 +125,13 @@ class Profile(Base):
     friends_seen = Column(Integer, default=0)             # friends who finished joining that we have already told them about
     google_sub = S(40)                                    # set when they join through Google or connect it from their own page
     link_asked_at = Column(DateTime, nullable=True)       # they asked for their link again and it could not be sent by itself
+    delete_asked_at = Column(DateTime, nullable=True)     # they asked to be deleted: hidden at once, erased by a person
 
     # map pin: stored already rounded, never the exact spot
     lat = Column(Float, nullable=True); lng = Column(Float, nullable=True)
     show_on_map = Column(Boolean, default=True)
 
-    status = Column(String(10), default="new")            # new | active | paused
+    status = Column(String(10), default="new")            # new | active | paused | deleted (emptied by services/erase.py)
     income_status = Column(String(12), default="unverified")   # unverified | pending | verified | rejected
     consent_at = Column(DateTime, nullable=True)
     is_demo = Column(Boolean, default=False)
@@ -440,4 +441,27 @@ class Note(Base):
     dept = Column(String(20), nullable=False, index=True)
     kind = Column(String(10), default="rule")             # rule | lesson | mistake | decision
     text = Column(Text, nullable=False)
+    created_at = Column(DateTime, default=now)
+
+
+class Report(Base):
+    """A member told us something is wrong with a profile they were shown. The two are never shown to each other again."""
+    __tablename__ = "reports"
+    id = Column(Integer, primary_key=True)
+    reporter_id = Column(Integer, ForeignKey("profiles.id"), nullable=False, index=True)
+    profile_id = Column(Integer, ForeignKey("profiles.id"), nullable=False, index=True)
+    reason = S(40)
+    note = Column(Text, default="")
+    status = Column(String(12), default="new")            # new | actioned | dismissed
+    created_at = Column(DateTime, default=now)
+    decided_at = Column(DateTime, nullable=True)
+    reporter = relationship("Profile", foreign_keys=[reporter_id])
+    profile = relationship("Profile", foreign_keys=[profile_id])
+
+
+class ErrorLog(Base):
+    """A page that failed unexpectedly, kept so it can be seen on the Engines page without reading server logs."""
+    __tablename__ = "error_logs"
+    id = Column(Integer, primary_key=True)
+    method = S(8); path = S(200); kind = S(80); detail = S(300)
     created_at = Column(DateTime, default=now)

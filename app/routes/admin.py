@@ -12,8 +12,8 @@ from .. import choices, geo, membership, memory, seed, track, vas
 from ..config import settings
 from ..dash import F, act, as_int, form, page, row, table
 from ..db import get_db
-from ..models import (Biodata, Experiment, IncomeDocument, IntroRequest, JobRun, Match, Note, Partner, Payment, Pick, Plan,
-                      PlanRequest, Profile, Unlock, User, VasEnquiry, Vendor, WalletEntry, WhatsAppMessage, now)
+from ..models import (Biodata, ErrorLog, Experiment, IncomeDocument, IntroRequest, JobRun, Match, Note, Partner, Payment, Pick,
+                      Plan, PlanRequest, Profile, Report, Unlock, User, VasEnquiry, Vendor, WalletEntry, WhatsAppMessage, now)
 from ..security import admin_required
 from ..services import ledger, rates, wallet, whatsapp
 from ..ui import badge, dt, flash, inr, lines, link, render
@@ -65,6 +65,9 @@ def overview(request: Request, db=Depends(get_db), user=Depends(admin_required))
          "/admin/enquiries"),
         ("Partners awaiting approval", db.query(Partner).filter(Partner.status == "pending").count(), "/admin/partners"),
         ("Asked for their link again", real.filter(Profile.link_asked_at.isnot(None)).count(), "/admin/profiles?asked=1"),
+        ("Reports to look at", db.query(Report).filter(Report.status == "new").count(), "/admin/reports"),
+        ("Asked to be deleted", real.filter(Profile.delete_asked_at.isnot(None), Profile.status != "deleted").count(),
+         "/admin/profiles?leaving=1"),
         ("Picks sent today", db.query(Pick).filter(Pick.day == now().date()).count(), "/admin/engines"),
         ("Money in", inr(money_in(db)), "/admin/payments"),
         ("Due from partners", inr(due(db)), "/admin/payments"),
@@ -86,15 +89,23 @@ def demo_clear(request: Request, db=Depends(get_db), user=Depends(admin_required
 
 # ---------------------------------------------------------------- profiles
 @router.get("/profiles")
-def profiles(request: Request, asked: int = 0, db=Depends(get_db), user=Depends(admin_required)):
+def profiles(request: Request, asked: int = 0, leaving: int = 0, db=Depends(get_db), user=Depends(admin_required)):
     q = db.query(Profile)
     if asked:
         q = q.filter(Profile.link_asked_at.isnot(None))
+    if leaving:
+        q = q.filter(Profile.delete_asked_at.isnot(None), Profile.status != "deleted")
     rows = [row([who(p), lines(f"{p.gender}, {p.age}", badge("demo") if p.is_demo else ""), p.current_city,
                  p.partner.brand_name if p.partner else "VOW", badge(p.income_status),
-                 lines(badge(p.status), badge("wants their link", "warn") if p.link_asked_at else ""),
+                 lines(badge(p.status), badge("wants their link", "warn") if p.link_asked_at else "",
+                       badge("asked to be deleted", "bad") if p.delete_asked_at and p.status != "deleted" else ""),
                  "Yes" if p.show_on_map and p.lat else "No", dt(p.created_at)])
             for p in q.order_by(Profile.id.desc()).limit(500)]
+    if leaving:
+        return page(request, user, "Asked to be deleted", links=[("All profiles", "/admin/profiles")],
+                    intro="Each is hidden from everyone already. Open one and delete it for good.",
+                    tables=[table("", ["Profile", "Who", "City", "Brought in by", "Income", "Status", "On map", "Joined"], rows,
+                                  empty="Nobody is waiting to be deleted.")])
     if asked:
         return page(request, user, "Asked for their link again", links=[("All profiles", "/admin/profiles")],
                     intro="These members could not get in and asked for their private link. Open each one and tap "
@@ -191,6 +202,47 @@ async def profile_update(pid: int, request: Request, db=Depends(get_db), user=De
         p.lat, p.lng = geo.pin_for(p.current_city, salt=p.code)
     db.commit()
     return back(request, f"/profiles/{pid}", "Saved.")
+
+
+@router.post("/profiles/{pid}/erase")
+async def profile_erase(pid: int, request: Request, db=Depends(get_db), user=Depends(admin_required)):
+    """Delete a person for good (services/erase.py). Typing their code is the confirmation: it cannot be undone."""
+    from ..services import erase
+    p = db.get(Profile, pid)
+    if not p or p.status == "deleted":
+        raise HTTPException(404)
+    if ((await request.form()).get("code") or "").strip().upper() != p.code:
+        return back(request, f"/profiles/{pid}", "Nothing was deleted. Type their code exactly to confirm.", "bad")
+    return back(request, "/profiles", erase.erase(db, p))
+
+
+# ---------------------------------------------------------------- reports from members
+@router.get("/reports")
+def reports(request: Request, db=Depends(get_db), user=Depends(admin_required)):
+    rows = []
+    for r in db.query(Report).order_by(Report.id.desc()).limit(300):
+        before = db.query(Report).filter(Report.profile_id == r.profile_id).count()
+        acts = [act("Pause the profile", f"/admin/reports/{r.id}", "bad", action="pause"),
+                act("Nothing to do", f"/admin/reports/{r.id}", action="dismiss")] if r.status == "new" else []
+        rows.append(row([dt(r.created_at), who(r.profile), lines(r.reason, r.note), who(r.reporter),
+                         f"{before} in all" if before > 1 else "First one", badge(r.status)], acts))
+    return page(request, user, "Reports",
+                intro="A member said something is wrong with a profile they were shown. The two are already kept apart. "
+                      "Look at the profile, then pause it or leave it.",
+                tables=[table("", ["When", "About", "What they said", "From", "Reports about this profile", "Status"], rows,
+                              empty="No reports. They come from the link under every profile a member is shown.")])
+
+
+@router.post("/reports/{rid}")
+async def report_decide(rid: int, request: Request, db=Depends(get_db), user=Depends(admin_required)):
+    r, action = db.get(Report, rid), (await request.form()).get("action")
+    if not r or r.status != "new" or action not in ("pause", "dismiss"):
+        return back(request, "/reports", "That report is already decided.", "bad")
+    r.status, r.decided_at = ("actioned" if action == "pause" else "dismissed"), now()
+    if action == "pause" and r.profile.status != "paused":
+        r.profile.paused_from, r.profile.status = "", "paused"          # paused by the team: coming back goes through review
+    db.commit()
+    return back(request, "/reports", f"{r.profile.code} is paused and hidden." if action == "pause" else "Left as it is.")
 
 
 @router.post("/profiles/{pid}/link-sent")
@@ -762,6 +814,8 @@ REACTIONS = [
     ("A member uses up their free profiles", "The picks stop. Their page shows two doors: a plan, or invite a friend."),
     ("A member asks for a plan", "They see where to pay. You, or their partner, get the request; marking it paid records "
      "the sale with its split and switches the plan on."),
+    ("A member reports a profile", "The two are never shown to each other again, and the report waits for you under Reports."),
+    ("A member asks to be deleted", "Their profile is hidden that second. You erase it for good from their profile page."),
     ("A member asks for their link again", "It is sent to the WhatsApp number on their profile. Until WhatsApp sending is "
      "on, it shows on your overview instead, with a button to send it yourself."),
     ("Someone asks for a wedding service", "You are alerted. Send a price from Service enquiries; a member sees it on "

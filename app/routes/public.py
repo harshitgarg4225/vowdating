@@ -5,7 +5,7 @@ import re
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse, RedirectResponse
 
-from .. import choices, daily, geo, prefs, track
+from .. import choices, daily, geo, prefs, throttle, track
 from ..db import get_db
 from ..forms import parse_pin, parse_profile
 from ..models import IntroRequest, Partner, Plan, Profile, User, Vendor, now
@@ -195,6 +195,8 @@ async def intro_submit(request: Request, code: str, slug: str | None = None, db=
         errors["name"] = "Tell us your name."
     if not number:
         errors["whatsapp"] = "Enter a 10-digit Indian mobile number."
+    if not errors and not throttle.allow("intro:" + throttle.who(request), 10, 3600):
+        errors["name"] = "That is a lot of requests from one place. Try again in an hour."
     if errors:
         return render(request, "intro.html", status_code=422, brand=brand, p=p, errors=errors, values=values)
     db.add(IntroRequest(profile_id=p.id, partner_id=p.partner_id, requester_name=values["name"][:120],
@@ -233,6 +235,8 @@ async def partners_apply(request: Request, db=Depends(get_db)):
         errors["brand_name"] = "That name is taken. Try a variation."
     if len(values["contact_name"]) < 2:
         errors["contact_name"] = "Tell us your name."
+    elif not throttle.allow("apply:" + throttle.who(request), 5, 3600):
+        errors["contact_name"] = "That is a lot of applications from one place. Try again in an hour."
     if not number:
         errors["whatsapp"] = "Enter a 10-digit Indian mobile number."
     if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", email):

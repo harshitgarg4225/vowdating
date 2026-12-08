@@ -12,6 +12,13 @@
 {% if biodata %}<a class="btn small plain" href="/partner/biodatas/{{ biodata.id }}/file" target="_blank" rel="noopener">The biodata file</a>{% endif %}
 </div>
 <p class="fine" style="margin-top:8px">Their page is where photos, preferences and picks live. It is their login, so share the link only with them.</p>
+{% if base == '/admin' and p.status != 'deleted' %}
+<details class="danger"><summary>{{ 'They asked to be deleted on ' ~ (p.delete_asked_at|dt) ~ '. Delete this profile for good' if p.delete_asked_at else 'Delete this profile for good' }}</summary>
+<form method="post" action="/admin/profiles/{{ p.id }}/erase" class="stack">
+<p>This removes their photos, documents, answers, picks and number, and their link stops working. Sales records keep only the code {{ p.code }}. It cannot be undone.</p>
+<div class="row"><label for="erase_code">Type {{ p.code }} to confirm</label><input id="erase_code" name="code" autocomplete="off" style="max-width:180px" required><button class="btn small bad" type="submit">Delete for good</button></div>
+</form></details>
+{% endif %}
 {% if p.link_asked_at %}<form method="post" action="/admin/profiles/{{ p.id }}/link-sent" class="card row pop" style="margin-top:14px;justify-content:space-between"><span><b>They asked for their link again</b> on {{ p.link_asked_at|dt }}. Tap Send them their link above, then mark it done.</span>{% if base == '/admin' %}<button class="btn small" type="submit">I have sent it</button>{% endif %}</form>{% endif %}
 
 {% if base == '/admin' %}

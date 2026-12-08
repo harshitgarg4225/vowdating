@@ -30,6 +30,7 @@
 {% macro pick_actions(pk, here) %}
 {% if pk.action %}<p class="acted">{{ 'You said interested.' if pk.action == 'interested' else 'You passed.' }}</p>
 {% else %}<form method="post" action="{{ here }}/pick/{{ pk.id }}" class="decide"><button class="btn" type="submit" name="action" value="interested"><span class="dotico start">{{ icon('heart', 18) }}</span>Interested</button><button class="btn ghost" type="submit" name="action" value="pass">Pass</button></form>{% endif %}
+<p class="fine wrong"><a href="{{ here }}/report/{{ pk.id }}">Something wrong with this profile?</a></p>
 {% endmacro %}
 
 {# The allowance is used up and people are still waiting: a plan, or a friend. `a` is membership.allowance(). #}

@@ -15,7 +15,7 @@ from datetime import date
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse
 
-from .. import choices, daily, geo, prefs, track
+from .. import choices, daily, geo, prefs, throttle, track
 from ..db import get_db
 from ..forms import age_error, parse_fields
 from ..models import Answer, Photo, Profile, now
@@ -335,6 +335,8 @@ def step_view(request, brand, step, values, errors, m, status=200):
         todo = [s for s in MORE if s["when"] is None or s["when"](m)]
         n = [s["key"] for s in todo].index(step["key"]) if step in todo else 0
         back, progress, skip = f"/me/{m.token}", round(100 * n / max(1, len(todo))), f"/start/{step['key']}/skip"
+        if request.session.get("edit"):
+            back, skip = f"/me/{m.token}/details", ""
     first = step["key"] == ESSENTIAL_KEYS[0] and not request.session.get("google")
     return render(request, "wiz_step.html", status_code=status, brand=brand, bare=True, step=step, values=values, errors=errors,
                   progress=progress, back=back, skip=skip, door=first, google=first and google.here(request))
@@ -367,6 +369,7 @@ def step_page(request: Request, key: str, slug: str | None = None, db=Depends(ge
         return step_view(request, brand, step, wiz, {}, None)
     if not m:
         return go(brand, "/start")
+    request.session["edit"] = bool(request.query_params.get("edit"))
     return step_view(request, brand, step, {f["name"]: getattr(m, f["name"]) for f in step["fields"]}, {}, m)
 
 
@@ -390,6 +393,8 @@ async def step_save(request: Request, key: str, slug: str | None = None, db=Depe
         for name, value in values.items():
             setattr(m, name, value)
         db.commit()
+        if request.session.pop("edit", None):                    # they came to change one answer: back to the list
+            return go(brand, f"/me/{m.token}/details")
         return go(brand, next_path(request, m))
 
     wiz = dict(request.session.get("wiz") or {})
@@ -406,6 +411,9 @@ async def step_save(request: Request, key: str, slug: str | None = None, db=Depe
         return go(brand, "/start/" + ESSENTIAL_KEYS[n + 1])
     if any(k not in wiz for k in ESSENTIAL_KEYS):
         return go(brand, "/start")
+    if not throttle.allow("join:" + throttle.who(request), 20, 3600):
+        return step_view(request, brand, step, values, {key: "A lot of profiles were just made from this connection. Try again in an hour."},
+                         None, 429)
     profile = create_from_wiz(request, db, brand, wiz)
     request.session.pop("wiz", None)
     if not profile:

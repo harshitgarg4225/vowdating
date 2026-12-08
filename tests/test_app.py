@@ -1072,6 +1072,97 @@ def test_getting_in_by_link_google_and_password(client, db, monkeypatch):
     client.post("/logout")
 
 
+def test_own_details_reports_leaving_and_failures(client, db, monkeypatch):
+    """A member changes their own answers, reports a profile, takes a break or leaves for good. Private pages carry
+    safe headers, a page that breaks says so plainly and is logged, and a public form cannot be hammered."""
+    from agents import recommender
+    from app import throttle
+    from app.models import ErrorLog, Report
+    tara = make(db, "Tara Bhatia", "Woman", "919660000001", city="Amritsar")
+    veer = make(db, "Veer Sodhi", "Man", "919660000002", city="Amritsar")
+    pick = Pick(viewer_id=tara.id, candidate_id=veer.id, day=track.today(), source="pick")
+    db.add(pick)
+    db.commit()
+    c = TestClient(app)
+    r = c.get(f"/me/{tara.token}")
+    assert r.headers["cache-control"] == "no-store" and r.headers["referrer-policy"] == "strict-origin-when-cross-origin"
+    assert r.headers["x-content-type-options"] == "nosniff" and r.headers["x-frame-options"] == "SAMEORIGIN"
+    assert c.get("/").headers.get("cache-control") != "no-store" and c.get("/").headers["x-content-type-options"] == "nosniff"
+    assert f'rel="manifest" href="/me/{tara.token}/app.webmanifest"' in r.text and f"/me/{tara.token}/report/{pick.id}" in r.text
+    man = c.get(f"/me/{tara.token}/app.webmanifest").json()
+    assert (man["start_url"], man["display"]) == (f"/me/{tara.token}", "standalone")
+
+    # her details: every answer has a way to change it. She moves city herself; her name is the team's to change.
+    page = c.get(f"/me/{tara.token}/details").text
+    assert "Tara Bhatia" in page and "/start/diet?edit=1" in page and "+919660000001" in page and "/start/full_name" not in page
+    assert "Back" in c.get("/start/diet?edit=1").text
+    assert c.post("/start/diet", data={"diet": "Vegetarian"}, follow_redirects=False).headers["location"] == f"/me/{tara.token}/details"
+    db.refresh(tara)
+    assert tara.diet == "Vegetarian" and "Vegetarian" in c.get(f"/me/{tara.token}/details").text
+    c.post(f"/me/{tara.token}/details", data={"current_city": "Jalandhar"})
+    db.refresh(tara)
+    assert tara.current_city == "Jalandhar" and "Type the city" in c.post(f"/me/{tara.token}/details", data={"current_city": ""}, follow_redirects=True).text
+
+    # she reports Veer: the two are kept apart both ways, and the team decides what happens to him
+    assert "Tap what is wrong" in c.post(f"/me/{tara.token}/report/{pick.id}", data={}).text
+    r = c.post(f"/me/{tara.token}/report/{pick.id}", data={"reason": "Fake or misleading", "note": "Says he is 28."}, follow_redirects=True)
+    db.refresh(pick)
+    assert "will not be shown each other again" in r.text and pick.action == "pass"
+    assert tara.id not in {x.id for x in recommender.candidates(db, veer)} and veer.id not in {x.id for x in recommender.candidates(db, tara)}
+    assert c.get(f"/me/{veer.token}/report/{pick.id}").status_code == 404               # not his pick to report
+    client.post("/login", data=ADMIN)
+    page = client.get("/admin/reports").text
+    assert "Fake or misleading" in page and "Says he is 28." in page and veer.code in page and tara.code in page
+    rep = db.query(Report).one()
+    client.post(f"/admin/reports/{rep.id}", data={"action": "pause"})
+    db.refresh(veer)
+    db.refresh(rep)
+    assert (veer.status, rep.status) == ("paused", "actioned")
+
+    # a break, then goodbye: hidden at once, erased by a person who types the code
+    c.post(f"/me/{tara.token}/leave", data={"action": "pause"})
+    db.refresh(tara)
+    assert (tara.status, tara.paused_from) == ("paused", "active")
+    c.post(f"/me/{tara.token}/resume")
+    c.post(f"/me/{tara.token}/leave", data={"action": "delete"})
+    db.refresh(tara)
+    assert tara.status == "paused" and tara.delete_asked_at and not tara.show_on_map
+    assert "You asked us to delete" in c.get(f"/me/{tara.token}/leave").text
+    assert "asked to be deleted" in client.get("/admin/profiles?leaving=1").text
+    whatsapp.send_event(db, "nudge", tara.whatsapp, ["Tara", "a photo", "link"])
+    old_token, code = tara.token, tara.code
+    assert "Nothing was deleted" in client.post(f"/admin/profiles/{tara.id}/erase", data={"code": "WRONG"}, follow_redirects=True).text
+    assert f"Erased {code}" in client.post(f"/admin/profiles/{tara.id}/erase", data={"code": code.lower()}, follow_redirects=True).text
+    db.expire_all()
+    gone = db.get(Profile, tara.id)
+    assert (gone.status, gone.full_name, gone.whatsapp, gone.dob, gone.current_city, gone.lat, gone.diet) == ("deleted", "Deleted member", "", None, "", None, "")
+    assert gone.code == code and gone.token != old_token and c.get(f"/me/{old_token}").status_code == 404
+    assert db.query(Pick).filter((Pick.viewer_id == gone.id) | (Pick.candidate_id == gone.id)).count() == 0
+    assert db.query(WhatsAppMessage).filter(WhatsAppMessage.number == "919660000001").count() == 0
+    assert client.post(f"/admin/profiles/{gone.id}/erase", data={"code": code}).status_code == 404
+    assert "Nobody is waiting to be deleted" in client.get("/admin/profiles?leaving=1").text
+
+    # a page that breaks: a plain page for the visitor, one line for the owner, and no private link kept in it
+    def boom(*args, **kw):
+        raise RuntimeError("the database went away")
+    monkeypatch.setattr(membership, "allowance", boom)
+    r = TestClient(app, raise_server_exceptions=False).get(f"/me/{veer.token}")
+    assert r.status_code == 500 and "Something went wrong on our side" in r.text and "database went away" not in r.text
+    monkeypatch.undo()
+    err = db.query(ErrorLog).order_by(ErrorLog.id.desc()).first()
+    assert (err.kind, err.path, err.detail) == ("RuntimeError", "/me/...", "the database went away")
+
+    # nobody can hammer a public form
+    throttle.HITS.clear()
+    v = TestClient(app)
+    apply = {"brand_name": "Hammer Matches", "contact_name": "Bot", "whatsapp": "9812300000", "email": "bot@example.com", "password": "short"}
+    assert all("a lot of applications" not in v.post("/partners", data=apply).text for _ in range(5))
+    assert "a lot of applications" in v.post("/partners", data=apply).text
+    assert db.query(Partner).filter(Partner.slug == "hammer-matches").count() == 0
+    throttle.HITS.clear()
+    client.post("/logout")
+
+
 def test_engines_run_once_a_day(db):
     from app import jobs
     first = jobs.run_job("daily_picks")

@@ -27,7 +27,7 @@ from sqlalchemy import func
 from app import daily, membership, prefs
 from app.config import settings
 from app.db import SessionLocal
-from app.models import Pick, Profile, now
+from app.models import Pick, Profile, Report, now
 from app.services import whatsapp
 
 from . import llm, matchmaker
@@ -117,6 +117,9 @@ def candidates(db, viewer, anywhere=False) -> list:
     reachable on WhatsApp, and not shown to them before. `anywhere` ignores the regions, for their own map,
     where they can see who is outside the circles and open one by choice."""
     seen = {cid for (cid,) in db.query(Pick.candidate_id).filter(Pick.viewer_id == viewer.id)}
+    # a report keeps two people apart for good, whichever of them made it
+    seen |= {pid for (pid,) in db.query(Report.profile_id).filter(Report.reporter_id == viewer.id)}
+    seen |= {rid for (rid,) in db.query(Report.reporter_id).filter(Report.profile_id == viewer.id)}
     q = db.query(Profile).filter(Profile.status == "active", Profile.gender == matchmaker.WANTS.get(viewer.looking_for),
                                  Profile.wa_unreachable.isnot(True))
     return [c for c in q if c.id not in seen and fits(viewer, c) and (anywhere or prefs.in_regions(viewer, c) is not False)]
