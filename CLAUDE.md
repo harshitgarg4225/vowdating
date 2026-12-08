@@ -44,6 +44,7 @@ Checklists for whoever (or whichever Claude session) changes this code next. Rec
 - **Loading fonts, map tiles or scripts from another site while testing here**: the build sandbox blocks them. Leaflet is vendored under `static/vendor`. Satoshi comes from Fontshare and map tiles from OpenStreetMap, so both only show on the live site; when taking pictures here, give the test browser a stand-in font for the Fontshare requests or you are judging system fonts.
 - **Copying Satoshi's files into the repository**: its licence is not an open one. Keep the Fontshare link.
 - **Two earlier looks** (flat burgundy and cream with a serif; then navy-to-burgundy gradients with gold): both rejected by the owner. Do not drift back toward either.
+- **Pinning a tick to the corner of an answer tile, with room kept beside it**: on a phone the tile is about 100 px of text wide, so a long first word ran under the tick and every tile wrapped early. The tick now sits in the "Your answer" line and text gets the full width. Check tiles at 320, 360 and 390 px with the longest options in `daily.QUESTIONS`.
 - **An `<input>` on a dark card inheriting white text**: inputs are always white, so their text colour is set to ink in the stylesheet. Leave it.
 - **`TemplateResponse(name, {"request": ...})`**: this Starlette wants `TemplateResponse(request, name, context)`. Use `ui.render`.
 - **Matching "Man" by text in a browser test**: it also matches "Woman". Select by value.

@@ -262,7 +262,7 @@ def test_question_of_the_day(client, db):
     assert client.post(f"/me/{asha.token}/answer", data={"choice": "not an option"}, follow_redirects=False).status_code == 303
     assert db.query(Answer).count() == 0
     r = client.post(f"/me/{asha.token}/answer", data={"choice": options[0]}, follow_redirects=True)
-    assert f'<li class="choice mine">{options[0]}<span class="yours">Your answer</span>' in r.text
+    assert f'<li class="choice mine">{options[0]}<span class="yours">' in r.text and "</i>Your answer</span>" in r.text
     assert "100%" in r.text and "1-day streak" in r.text
     client.post(f"/me/{asha.token}/answer", data={"choice": options[1]})                   # one answer a day
     db.refresh(asha)

@@ -104,19 +104,20 @@ main:has(.tabbar) + .app-foot{padding-bottom:120px}
 .poll{display:grid;grid-template-columns:.85fr 1.15fr;gap:24px 48px;align-items:center;padding:44px 48px;border-radius:var(--r-xl);background:#fff}
 .poll h2{margin:16px 0 14px;font-size:clamp(2rem,4vw,3rem)}
 .choices{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.choice{position:relative;display:block;min-height:124px;padding:18px 54px 50px 18px;border:0;border-radius:28px;overflow:hidden;text-align:left;cursor:pointer;
-  background:var(--sand);color:var(--ink);font:900 1.3rem/1.05 var(--sans);letter-spacing:-.035em;transition:transform .12s ease}
+.choice{--tile:var(--sand);--on-tile:var(--ink);--pad:18px;position:relative;display:block;min-height:124px;padding:var(--pad) var(--pad) 50px;border:0;border-radius:28px;overflow:hidden;text-align:left;cursor:pointer;
+  background:var(--tile);color:var(--on-tile);font:900 1.3rem/1.05 var(--sans);letter-spacing:-.035em;transition:transform .12s ease}
 .choice::after{content:"";position:absolute;right:-30px;bottom:-40px;width:112px;height:112px;border-radius:50%;background:currentColor;opacity:.09}
-.choice:nth-child(4n+1){background:var(--primary);color:var(--on-primary)}
-.choice:nth-child(4n+2){background:var(--accent);color:var(--on-accent)}
-.choice:nth-child(4n+3){background:var(--ink);color:#fff}
+.choice:nth-child(4n+1){--tile:var(--primary);--on-tile:var(--on-primary)}
+.choice:nth-child(4n+2){--tile:var(--accent);--on-tile:var(--on-accent)}
+.choice:nth-child(4n+3){--tile:var(--ink);--on-tile:#fff}
+button.choice{display:flex;align-items:flex-start}   /* a button centres its label; keep it top left, where it sits once answered */
 button.choice:hover{transform:translateY(-3px) rotate(-1deg)} button.choice:active{transform:scale(.97)}
-.choice .pct{position:absolute;left:18px;bottom:26px;font-size:1.7rem;font-variant-numeric:tabular-nums}
-.choice .meterline{position:absolute;left:18px;bottom:14px;height:6px;min-width:6px;width:calc((100% - 36px) * var(--p,0) / 100);border-radius:6px;background:currentColor;transform-origin:left;animation:grow .7s cubic-bezier(.2,.8,.2,1) both}
-.choice .lock{position:absolute;right:12px;top:12px;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--ink);color:#fff}
-.choice:nth-child(4n+3) .lock{background:var(--primary);color:var(--on-primary)}
-.choices.done .choice{min-height:150px;cursor:default} .choices.done .choice:not(.mine){opacity:.62}
-.choice .yours{display:block;margin-top:6px;font-weight:700;font-size:.9rem;letter-spacing:0;white-space:nowrap}
+.choice .pct{position:absolute;left:var(--pad);bottom:26px;font-size:1.7rem;line-height:1;font-variant-numeric:tabular-nums}
+.choice .meterline{position:absolute;left:var(--pad);bottom:14px;height:6px;min-width:6px;width:calc((100% - 2 * var(--pad)) * var(--p,0) / 100);border-radius:6px;background:currentColor;transform-origin:left;animation:grow .7s cubic-bezier(.2,.8,.2,1) both}
+.choices.done .choice{min-height:150px;padding-bottom:68px;cursor:default} .choices.done .choice:not(.mine){opacity:.62}
+/* the tick sits in the line of text, under the answer, so a long word can never run beneath it */
+.choice .yours{display:flex;align-items:center;gap:6px;margin-top:8px;font-weight:700;font-size:.85rem;line-height:1.2;letter-spacing:0;white-space:nowrap}
+.choice .yours i{flex:none;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--on-tile);color:var(--tile)}
 @keyframes grow{from{transform:scaleX(0)}}
 
 /* sections: open on the sand, or a rounded slab of white, ink or the pop colour */
@@ -360,10 +361,14 @@ tr:last-child td{border-bottom:0} td form{display:inline} td .btn{min-height:36p
 @media (max-width:560px){
   .shots{grid-template-columns:repeat(2,minmax(0,1fr))}
   .day{grid-template-columns:1fr} .day b{margin-bottom:22px}
-  .choice{min-height:112px;font-size:1.15rem}
+  .choice{min-height:112px;font-size:1.15rem} .choice .yours{gap:5px;font-size:.8rem} .choice .yours i{width:18px;height:18px}
   .circles li{grid-template-columns:auto minmax(0,1fr) auto;border-radius:22px}
   .circles input[type=range]{grid-column:1/3;grid-row:2} .circles output{grid-column:3;grid-row:2}
   .card.go h3{font-size:1.35rem}
+}
+@media (max-width:340px){
+  .choice{--pad:14px;font-size:1rem} .choice .pct{font-size:1.5rem}
+  .btn.big{min-height:56px;padding:8px 20px;gap:8px;font-size:1rem;line-height:1.1;max-width:100%;white-space:normal} .btn.big .dotico{width:38px;height:38px} .btn.big .dotico.end{margin-right:-12px}
 }
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}

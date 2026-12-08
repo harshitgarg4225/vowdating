@@ -38,7 +38,7 @@
 <p class="eyebrow">Question of the day</p>
 <h2 id="qtitle">{{ q.text }}</h2>
 {% if q.mine %}
-<ul class="choices done">{% for option, percent, votes in q.results %}<li class="choice{% if option == q.mine %} mine{% endif %}">{{ option }}{% if option == q.mine %}<span class="yours">Your answer</span><span class="lock">{{ icon('check', 16) }}</span>{% endif %}<b class="pct">{{ percent }}%</b><span class="meterline" style="--p:{{ percent }}"></span></li>{% endfor %}</ul>
+<ul class="choices done">{% for option, percent, votes in q.results %}<li class="choice{% if option == q.mine %} mine{% endif %}">{{ option }}{% if option == q.mine %}<span class="yours"><i>{{ icon('check', 12) }}</i>Your answer</span>{% endif %}<b class="pct">{{ percent }}%</b><span class="meterline" style="--p:{{ percent }}"></span></li>{% endfor %}</ul>
 <p class="fine">{{ q.votes }} {{ 'person has' if q.votes == 1 else 'people have' }} answered. People who answer like you move up your picks. A new question arrives tomorrow.</p>
 {% else %}
 <form method="post" action="{{ here }}/answer" class="choices">{% for o in q.options %}<button class="choice" type="submit" name="choice" value="{{ o }}">{{ o }}</button>{% endfor %}</form>
