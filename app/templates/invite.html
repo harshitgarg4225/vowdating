@@ -49,10 +49,7 @@
 {% block scripts %}
 <script>
 (function () {
-  var copy = document.getElementById('copy_link'), share = document.getElementById('share_link');
-  if (copy && navigator.clipboard) copy.addEventListener('click', function () {
-    navigator.clipboard.writeText(copy.dataset.copy).then(function () { copy.textContent = 'Copied'; setTimeout(function () { copy.textContent = 'Copy link'; }, 1600); });
-  }); else if (copy) copy.hidden = true;
+  var share = document.getElementById('share_link');
   if (share && navigator.share) {
     share.hidden = false;
     share.addEventListener('click', function () { navigator.share({ text: share.dataset.text }).catch(function () {}); });

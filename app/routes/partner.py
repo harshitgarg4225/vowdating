@@ -12,7 +12,7 @@ shared with them (services/ledger.py). All the numbers are set in the admin dash
 import re
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.responses import RedirectResponse
+from fastapi.responses import RedirectResponse, Response
 
 from .. import choices, seed
 from ..config import settings
@@ -157,6 +157,71 @@ async def plans_save(request: Request, db=Depends(get_db), user=Depends(partner_
     save_plans(await request.form(), db.query(Plan).filter(Plan.partner_id == user.partner_id).all())
     db.commit()
     return back(request, "/plans", "Prices saved.")
+
+
+# ---------------------------------------------------------------- selling
+def priced_plans(db, partner_id) -> list:
+    order = [k for k, _ in choices.PLAN_KINDS]
+    q = db.query(Plan).filter(Plan.partner_id == partner_id, Plan.active.is_(True), Plan.price_inr.isnot(None), Plan.price_inr > 0)
+    return sorted(q.all(), key=lambda pl: order.index(pl.kind))
+
+
+def pitches(p, link, plans, free, per) -> list:
+    """Messages a partner can send as they are: (when to send it, the words)."""
+    name = (p.contact_name or "").strip()
+    first = name.split()[0] if name else ""
+    me = name if len(first.strip(".")) < 3 else first                       # "S. Kohli" stays whole; "Sunita Kohli" is Sunita
+    hello = f"Namaste. This is {me} from {p.brand_name}." if me else f"Namaste from {p.brand_name}."
+    price = lambda pl: f"{choices.PLAN_LABEL[pl.kind]}: Rs {pl.price_inr:,}"   # noqa: E731
+    prices = "\n".join(price(pl) + (" (paid only when an introduction happens)" if pl.kind == "per_match" else "") for pl in plans)
+    on_page = "\n".join(price(pl) for pl in plans if pl.kind != "per_match")   # what a client can ask for on their own page
+    out = [("To someone new",
+            f"{hello} Our matchmaking now runs on a private site, so your name, number and photos are never public. "
+            f"It takes about five minutes, one question at a time, and you get five matching profiles every morning. "
+            f"The first {free} are free.\n{link}"),
+           ("To a client who has started but not finished",
+            f"{hello} Your profile is half done. Add a photo and say what matters most to you, and your first five profiles "
+            f"arrive tomorrow morning. It is two minutes from where you stopped.\n{link}")]
+    if on_page:
+        out.append(("When their free profiles run out",
+                    f"{hello} You have seen your {free} free profiles. To keep getting five new ones every morning, open your page "
+                    f"and choose a plan:\n{on_page}\nPay by UPI and it is switched on the same day. "
+                    f"Or invite a friend from your page and {per} more open for free."))
+    if plans:
+        out.append(("Your price list",
+                    f"{p.brand_name} plans\n{prices}\n\nEvery plan: five picks each morning, photos and full biodata, and income shown "
+                    f"only when it has been checked. Start free:\n{link}"))
+    return out
+
+
+@router.get("/sell")
+def sell(request: Request, db=Depends(get_db), user=Depends(partner_required)):
+    """Everything a partner needs to bring a client in and be paid: link, code, words and prices."""
+    from .. import membership
+    from ..services import qr
+    p = user.partner
+    share, _ = terms(db)
+    link = f"{settings.public_url}/p/{p.slug}"
+    plans = priced_plans(db, p.id)
+    rows = [dict(label=choices.PLAN_LABEL[pl.kind], gives=membership.gives(pl.kind, 1), price=pl.price_inr,
+                 vow=ledger.split(pl.price_inr, share)[0], yours=ledger.split(pl.price_inr, share)[1]) for pl in plans]
+    todo = [(p.status == "active", "Your page is not live yet", "Only you can open it until VOW approves you. Set everything up meanwhile.",
+             "/partner/how"),
+            (bool(plans), "Price at least one plan", "Without a price, a client's page has nothing to ask you for.", "/partner/plans"),
+            (bool(p.upi_id), "Add your UPI ID", "It is shown with a pay button when a client asks for a plan.", "/partner/brand")]
+    mine = db.query(Profile).filter(Profile.partner_id == p.id)
+    return render(request, "partner_sell.html", user=user, title="Sell your plans", p=p, link=link, code=qr.svg(link, 6), rows=rows,
+                  share=share, todo=[t for t in todo if not t[0]], joined=mine.filter(Profile.source == "web").count(),
+                  waiting=db.query(PlanRequest).filter(PlanRequest.partner_id == p.id, PlanRequest.status == "new").count(),
+                  messages=pitches(p, link, plans, rates.get(db, "free_scroll"), rates.get(db, "scroll_per_referral")))
+
+
+@router.get("/sell/qr.png")
+def sell_code(db=Depends(get_db), user=Depends(partner_required)):
+    from ..services import qr
+    p = user.partner
+    return Response(qr.png(f"{settings.public_url}/p/{p.slug}"), media_type="image/png",
+                    headers={"Content-Disposition": f'attachment; filename="{p.slug}-join-code.png"'})
 
 
 # ---------------------------------------------------------------- clients

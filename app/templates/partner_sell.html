@@ -1,0 +1,73 @@
+{% extends "dash_base.html" %}
+{% block content %}
+<h1>Sell your plans</h1>
+<p class="lede">Your link, a code to scan, messages ready to send and your price list. Whoever joins through any of them is your client.</p>
+
+{% if todo %}
+<ol class="todo" aria-label="Before you send it">
+{% for done, label, hint, href in todo %}<li><a href="{{ href }}"><span class="tick" aria-hidden="true"></span><span><b>{{ label }}</b>{{ hint }}</span><span class="state">To do</span></a></li>{% endfor %}
+</ol>
+{% endif %}
+
+<div class="sellgrid">
+<div class="card stack">
+<h3>Your link</h3>
+<p class="copy">{{ link }}</p>
+<div class="row">
+<a class="btn small" href="https://wa.me/?text={{ messages[0][1]|urlencode }}" target="_blank" rel="noopener noreferrer">Share on WhatsApp</a>
+<button class="btn small plain" type="button" data-copy="{{ link }}">Copy link</button>
+<a class="btn small plain" href="/p/{{ p.slug }}" target="_blank" rel="noopener">Open your page</a>
+</div>
+<p class="fine">{% if joined %}{{ joined }} {{ 'person has' if joined == 1 else 'people have' }} joined through it so far.{% else %}Nobody has joined through it yet. The first message below is a good way to start.{% endif %}
+{% if waiting %} <a href="/partner/requests">{{ waiting }} plan {{ 'request is' if waiting == 1 else 'requests are' }} waiting for you.</a>{% endif %}</p>
+</div>
+
+<div class="card stack printcard">
+<h3 class="screen">To scan</h3>
+<p class="print brandline">{{ p.brand_name }}</p>
+<p class="print">{{ p.tagline or 'Private matchmaking. The first profiles are free.' }}</p>
+<div class="qr">{{ code }}</div>
+<p class="print">Point your phone camera here to join.</p>
+<p class="fine screen">On a visiting card, a poster or your phone screen. It opens your page.</p>
+<div class="row screen">
+<a class="btn small plain" href="/partner/sell/qr.png" download>Save as a picture</a>
+<button class="btn small plain" type="button" data-print>Print a counter card</button>
+</div>
+</div>
+</div>
+
+<h2>Messages ready to send</h2>
+<div class="pitches">
+{% for when, text in messages %}
+<div class="card pitch">
+<h3>{{ when }}</h3>
+<p class="say">{{ text }}</p>
+<div class="row">
+<a class="btn small" href="https://wa.me/?text={{ text|urlencode }}" target="_blank" rel="noopener noreferrer">Send on WhatsApp</a>
+<button class="btn small plain" type="button" data-copy="{{ text }}">Copy</button>
+</div>
+</div>
+{% endfor %}
+</div>
+<p class="fine" style="margin-top:10px">WhatsApp opens with the words filled in and asks you who to send them to. Change anything before you send.</p>
+
+<h2>What a client pays, and what you keep</h2>
+{% if rows %}
+<div class="table-wrap"><table>
+<thead><tr><th scope="col">Plan</th><th scope="col">What they get</th><th scope="col">They pay you</th><th scope="col">You keep</th><th scope="col">VOW's share ({{ share }}%)</th></tr></thead>
+<tbody>{% for r in rows %}<tr><td><b>{{ r.label }}</b></td><td>{{ r.gives }}</td><td>{{ r.price|inr }}</td><td><b>{{ r.yours|inr }}</b></td><td>{{ r.vow|inr }}</td></tr>{% endfor %}</tbody>
+</table></div>
+<div class="row" style="margin-top:12px"><a class="btn small plain" href="/partner/plans">Change your prices</a></div>
+{% else %}
+<div class="card stack"><p>You have not priced a plan yet, so clients can join and see their free profiles but cannot buy from you.</p><div class="row"><a class="btn small" href="/partner/plans">Set your prices</a></div></div>
+{% endif %}
+
+<h2>How a sale goes</h2>
+<ol class="steps">
+<li><span><b>They join from your link.</b> One question at a time on their phone. They land in your client list and see their first profiles free.</span></li>
+<li><span><b>The free profiles run out.</b> Their page then offers two things: your plans, or inviting a friend for more.</span></li>
+<li><span><b>They pick a plan and pay you.</b> Your UPI ID shows with a pay button and a code to scan. The money goes straight to you.</span></li>
+<li><span><b>You tap Mark paid.</b> Under <a href="/partner/requests">Plan requests</a>. Their plan starts that minute and the sale is recorded with your share and VOW's.</span></li>
+</ol>
+<p class="fine" style="margin-top:12px">Took cash, or sold in person? Record it under <a href="/partner/sales">Your sales</a> with the client's code and the plan starts the same way.</p>
+{% endblock %}

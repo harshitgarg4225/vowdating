@@ -843,6 +843,19 @@ def test_biodatas_become_profiles(db, monkeypatch):
     from agents import recommender
     viewer = db.query(Profile).filter(Profile.full_name == "Rohan Mehta").one()
     assert not {jas.id, ritu.id, tanvi.id} & {c.id for c in recommender.candidates(db, viewer, anywhere=True)}   # nobody sees them until a person activates them
+
+    # the selling kit: their link, a code to scan, words to send and what they keep on each plan
+    g.post("/partner/plans", data={})                                                   # nothing priced yet
+    kit = g.get("/partner/sell").text
+    assert "/p/gupta-rishtey" in kit and "<svg" in kit and "wa.me/?text=" in kit and "To someone new" in kit
+    assert "Price at least one plan" in kit and "Add your UPI ID" not in kit and "When their free profiles run out" not in kit
+    g.post("/partner/plans", data={"active_monthly": "on", "price_monthly": "2500"})
+    kit = g.get("/partner/sell").text
+    assert "Price at least one plan" not in kit and "Monthly: Rs 2,500" in kit and "Before you send it" not in kit
+    assert "₹1,500" in kit and "₹1,000" in kit and "When their free profiles run out" in kit            # 60 to them, 40 to VOW
+    code = g.get("/partner/sell/qr.png")
+    assert code.headers["content-type"] == "image/png" and code.content[:8] == b"\x89PNG\r\n\x1a\n" and "attachment" in code.headers["content-disposition"]
+    assert TestClient(app).get("/partner/sell", follow_redirects=False).status_code in (302, 303, 401)
     g.post("/logout")
 
 

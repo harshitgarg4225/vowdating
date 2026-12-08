@@ -492,6 +492,11 @@ tr:last-child td{border-bottom:0} td form{display:inline} td .btn{min-height:36p
 .ptiles span + span{background:var(--accent);color:var(--on-accent)}
 .pcta{display:inline-flex;align-items:center;gap:8px;width:fit-content;padding:5px 5px 5px 14px;border-radius:99px;background:var(--ink);color:#fff;font-weight:700;font-size:.84rem}
 .pcta i{width:26px;height:26px;border-radius:50%;background:var(--primary)}
+.sellgrid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(250px,.6fr);gap:14px;align-items:start;margin-top:22px}
+.pitches{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.pitch{display:flex;flex-direction:column;gap:12px} .pitch .row{margin-top:auto}
+.say{padding:14px 16px;border-radius:18px 18px 18px 4px;background:var(--sand);white-space:pre-line;overflow-wrap:anywhere;font-size:.98rem}
+.print{display:none}
 
 @media (max-width:860px){
   .hero .wrap,.grid3,.grid2,.form-grid,.facts,.cancelled li,.poll{grid-template-columns:1fr}
@@ -506,7 +511,7 @@ tr:last-child td{border-bottom:0} td form{display:inline} td .btn{min-height:36p
   .mapbox{height:440px}
   .site-head nav a:not(.btn){display:none}
   .dash{grid-template-columns:1fr}
-  .cases,.brandgrid{grid-template-columns:1fr} .preview{position:static}
+  .cases,.brandgrid,.sellgrid,.pitches{grid-template-columns:1fr} .preview{position:static}
   .side{position:static;flex-direction:row;flex-wrap:wrap;align-items:center;height:auto;margin:10px;padding:12px}
   .side .logo{margin:0 10px 0 6px} .side form{margin:0 0 0 auto;padding:0} .side small{display:none}
 }
@@ -522,6 +527,16 @@ tr:last-child td{border-bottom:0} td form{display:inline} td .btn{min-height:36p
 @media (max-width:340px){
   .choice{--pad:14px;font-size:1rem} .choice .pct{font-size:1.5rem}
   .btn.big{min-height:56px;padding:8px 20px;gap:8px;font-size:1rem;line-height:1.1;max-width:100%;white-space:normal} .btn.big .dotico{width:38px;height:38px} .btn.big .dotico.end{margin-right:-12px}
+}
+@media print{
+  /* a partner's counter card: the code, their name and one line, and nothing else on the sheet */
+  body:has(.printcard){background:#fff}
+  body:has(.printcard) *{visibility:hidden}
+  .dash .printcard,.dash .printcard *{visibility:visible}
+  .dash .printcard{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;background:#fff;border-radius:0}
+  .dash .printcard .screen{display:none} .dash .printcard .print{display:block;font-size:1.3rem;color:#111}
+  .dash .printcard .brandline{font-weight:900;font-size:3rem;letter-spacing:-.04em}
+  .dash .printcard .qr{box-shadow:none} .dash .printcard .qr svg{width:9cm;height:9cm}
 }
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}

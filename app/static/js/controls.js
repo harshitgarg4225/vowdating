@@ -194,6 +194,32 @@
     draw();
   });
 
+  // a button that copies its words: <button data-copy="...">; the label says so for a moment
+  function copyOldWay(text) {
+    return new Promise(function (done, fail) {
+      var box = el('textarea'); box.value = text; box.setAttribute('readonly', ''); box.style.position = 'fixed'; box.style.opacity = '0';
+      document.body.appendChild(box); box.select();
+      try { document.execCommand('copy') ? done() : fail(); } catch (e) { fail(e); }
+      document.body.removeChild(box);
+    });
+  }
+  function copyText(text) {
+    if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text).catch(function () { return copyOldWay(text); });
+    return copyOldWay(text);
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('[data-copy]') : null;
+    if (b) {
+      var was = b.dataset.was || b.textContent;
+      b.dataset.was = was;
+      copyText(b.dataset.copy).then(function () {
+        b.textContent = 'Copied';
+        setTimeout(function () { b.textContent = was; }, 1600);
+      }, function () { b.textContent = 'Press and hold the text to copy'; });
+    }
+    if (e.target.closest && e.target.closest('[data-print]')) window.print();
+  });
+
   // a field that only matters for one answer to another question
   each('[data-show-when]', function (wrap) {
     var rule = wrap.dataset.showWhen.split('='), form = wrap.closest('form') || document;
