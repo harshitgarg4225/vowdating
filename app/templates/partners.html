@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% set keep = 100 - settings.platform_share_pct %}
+{% block title %}For matchmakers · VOW{% endblock %}
+{% block desc %}Run matchmaking under your own brand on VOW. Set your prices and keep {{ keep }}% of what you collect.{% endblock %}
+{% block content %}
+<section class="hero"><div class="wrap" style="grid-template-columns:1fr">
+<div class="narrow">
+<p class="eyebrow">For matchmakers</p>
+<h1>Your name on the door. Our engine behind it.</h1>
+<p class="lede">You know the families. VOW gives you the page, the profiles, the income checks and the pool of matches. You set the prices and keep {{ keep }}% of everything you collect.</p>
+<div class="row"><a class="btn" href="#apply">Apply to be a partner</a><a class="btn ghost" href="/login">Partner login</a></div>
+</div>
+</div></section>
+
+<section class="band paper"><div class="wrap">
+<h2>What you get</h2>
+<div class="grid3">
+<div class="card"><h3>Your own branded page</h3><p>Your name, logo letters, colours and tagline at your own link. Clients see your brand, not ours.</p></div>
+<div class="card"><h3>Your own prices</h3><p>Offer any of five plans: per profile, monthly, 6 months, 12 months or per match. Change them whenever you like.</p></div>
+<div class="card"><h3>A bigger pool</h3><p>Your clients can be matched with members across the whole network, not only the people you already know.</p></div>
+<div class="card"><h3>Income checks done for you</h3><p>Clients upload an offer letter, salary slip or ITR. The VOW team verifies it.</p></div>
+<div class="card"><h3>A simple ledger</h3><p>Record each payment you collect. The dashboard shows your {{ keep }}% and VOW's {{ settings.platform_share_pct }}% on every one.</p></div>
+<div class="card"><h3>Wedding services to offer</h3><p>Kundli matching, pandits, musical pheras, live singers and sufi nights, ready to offer your families.</p></div>
+</div>
+</div></section>
+
+<section class="band navy"><div class="wrap grid2" style="align-items:center">
+<div class="stack"><h2>What could you keep?</h2><p class="lede">Move the numbers. Your share is {{ keep }}% of what you collect.</p></div>
+<div class="card" style="color:var(--ink)">
+<div class="form-grid">
+<div class="field"><label for="calc_price">Your price per client (₹)</label><input id="calc_price" type="number" min="0" step="100" value="5000"></div>
+<div class="field"><label for="calc_clients">Paying clients a month</label><input id="calc_clients" type="number" min="0" value="20"></div>
+</div>
+<p style="margin-top:18px">You keep <span class="price" id="calc_out"></span> a month. VOW's share: <strong id="calc_vow"></strong>.</p>
+<p class="fine">An example with your own numbers, not a promise of earnings.</p>
+</div>
+</div></section>
+
+<section class="band" id="apply"><div class="wrap narrow">
+<h2 style="margin-bottom:8px">Apply to be a partner</h2>
+<p class="lede" style="margin-bottom:24px">You get your dashboard straight away. Your page goes live once we have approved your application.</p>
+{% if errors %}<p class="flash bad">Some answers need another look.</p>{% endif %}
+<form method="post" action="/partners#apply" class="form-grid">
+{% for name, label, type, hint in [('brand_name', 'Your brand name', 'text', 'This becomes your link, for example /p/sharma-matches.'), ('contact_name', 'Your name', 'text', ''), ('whatsapp', 'WhatsApp number', 'tel', ''), ('email', 'Email (your login)', 'email', ''), ('city', 'City', 'text', '')] %}
+<div class="field"><label for="{{ name }}">{{ label }}{% if name != 'city' %} <span class="req">needed</span>{% endif %}</label><input id="{{ name }}" name="{{ name }}" type="{{ type }}" value="{{ values.get(name, '') }}"{% if name != 'city' %} required{% endif %}>{% if hint %}<small>{{ hint }}</small>{% endif %}{% if errors.get(name) %}<p class="err">{{ errors.get(name) }}</p>{% endif %}</div>
+{% endfor %}
+<div class="field"><label for="password">Choose a password <span class="req">needed</span></label><input id="password" name="password" type="password" minlength="10" autocomplete="new-password" required><small>At least 10 characters.</small>{% if errors.get('password') %}<p class="err">{{ errors.get('password') }}</p>{% endif %}</div>
+<div class="field wide"><button class="btn" type="submit">Apply and open my dashboard</button></div>
+</form>
+</div></section>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  var price = document.getElementById('calc_price'), clients = document.getElementById('calc_clients');
+  var out = document.getElementById('calc_out'), vow = document.getElementById('calc_vow'), keep = {{ keep }};
+  function rupees(n) { return '₹' + Math.round(n).toLocaleString('en-IN'); }
+  function draw() {
+    var total = Math.max(0, +price.value || 0) * Math.max(0, +clients.value || 0);
+    out.textContent = rupees(total * keep / 100); vow.textContent = rupees(total * (100 - keep) / 100);
+  }
+  price.addEventListener('input', draw); clients.addEventListener('input', draw); draw();
+})();
+</script>
+{% endblock %}

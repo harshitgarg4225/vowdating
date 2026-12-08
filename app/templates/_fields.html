@@ -1,0 +1,21 @@
+{% macro field(f, value='', error='') %}
+{% if f.type == 'checkbox' %}
+<div class="field check"><input type="checkbox" id="f-{{ f.name }}" name="{{ f.name }}" value="1"{% if value %} checked{% endif %}><label for="f-{{ f.name }}">{{ f.label }}</label></div>
+{% else %}
+<div class="field{% if f.type == 'textarea' %} wide{% endif %}">
+<label for="f-{{ f.name }}">{{ f.label }}{% if f.required %} <span class="req">needed</span>{% endif %}</label>
+{% if f.type == 'select' %}
+<select id="f-{{ f.name }}" name="{{ f.name }}"{% if f.required %} required{% endif %}>
+{% if not f.keep_blank %}<option value="">Choose</option>{% endif %}
+{% for o in f.options %}{% set ov = o if o is string else o[0] %}{% set ol = o if o is string else o[1] %}<option value="{{ ov }}"{% if ov == (value|string) %} selected{% endif %}>{{ ol }}</option>{% endfor %}
+</select>
+{% elif f.type == 'textarea' %}
+<textarea id="f-{{ f.name }}" name="{{ f.name }}"{% if f.maxlength %} maxlength="{{ f.maxlength }}"{% endif %}{% if f.placeholder %} placeholder="{{ f.placeholder }}"{% endif %}>{{ value or '' }}</textarea>
+{% else %}
+<input id="f-{{ f.name }}" name="{{ f.name }}" type="{{ f.type }}" value="{{ value if value is not none else '' }}"{% if f.required %} required{% endif %}{% if f.placeholder %} placeholder="{{ f.placeholder }}"{% endif %}{% if f.maxlength %} maxlength="{{ f.maxlength }}"{% endif %}{% if f.min is defined %} min="{{ f.min }}"{% endif %}{% if f.max is defined %} max="{{ f.max }}"{% endif %}{% if f.step %} step="{{ f.step }}"{% endif %}{% if f.type == 'tel' %} inputmode="tel" autocomplete="tel"{% endif %}>
+{% endif %}
+{% if f.help %}<small>{{ f.help }}</small>{% endif %}
+{% if error %}<p class="err">{{ error }}</p>{% endif %}
+</div>
+{% endif %}
+{% endmacro %}

@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Create your profile · {{ brand.name }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css">{% endblock %}
+{% block content %}
+<section class="band"><div class="wrap narrow">
+<p class="eyebrow">{{ brand.name }}</p>
+<h1 style="margin:8px 0 14px">Create your profile</h1>
+<p class="lede" style="margin-bottom:36px">Fill in what you can. Only the first section and your city are needed to start; the rest helps us find better matches.</p>
+<form method="post" action="{{ brand.base }}/join" enctype="multipart/form-data">
+{% set partner_mode = false %}{% include "_profile_form.html" %}
+</form>
+</div></section>
+{% endblock %}
+{% block scripts %}
+<script src="/static/vendor/leaflet/leaflet.js"></script>
+<script src="/static/js/pin.js?v={{ asset_v }}"></script>
+{% endblock %}

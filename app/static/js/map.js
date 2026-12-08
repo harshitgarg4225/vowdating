@@ -1,0 +1,58 @@
+// The public map: anonymous singles (round burgundy pins) and wedding services (gold diamonds).
+(function () {
+  var el = document.getElementById('vowmap');
+  if (!el || !window.L) return;
+  var base = el.dataset.base || '';
+  var map = L.map(el, { scrollWheelZoom: false, minZoom: 4, maxZoom: 12 }).setView([23.4, 79.4], 5);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 12, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+  }).addTo(map);
+  var layers = { single: L.layerGroup().addTo(map), service: L.layerGroup().addTo(map) };
+
+  function icon(kind) {
+    // the shape sits on an inner element because Leaflet positions the outer one with its own transform
+    return L.divIcon({ className: 'pinwrap', html: '<span class="pin pin-' + kind + '"></span>',
+      iconSize: [22, 22], iconAnchor: [11, 11], popupAnchor: [0, -10] });
+  }
+  function node(tag, text, attrs) {
+    var n = document.createElement(tag);
+    if (text) n.textContent = text;
+    for (var k in (attrs || {})) n.setAttribute(k, attrs[k]);
+    return n;
+  }
+  function rupees(n) { return '₹' + Number(n).toLocaleString('en-IN'); }
+  function popup(p) {
+    var box = node('div');
+    if (p.t === 'single') {
+      box.appendChild(node('b', p.who + ', ' + p.age));
+      box.appendChild(node('div', (p.field ? p.field + ' · ' : '') + 'Near ' + p.area));
+      box.appendChild(node('div', p.verified ? 'Income verified' : 'Income not yet verified'));
+      if (p.demo) box.appendChild(node('div', 'Demo pin, not a real person'));
+      box.appendChild(node('a', 'Ask for an intro', { class: 'btn small', href: base + '/intro/' + p.code }));
+    } else {
+      box.appendChild(node('b', p.name));
+      box.appendChild(node('div', p.kind + ' · ' + p.area));
+      if (p.from) box.appendChild(node('div', 'From ' + rupees(p.from)));
+      if (p.demo) box.appendChild(node('div', 'Demo listing'));
+      box.appendChild(node('a', 'Enquire', { class: 'btn small', href: base + '/services?vendor=' + p.id + '#enquire' }));
+    }
+    return box;
+  }
+
+  fetch('/api/pins').then(function (r) { return r.json(); }).then(function (d) {
+    d.pins.forEach(function (p) {
+      var title = p.t === 'single' ? p.who + ', ' + p.age + ', near ' + p.area : p.name + ', ' + p.kind;
+      L.marker([p.lat, p.lng], { icon: icon(p.t), title: title, alt: title }).bindPopup(popup(p)).addTo(layers[p.t]);
+    });
+    var count = document.getElementById('pincount');
+    if (count) count.textContent = d.pins.length + ' pins on the map';
+  });
+
+  document.querySelectorAll('[data-layer]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var on = btn.getAttribute('aria-pressed') !== 'true';
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      if (on) map.addLayer(layers[btn.dataset.layer]); else map.removeLayer(layers[btn.dataset.layer]);
+    });
+  });
+})();

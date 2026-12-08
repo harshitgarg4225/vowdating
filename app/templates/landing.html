@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}{{ brand.name }} · {% if brand.is_platform %}matchmaking for people ready to marry{% else %}{{ brand.tagline }}{% endif %}{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css">{% endblock %}
+{% block content %}
+<section class="hero"><div class="wrap">
+<div>
+<p class="eyebrow">{% if brand.is_platform %}For people who are ready to marry{% else %}{{ brand.name }}{% endif %}</p>
+{% if brand.is_platform %}<h1>Find the one you would say your <em>vows</em> to.</h1>{% else %}<h1>{{ brand.tagline }}</h1>{% endif %}
+<p class="lede">Matchmaking for people who are done with biodata PDFs and endless swiping. Real people, income checked by a person, and an introduction on WhatsApp once both of you say yes.</p>
+<div class="row"><a class="btn" href="{{ brand.base }}/join">Create your profile</a><a class="btn ghost" href="#map">See who is nearby</a></div>
+<p class="fine" style="margin-top:16px">Your name, photo and number never appear on the map.</p>
+{% if stats.members %}<div class="reach">
+<div><b>{{ stats.members }}</b>members</div>
+{% if stats.verified %}<div><b>{{ stats.verified }}</b>incomes verified</div>{% endif %}
+{% if stats.intros %}<div><b>{{ stats.intros }}</b>introductions made</div>{% endif %}
+</div>{% endif %}
+</div>
+<div class="art">
+<img class="now" src="/static/img/now-beach.jpg" width="1500" height="1500" alt="Illustration: a woman in a burgundy lehenga and a man in an ivory sherwani talk over coffee at a beach table at sunset">
+<div class="old"><img src="/static/img/old-way.jpg" width="1000" height="1417" alt="Faded illustration of a formal family meeting in a drawing room"><span class="stamp">CANCELLED</span></div>
+</div>
+</div></section>
+
+<section class="band navy" id="map"><div class="wrap">
+<div class="maphead">
+<div class="stack" style="gap:10px"><h2>Who is looking near you</h2>
+<p class="lede">Every round pin is a person who wants to get married. You see their age, field of work and rough area. Nothing more until both of you agree to an introduction.</p></div>
+<div class="stack" style="gap:10px">
+<div class="chips" role="group" aria-label="Show on the map">
+<button class="chip" type="button" data-layer="single" aria-pressed="true"><span class="dot"></span>Singles</button>
+<button class="chip" type="button" data-layer="service" aria-pressed="true"><span class="dot svc"></span>Wedding services</button>
+</div>
+<span class="fine" id="pincount" style="color:#C9CFE4"></span>
+</div>
+</div>
+<div class="mapbox" id="vowmap" data-base="{{ brand.base }}" role="region" aria-label="Map of members and wedding services"></div>
+{% if has_demo %}<p style="margin-top:14px"><span class="demo-note">Some pins are demo data while the first members join. They are marked when you tap them.</span></p>{% endif %}
+</div></section>
+
+<section class="band" id="how"><div class="wrap">
+<p class="eyebrow">How it works</p>
+<h2>Three steps, no drawing-room interview.</h2>
+<div class="grid3">
+<div class="card step"><span class="num">1</span><h3>Tell us about you</h3><p>One form: you, your work, your family and what you want next. About ten minutes.</p></div>
+<div class="card step"><span class="num">2</span><h3>Show your proof</h3><p>Upload an offer letter, salary slip or ITR. A person checks it and your pin gets a verified mark.</p></div>
+<div class="card step"><span class="num">3</span><h3>Get introduced</h3><p>Tap a pin and ask for an intro. We ask them first, then connect you both on WhatsApp.</p></div>
+</div>
+</div></section>
+
+<section class="band primary"><div class="wrap">
+<h2>The old way, cancelled.</h2>
+<ul class="cancelled">
+<li><s>A biodata PDF forwarded across family groups</s><span>One profile that you control</span></li>
+<li><s>"Trust us, he earns well"</s><span>Income checked against real documents</span></li>
+<li><s>A first meeting with ten relatives watching</s><span>A conversation between the two of you first; families join when you are both ready</span></li>
+<li><s>Swiping through strangers for months</s><span>A few introductions, each one agreed by both sides</span></li>
+</ul>
+</div></section>
+
+<section class="band paper" id="services"><div class="wrap">
+<p class="eyebrow">Once you have found them</p>
+<h2>Help with everything that comes after yes.</h2>
+<div class="grid3">
+{% for key, title, line, more in choices.SERVICES %}
+<div class="card"><h3>{{ title }}</h3><p>{{ line }}</p><p style="margin-top:14px"><a href="{{ brand.base }}/services#{{ key }}">Enquire about {{ title|lower }}</a></p></div>
+{% endfor %}
+</div>
+</div></section>
+
+{% if plans %}
+<section class="band" id="plans"><div class="wrap">
+<p class="eyebrow">Plans</p>
+<h2>Pay for what you use.</h2>
+<div class="grid3">
+{% for p in plans %}<div class="card"><h3>{{ choices.PLAN_LABEL[p.kind] }}</h3><p class="price">{{ p.price_inr|inr }}</p>{% if p.blurb %}<p>{{ p.blurb }}</p>{% endif %}</div>{% endfor %}
+</div>
+</div></section>
+{% endif %}
+
+{% if brand.is_platform %}
+<section class="band navy"><div class="wrap grid2" style="align-items:center">
+<div class="stack"><h2>Matchmakers, run this under your own name.</h2>
+<p class="lede">Your brand, your colours, your prices. Your clients join the shared pool, and you keep {{ 100 - settings.platform_share_pct }}% of everything you collect.</p></div>
+<div><a class="btn gold" href="/partners">See how partners work</a></div>
+</div></section>
+{% endif %}
+
+<section class="band" id="faq"><div class="wrap narrow">
+<h2 style="margin-bottom:24px">Questions people ask</h2>
+<details><summary>Who can see my details?</summary><p>On the map, people see your age, your field of work and a rough area, rounded to about a kilometre. Your name, photo, phone number, employer and documents are never shown. The team sees your full profile so it can make introductions.</p></details>
+<details><summary>How is income verified?</summary><p>You upload an offer letter, a salary slip or an ITR. A person on the team compares it with what you entered and marks your profile verified. Nobody else sees the document.</p></details>
+<details><summary>How does an introduction happen?</summary><p>You tap a pin and ask for an intro. We ask the other person first. If they say yes, we connect you both on WhatsApp. If they say no, nothing is shared.</p></details>
+<details><summary>Does kundli matter here?</summary><p>Only if it matters to you. You can say so on your profile, and we arrange kundli matching with an astrologer when both families want it.</p></details>
+{% if brand.is_platform %}<details><summary>I am a matchmaker. Can I use this for my clients?</summary><p>Yes. You get your own branded page, set your own prices and keep {{ 100 - settings.platform_share_pct }}% of what you collect. <a href="/partners">Apply here</a>.</p></details>{% endif %}
+</div></section>
+{% endblock %}
+{% block scripts %}
+<script src="/static/vendor/leaflet/leaflet.js"></script>
+<script src="/static/js/map.js?v={{ asset_v }}"></script>
+{% endblock %}

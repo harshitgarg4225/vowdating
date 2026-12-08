@@ -1,0 +1,34 @@
+{% extends "dash_base.html" %}
+{% from "_fields.html" import field %}
+{# One template for every list-and-form dashboard screen. See app/dash.py. #}
+{% block content %}
+<h1>{{ title }}</h1>
+{% if intro %}<p class="lede">{{ intro }}</p>{% endif %}
+{% if notice %}<p class="flash" style="margin-top:16px;background:#FBEBC8;color:#5E3D00">{{ notice }}</p>{% endif %}
+{% if links %}<div class="row" style="margin-top:16px">{% for label, href in links %}<a class="btn small {{ '' if loop.first else 'ghost' }}" href="{{ href }}">{{ label }}</a>{% endfor %}</div>{% endif %}
+{% if demo %}<form method="post" action="/admin/demo/clear" class="card row" style="margin-top:18px;justify-content:space-between"><span>{{ demo }} demo rows are on the map so you can see how it looks. Remove them before you launch.</span><button class="btn small bad" type="submit">Remove demo data</button></form>{% endif %}
+{% if tiles %}<div class="tiles">{% for label, value, href in tiles %}{% if href == '#' %}<div class="tile"><b>{{ value }}</b><span>{{ label }}</span></div>{% else %}<a class="tile" href="{{ href }}"><b>{{ value }}</b><span>{{ label }}</span></a>{% endif %}{% endfor %}</div>{% endif %}
+{% for fm in forms or [] %}
+{% if fm.title %}<h2>{{ fm.title }}</h2>{% endif %}
+<form method="post" action="{{ fm.action }}" class="card" style="margin-top:14px">
+{% if fm.intro %}<p class="fine" style="margin-bottom:16px">{{ fm.intro }}</p>{% endif %}
+<div class="form-grid">{% for f in fm.fields %}{{ field(f, fm['values'].get(f.name, '')) }}{% endfor %}</div>
+<div class="row" style="margin-top:18px"><button class="btn small" type="submit">{{ fm.submit }}</button></div>
+</form>
+{% endfor %}
+{% for t in tables or [] %}
+{% if t.title %}<h2>{{ t.title }}</h2>{% else %}<div style="height:22px"></div>{% endif %}
+<div class="table-wrap">
+{% if t.rows %}
+<table>
+<thead><tr>{% for c in t.columns %}<th scope="col">{{ c }}</th>{% endfor %}{% if t.rows|selectattr('actions')|list %}<th scope="col">Do</th>{% endif %}</tr></thead>
+<tbody>
+{% for r in t.rows %}<tr>{% for c in r.cells %}<td>{{ c if c is not none else '' }}</td>{% endfor %}
+{% if t.rows|selectattr('actions')|list %}<td>{% for a in r.actions %}<form method="post" action="{{ a.url }}">{% for k, v in a.fields.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}<button class="btn {{ a.tone or 'plain' }}" type="submit">{{ a.label }}</button></form>{% endfor %}</td>{% endif %}</tr>
+{% endfor %}
+</tbody>
+</table>
+{% else %}<p class="empty">{{ t.empty }}</p>{% endif %}
+</div>
+{% endfor %}
+{% endblock %}

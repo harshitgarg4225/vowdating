@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Ask for an introduction · {{ brand.name }}{% endblock %}
+{% block content %}
+<section class="band"><div class="wrap narrow stack" style="gap:28px">
+<div><p class="eyebrow">Ask for an introduction</p>
+<h1 style="margin-top:8px">{{ p.gender }}, {{ p.age }}, near {{ p.current_city.split(',')[0] }}</h1></div>
+<div class="card">
+{% if p.is_demo %}<p style="margin-bottom:14px"><span class="demo-note">Demo profile, not a real person.</span></p>{% endif %}
+<ul class="facts">
+{% if p.work_field %}<li><b>Works in:</b> {{ p.work_field }}</li>{% endif %}
+{% if p.education_degree %}<li><b>Education:</b> {{ p.education_degree }}</li>{% endif %}
+{% if p.height_cm %}<li><b>Height:</b> {{ p.height_cm }} cm</li>{% endif %}
+{% if p.diet %}<li><b>Diet:</b> {{ p.diet }}</li>{% endif %}
+{% if p.marital_status %}<li><b>Marital status:</b> {{ p.marital_status }}</li>{% endif %}
+{% if p.language %}<li><b>Language:</b> {{ p.language }}</li>{% endif %}
+{% if p.time_to_settle %}<li><b>Time to settle:</b> {{ p.time_to_settle }}</li>{% endif %}
+<li><b>Income:</b> {{ 'Verified by the team' if p.income_status == 'verified' else 'Not yet verified' }}</li>
+</ul>
+</div>
+<p class="lede">We ask them first. If they say yes, we connect you both on WhatsApp. Your number is not shared before that.</p>
+<form method="post" action="{{ brand.base }}/intro/{{ p.code }}" class="form-grid">
+<div class="field"><label for="name">Your name <span class="req">needed</span></label><input id="name" name="name" value="{{ values.get('name', '') }}" autocomplete="name" required>{% if errors.get('name') %}<p class="err">{{ errors.get('name') }}</p>{% endif %}</div>
+<div class="field"><label for="whatsapp">Your WhatsApp number <span class="req">needed</span></label><input id="whatsapp" name="whatsapp" type="tel" inputmode="tel" autocomplete="tel" value="{{ values.get('whatsapp', '') }}" required>{% if errors.get('whatsapp') %}<p class="err">{{ errors.get('whatsapp') }}</p>{% endif %}</div>
+<div class="field"><label for="my_code">Your profile code</label><input id="my_code" name="my_code" maxlength="8" value="{{ values.get('my_code', '') }}"><small>If you have a profile. No profile yet? <a href="{{ brand.base }}/join">Create one</a>; requests from members are answered first.</small></div>
+<div class="field wide"><label for="message">Anything you want them to know</label><textarea id="message" name="message" maxlength="1000">{{ values.get('message', '') }}</textarea></div>
+<div class="field wide"><button class="btn" type="submit">Send request</button></div>
+</form>
+</div></section>
+{% endblock %}

@@ -1,0 +1,45 @@
+"""Income proofs on disk. On Railway, UPLOAD_DIR points at a volume so files survive deploys."""
+import os
+import re
+import uuid
+
+from ..config import settings
+from ..models import IncomeDocument
+
+# detected from the first bytes, not from what the browser claims
+SIGNATURES = [(b"%PDF", "application/pdf", ".pdf"), (b"\xff\xd8\xff", "image/jpeg", ".jpg"),
+              (b"\x89PNG\r\n\x1a\n", "image/png", ".png")]
+
+
+def sniff(head: bytes):
+    for sig, ctype, ext in SIGNATURES:
+        if head.startswith(sig):
+            return ctype, ext
+    if head[:4] == b"RIFF" and head[8:12] == b"WEBP":
+        return "image/webp", ".webp"
+    return None, None
+
+
+async def save_income_doc(db, profile, upload, kind: str):
+    """Save one uploaded proof. Returns the row, or None when no file was chosen.
+    Raises ValueError with a message fit to show the person."""
+    if upload is None or not getattr(upload, "filename", ""):
+        return None
+    limit = settings.max_upload_mb * 1024 * 1024
+    data = await upload.read(limit + 1)
+    if not data:
+        return None
+    if len(data) > limit:
+        raise ValueError(f"{upload.filename} is larger than {settings.max_upload_mb} MB.")
+    ctype, ext = sniff(data[:16])
+    if not ctype:
+        raise ValueError(f"{upload.filename} is not a PDF, JPG, PNG or WebP file.")
+    folder = os.path.join(settings.upload_dir, "income", profile.code)
+    os.makedirs(folder, exist_ok=True)
+    path = os.path.join(folder, uuid.uuid4().hex + ext)
+    with open(path, "wb") as fh:
+        fh.write(data)
+    doc = IncomeDocument(profile_id=profile.id, kind=kind, stored_path=path, content_type=ctype, size=len(data),
+                         filename=re.sub(r"[^\w.\- ]", "_", os.path.basename(upload.filename))[:180])
+    db.add(doc)
+    return doc

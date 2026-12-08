@@ -1,0 +1,222 @@
+"""Database tables.
+
+Profiles belong to the network; a partner (middleman) only owns the relationship
+with the client, so `partner_id` on a profile says who brought them in.
+"""
+import secrets
+from datetime import date, datetime, timezone
+
+from sqlalchemy import Boolean, Column, Date, DateTime, Float, ForeignKey, Integer, String, Text
+from sqlalchemy.orm import relationship
+
+from .db import Base
+
+
+def now():
+    return datetime.now(timezone.utc).replace(tzinfo=None)
+
+
+def new_code():
+    alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+    return "".join(secrets.choice(alphabet) for _ in range(8))
+
+
+def S(n=160):
+    return Column(String(n), default="")
+
+
+class Partner(Base):
+    """A middleman who runs VOW under their own brand."""
+    __tablename__ = "partners"
+    id = Column(Integer, primary_key=True)
+    slug = Column(String(40), unique=True, nullable=False, index=True)
+    brand_name = Column(String(80), nullable=False)
+    tagline = S(160)
+    logo_text = S(4)
+    color_primary = Column(String(7), default="#7B1E3C")
+    color_accent = Column(String(7), default="#C9A24B")
+    contact_name = S(80)
+    whatsapp = S(20)
+    email = S(120)
+    city = S(80)
+    custom_domain = Column(String(120), unique=True, nullable=True)
+    status = Column(String(12), default="pending")        # pending | active | suspended
+    created_at = Column(DateTime, default=now)
+    plans = relationship("Plan", back_populates="partner", cascade="all, delete-orphan")
+
+
+class Plan(Base):
+    """A price. partner_id NULL means VOW's own plan."""
+    __tablename__ = "plans"
+    id = Column(Integer, primary_key=True)
+    partner_id = Column(Integer, ForeignKey("partners.id"), nullable=True, index=True)
+    kind = Column(String(20), nullable=False)             # per_profile | monthly | half_yearly | yearly | per_match
+    price_inr = Column(Integer, nullable=True)            # NULL = not priced yet
+    active = Column(Boolean, default=False)
+    blurb = S(160)
+    partner = relationship("Partner", back_populates="plans")
+
+
+class User(Base):
+    """Dashboard login. role is admin (you) or partner (a middleman)."""
+    __tablename__ = "users"
+    id = Column(Integer, primary_key=True)
+    email = Column(String(120), unique=True, nullable=False, index=True)
+    password_hash = Column(String(200), nullable=False)
+    role = Column(String(10), nullable=False)             # admin | partner
+    partner_id = Column(Integer, ForeignKey("partners.id"), nullable=True)
+    created_at = Column(DateTime, default=now)
+    partner = relationship("Partner")
+
+
+class Profile(Base):
+    __tablename__ = "profiles"
+    id = Column(Integer, primary_key=True)
+    code = Column(String(8), unique=True, default=new_code, index=True)   # public, anonymous id
+    partner_id = Column(Integer, ForeignKey("partners.id"), nullable=True, index=True)
+    created_by = Column(Integer, ForeignKey("users.id"), nullable=True)
+    source = Column(String(10), default="web")            # web | partner
+
+    # about
+    full_name = S(120); gender = S(12); looking_for = S(12); whatsapp = S(20); email = S(120)
+    dob = Column(Date, nullable=True)
+    # primary details
+    current_city = S(80); religion = S(40); caste = S(60)
+    height_cm = Column(Integer, nullable=True)
+    time_to_settle = S(30); diet = S(30); smoke = S(20); drink = S(20)
+    staying_after_marriage = S(30); relocation = S(40); marital_status = S(30)
+    annual_income_lpa = Column(Float, nullable=True)
+    hometown = S(80); birth_place = S(80); birth_time = S(20); open_to_meet = S(30)
+    # professional details
+    work_field = S(40); college = S(120); designation = S(120); education_degree = S(60); company = S(120)
+    own_home = S(5); own_car = S(5)
+    # family details
+    father_occupation = S(80); mother_occupation = S(80)
+    brothers = Column(Integer, nullable=True); sisters = Column(Integer, nullable=True)
+    language = S(60); family_home_city = S(80); living_with_parents = S(5); family_type = S(20)
+    kundli_matters = S(5); manglik = S(15)
+    about = Column(Text, default="")
+
+    # map pin: stored already rounded, never the exact spot
+    lat = Column(Float, nullable=True); lng = Column(Float, nullable=True)
+    show_on_map = Column(Boolean, default=True)
+
+    status = Column(String(10), default="new")            # new | active | paused
+    income_status = Column(String(12), default="unverified")   # unverified | pending | verified | rejected
+    consent_at = Column(DateTime, nullable=True)
+    is_demo = Column(Boolean, default=False)
+    created_at = Column(DateTime, default=now)
+
+    partner = relationship("Partner")
+    documents = relationship("IncomeDocument", back_populates="profile", cascade="all, delete-orphan")
+
+    @property
+    def age(self):
+        if not self.dob:
+            return None
+        t = date.today()
+        return t.year - self.dob.year - ((t.month, t.day) < (self.dob.month, self.dob.day))
+
+
+class IncomeDocument(Base):
+    """Offer letter, salary slip or ITR uploaded as proof of income."""
+    __tablename__ = "income_documents"
+    id = Column(Integer, primary_key=True)
+    profile_id = Column(Integer, ForeignKey("profiles.id"), nullable=False, index=True)
+    kind = Column(String(20), nullable=False)             # offer_letter | salary_slip | itr | other
+    filename = S(200)
+    stored_path = Column(String(400), nullable=False)
+    content_type = S(80)
+    size = Column(Integer, default=0)
+    status = Column(String(10), default="pending")        # pending | approved | rejected
+    ai_summary = Column(Text, default="")                 # JSON written by agents/income_verifier.py
+    reviewer_note = S(300)
+    created_at = Column(DateTime, default=now)
+    reviewed_at = Column(DateTime, nullable=True)
+    profile = relationship("Profile", back_populates="documents")
+
+
+class Vendor(Base):
+    """A wedding service shown as a pin: pandit, singer, sufi group and so on."""
+    __tablename__ = "vendors"
+    id = Column(Integer, primary_key=True)
+    name = Column(String(120), nullable=False)
+    category = Column(String(20), nullable=False)
+    city = S(80)
+    lat = Column(Float, nullable=True); lng = Column(Float, nullable=True)
+    about = S(300)
+    price_from_inr = Column(Integer, nullable=True)
+    phone = S(20)                                         # private; never sent to the browser
+    active = Column(Boolean, default=True)
+    is_demo = Column(Boolean, default=False)
+    created_at = Column(DateTime, default=now)
+
+
+class VasEnquiry(Base):
+    __tablename__ = "vas_enquiries"
+    id = Column(Integer, primary_key=True)
+    service = Column(String(30), nullable=False)
+    vendor_id = Column(Integer, ForeignKey("vendors.id"), nullable=True)
+    partner_id = Column(Integer, ForeignKey("partners.id"), nullable=True)
+    name = S(120); whatsapp = S(20); city = S(80); event_date = S(20)
+    details = Column(Text, default="")
+    status = Column(String(12), default="new")            # new | contacted | closed
+    created_at = Column(DateTime, default=now)
+    vendor = relationship("Vendor")
+
+
+class IntroRequest(Base):
+    """Someone tapped a pin and asked to be introduced."""
+    __tablename__ = "intro_requests"
+    id = Column(Integer, primary_key=True)
+    profile_id = Column(Integer, ForeignKey("profiles.id"), nullable=False, index=True)
+    partner_id = Column(Integer, ForeignKey("partners.id"), nullable=True)
+    requester_name = S(120); requester_whatsapp = S(20); requester_code = S(8)
+    message = Column(Text, default="")
+    status = Column(String(12), default="new")            # new | approved | declined | connected
+    created_at = Column(DateTime, default=now)
+    profile = relationship("Profile")
+
+
+class Match(Base):
+    """A pairing suggested by agents/matchmaker.py, for a human to review."""
+    __tablename__ = "matches"
+    id = Column(Integer, primary_key=True)
+    a_id = Column(Integer, ForeignKey("profiles.id"), nullable=False, index=True)
+    b_id = Column(Integer, ForeignKey("profiles.id"), nullable=False, index=True)
+    score = Column(Integer, default=0)
+    note = Column(Text, default="")
+    status = Column(String(12), default="proposed")       # proposed | sent | accepted | declined
+    created_at = Column(DateTime, default=now)
+    a = relationship("Profile", foreign_keys=[a_id])
+    b = relationship("Profile", foreign_keys=[b_id])
+
+
+class Payment(Base):
+    """A payment someone collected, with the split fixed at the time it was recorded."""
+    __tablename__ = "payments"
+    id = Column(Integer, primary_key=True)
+    partner_id = Column(Integer, ForeignKey("partners.id"), nullable=True, index=True)
+    profile_id = Column(Integer, ForeignKey("profiles.id"), nullable=True)
+    plan_kind = Column(String(20), nullable=False)
+    amount_inr = Column(Integer, nullable=False)
+    share_pct = Column(Integer, nullable=False)           # VOW's share in percent
+    platform_share_inr = Column(Integer, nullable=False)
+    partner_share_inr = Column(Integer, nullable=False)
+    method = S(20); reference = S(80); note = S(200)
+    recorded_by = Column(Integer, ForeignKey("users.id"), nullable=True)
+    settled = Column(Boolean, default=False)              # VOW's share received from the partner
+    created_at = Column(DateTime, default=now)
+    partner = relationship("Partner")
+    profile = relationship("Profile")
+
+
+class WhatsAppMessage(Base):
+    __tablename__ = "whatsapp_messages"
+    id = Column(Integer, primary_key=True)
+    direction = Column(String(3), default="out")          # out | in
+    provider = S(20); number = S(20); template = S(80)
+    body = Column(Text, default="")
+    status = S(40); provider_id = S(120)
+    raw = Column(Text, default="")
+    created_at = Column(DateTime, default=now)

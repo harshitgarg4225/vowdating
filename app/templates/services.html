@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Wedding services · {{ brand.name }}{% endblock %}
+{% set vendor_service = {'pandit': 'pandit_booking', 'musical_pheras': 'musical_pheras', 'live_singer': 'live_singers', 'sufi': 'sufi', 'kundli': 'kundli_matching'} %}
+{% set chosen = values.get('service') or (vendor_service.get(vendor.category) if vendor else '') %}
+{% block content %}
+<section class="band"><div class="wrap">
+<p class="eyebrow">Wedding services</p>
+<h1 style="margin:8px 0 14px">Help with everything that comes after yes.</h1>
+<p class="lede">Tell us what you need. We reply on WhatsApp with options and prices.</p>
+<div class="grid3">
+{% for key, title, line, more in choices.SERVICES %}
+<div class="card" id="{{ key }}"><h3>{{ title }}</h3><p>{{ more }}</p></div>
+{% endfor %}
+</div>
+</div></section>
+<section class="band paper" id="enquire"><div class="wrap narrow">
+<h2 style="margin-bottom:8px">Send an enquiry</h2>
+{% if vendor %}<p class="lede" style="margin-bottom:20px">About <strong>{{ vendor.name }}</strong>, {{ choices.VENDOR_LABEL.get(vendor.category, vendor.category)|lower }} in {{ vendor.city }}.{% if vendor.is_demo %} <span class="demo-note">Demo listing</span>{% endif %}</p>{% endif %}
+{% if errors %}<p class="flash bad">Some answers need another look.</p>{% endif %}
+<form method="post" action="{{ brand.base }}/services#enquire" class="form-grid">
+<input type="hidden" name="vendor_id" value="{{ vendor.id if vendor else '' }}">
+<div class="field"><label for="service">Service <span class="req">needed</span></label>
+<select id="service" name="service" required><option value="">Choose</option>{% for key, title, line, more in choices.SERVICES %}<option value="{{ key }}"{% if key == chosen %} selected{% endif %}>{{ title }}</option>{% endfor %}</select>
+{% if errors.get('service') %}<p class="err">{{ errors.get('service') }}</p>{% endif %}</div>
+<div class="field"><label for="name">Your name <span class="req">needed</span></label><input id="name" name="name" value="{{ values.get('name', '') }}" autocomplete="name" required>{% if errors.get('name') %}<p class="err">{{ errors.get('name') }}</p>{% endif %}</div>
+<div class="field"><label for="whatsapp">WhatsApp number <span class="req">needed</span></label><input id="whatsapp" name="whatsapp" type="tel" inputmode="tel" autocomplete="tel" value="{{ values.get('whatsapp', '') }}" required>{% if errors.get('whatsapp') %}<p class="err">{{ errors.get('whatsapp') }}</p>{% endif %}</div>
+<div class="field"><label for="city">City</label><input id="city" name="city" value="{{ values.get('city', '') }}"></div>
+<div class="field"><label for="event_date">Date, if fixed</label><input id="event_date" name="event_date" type="date" value="{{ values.get('event_date', '') }}"></div>
+<div class="field wide"><label for="details">What do you need?</label><textarea id="details" name="details" maxlength="2000">{{ values.get('details', '') }}</textarea></div>
+<div class="field wide"><button class="btn" type="submit">Send enquiry</button></div>
+</form>
+</div></section>
+{% endblock %}

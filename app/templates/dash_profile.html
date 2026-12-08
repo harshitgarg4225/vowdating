@@ -1,0 +1,34 @@
+{% extends "dash_base.html" %}
+{% block content %}
+<p><a href="{{ base }}/{{ 'profiles' if base == '/admin' else 'clients' }}">Back to the list</a></p>
+<h1>{{ p.full_name }}</h1>
+<p class="lede">Code {{ p.code }} · {{ p.gender }}, {{ p.age }} · {{ badge(p.status) }} {{ badge(p.income_status) }}{% if p.is_demo %} {{ badge('demo') }}{% endif %} · brought in by {{ p.partner.brand_name if p.partner else 'VOW' }}</p>
+
+{% if base == '/admin' %}
+<form method="post" action="/admin/profiles/{{ p.id }}" class="card" style="margin-top:18px">
+<div class="form-grid">
+<div class="field"><label for="status">Status</label><select id="status" name="status">{% for s in ['new', 'active', 'paused'] %}<option value="{{ s }}"{% if s == p.status %} selected{% endif %}>{{ s|capitalize }}</option>{% endfor %}</select><small>Only active profiles show on the map and get matched.</small></div>
+<div class="field"><label for="income_status">Income</label><select id="income_status" name="income_status">{% for s in ['unverified', 'pending', 'verified', 'rejected'] %}<option value="{{ s }}"{% if s == p.income_status %} selected{% endif %}>{{ s|capitalize }}</option>{% endfor %}</select></div>
+<div class="field check"><input type="checkbox" id="show_on_map" name="show_on_map" value="1"{% if p.show_on_map %} checked{% endif %}><label for="show_on_map">Show as an anonymous pin{% if p.lat is none %} (no pin yet: the city is not in our list){% endif %}</label></div>
+</div>
+<div class="row" style="margin-top:16px"><button class="btn small" type="submit">Save</button></div>
+</form>
+{% endif %}
+
+{% for title, fields in choices.PROFILE_SECTIONS %}
+<h2>{{ title }}</h2>
+<div class="card"><ul class="facts">
+{% for f in fields %}{% set v = p[f.name] %}<li{% if f.type == 'textarea' %} style="grid-column:1/-1"{% endif %}><b>{{ f.label }}:</b> {% if f.name == 'whatsapp' and v %}+{{ v }}{% elif v is none or v == '' %}Not specified{% else %}{{ v }}{% endif %}</li>{% endfor %}
+</ul></div>
+{% endfor %}
+
+<h2>Income proof</h2>
+<div class="table-wrap">
+{% if p.documents %}
+<table><thead><tr><th scope="col">Proof</th><th scope="col">File</th><th scope="col">Uploaded</th><th scope="col">Status</th></tr></thead><tbody>
+{% for d in p.documents %}<tr><td>{{ choices.DOC_LABEL.get(d.kind, d.kind) }}</td><td>{% if base == '/admin' %}<a href="/admin/docs/{{ d.id }}">{{ d.filename }}</a>{% else %}{{ d.filename }}{% endif %}</td><td>{{ d.created_at|dt }}</td><td>{{ badge(d.status) }}</td></tr>{% endfor %}
+</tbody></table>
+{% else %}<p class="empty">No documents uploaded.</p>{% endif %}
+</div>
+{% if base == '/admin' and p.documents %}<p style="margin-top:12px"><a href="/admin/income">Go to income checks</a></p>{% endif %}
+{% endblock %}

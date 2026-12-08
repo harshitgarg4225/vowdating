@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ title }} · VOW dashboard</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/static/img/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Manrope:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/css/vow.css?v={{ asset_v }}">
+{% block head %}{% endblock %}
+</head>
+<body>
+{% set admin_nav = [('/admin', 'Overview'), ('/admin/profiles', 'Profiles'), ('/admin/income', 'Income checks'), ('/admin/intros', 'Intro requests'), ('/admin/matches', 'Matches'), ('/admin/enquiries', 'Service enquiries'), ('/admin/vendors', 'Wedding services'), ('/admin/partners', 'Partners'), ('/admin/plans', "VOW's plans"), ('/admin/payments', 'Payments'), ('/admin/whatsapp', 'WhatsApp')] %}
+{% set partner_nav = [('/partner', 'Overview'), ('/partner/brand', 'Your brand'), ('/partner/plans', 'Your plans'), ('/partner/clients', 'Clients'), ('/partner/payments', 'Payments')] %}
+<div class="dash">
+<aside class="side">
+<a class="logo" href="/">{% include "_logo.html" %}</a>
+<nav aria-label="Dashboard" style="display:contents">
+{% for href, label in (admin_nav if user.role == 'admin' else partner_nav) %}<a class="nav" href="{{ href }}"{% if request.url.path == href %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
+</nav>
+<form method="post" action="/logout"><small>{{ user.email }}</small><button class="btn small plain" type="submit" style="margin-top:8px">Log out</button></form>
+</aside>
+<main class="main" id="main">
+{% for kind, msg in flashes %}<p class="flash {{ 'bad' if kind == 'bad' else '' }}" role="status">{{ msg }}</p>{% endfor %}
+{% block content %}{% endblock %}
+</main>
+</div>
+{% block scripts %}{% endblock %}
+</body>
+</html>

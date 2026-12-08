@@ -1,0 +1,53 @@
+"""Settings, read once from environment variables. See .env.example for the full list."""
+import os
+
+
+def _bool(v):
+    return str(v or "").strip().lower() in ("1", "true", "yes", "on")
+
+
+class Settings:
+    def __init__(self):
+        e = os.environ.get
+        url = e("DATABASE_URL", "sqlite:///./vow.db")
+        if url.startswith("postgres://"):
+            url = "postgresql://" + url[len("postgres://"):]
+        if url.startswith("postgresql://"):
+            url = "postgresql+psycopg://" + url[len("postgresql://"):]
+        self.database_url = url
+
+        self.production = bool(e("RAILWAY_ENVIRONMENT_NAME") or e("RAILWAY_ENVIRONMENT")) or e("VOW_ENV") == "production"
+        self.secret_key = e("SECRET_KEY", "")
+        if not self.secret_key:
+            if self.production:
+                raise RuntimeError("SECRET_KEY must be set in production")
+            self.secret_key = "dev-only-not-a-secret"
+
+        self.base_domain = e("BASE_DOMAIN", "vowdating.ai").lower()
+        self.platform_share_pct = int(e("PLATFORM_SHARE_PCT", "40"))   # VOW keeps 40, the partner 60
+        self.upload_dir = e("UPLOAD_DIR", "./uploads")
+        self.max_upload_mb = int(e("MAX_UPLOAD_MB", "8"))
+        self.setup_token = e("SETUP_TOKEN", "")
+        self.seed_demo = _bool(e("SEED_DEMO"))
+
+        # WhatsApp: one of interakt | aisensy | gupshup (empty = sending switched off)
+        self.wa_provider = e("WHATSAPP_PROVIDER", "").strip().lower()
+        self.interakt_api_key = e("INTERAKT_API_KEY", "")
+        self.aisensy_api_key = e("AISENSY_API_KEY", "")
+        self.gupshup_api_key = e("GUPSHUP_API_KEY", "")
+        self.gupshup_source = e("GUPSHUP_SOURCE_NUMBER", "")
+        self.gupshup_app = e("GUPSHUP_APP_NAME", "")
+        self.wa_language = e("WHATSAPP_TEMPLATE_LANGUAGE", "en")
+        self.webhook_token = e("WEBHOOK_TOKEN", "")
+        self.ops_whatsapp = e("OPS_WHATSAPP", "")      # your own number, for alerts
+
+        # AI agents
+        self.anthropic_api_key = e("ANTHROPIC_API_KEY", "")
+        self.llm_model = e("VOW_LLM_MODEL", "claude-sonnet-5-5")
+
+    def wa_template(self, key: str) -> str:
+        """Template / campaign name on your provider for an app event, e.g. WA_TEMPLATE_PROFILE_RECEIVED."""
+        return os.environ.get("WA_TEMPLATE_" + key.upper(), "")
+
+
+settings = Settings()

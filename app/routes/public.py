@@ -1,0 +1,228 @@
+"""Pages anyone can open: landing, map pins, profile form, intro requests, services, partner sign-up.
+Every page also exists under /p/<slug> for a partner's white-label site."""
+import re
+
+from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.responses import JSONResponse, RedirectResponse
+
+from .. import choices, geo
+from ..db import get_db
+from ..forms import parse_pin, parse_profile
+from ..models import IntroRequest, Partner, Plan, Profile, User, VasEnquiry, Vendor, now
+from ..security import current_user, hash_password
+from ..seed import ensure_plans
+from ..services import storage, whatsapp
+from ..tenancy import RESERVED, resolve_brand, slugify
+from ..ui import flash, render
+
+router = APIRouter()
+
+
+def route(method: str, path: str):
+    """Register a handler for both the VOW site and the /p/<slug> white-label site."""
+    def deco(fn):
+        add = router.get if method == "GET" else router.post
+        add(path, include_in_schema=False)(fn)
+        add("/p/{slug}" + ("" if path == "/" else path), include_in_schema=False)(fn)
+        return fn
+    return deco
+
+
+def _plans(db, brand):
+    q = db.query(Plan).filter(Plan.active.is_(True), Plan.price_inr.isnot(None))
+    q = q.filter(Plan.partner_id == brand.partner.id) if brand.partner else q.filter(Plan.partner_id.is_(None))
+    order = [k for k, _ in choices.PLAN_KINDS]
+    return sorted(q.all(), key=lambda p: order.index(p.kind))
+
+
+@route("GET", "/")
+def landing(request: Request, slug: str | None = None, db=Depends(get_db), user=Depends(current_user)):
+    brand = resolve_brand(request, db, slug, user)
+    real = db.query(Profile).filter(Profile.is_demo.is_(False), Profile.status == "active")
+    stats = {"members": real.count(),
+             "verified": real.filter(Profile.income_status == "verified").count(),
+             "intros": db.query(IntroRequest).filter(IntroRequest.status == "connected").count()}
+    has_demo = db.query(Profile).filter(Profile.is_demo.is_(True)).count() > 0
+    return render(request, "landing.html", brand=brand, plans=_plans(db, brand), stats=stats, has_demo=has_demo)
+
+
+@router.get("/api/pins")
+def pins(db=Depends(get_db)):
+    """Only what is safe to show a stranger: no names, numbers, employers or exact places."""
+    out = []
+    singles = db.query(Profile).filter(Profile.status == "active", Profile.show_on_map.is_(True), Profile.lat.isnot(None))
+    for p in singles:
+        out.append({"t": "single", "code": p.code, "lat": p.lat, "lng": p.lng, "who": p.gender, "age": p.age,
+                    "field": p.work_field, "area": p.current_city.split(",")[0], "verified": p.income_status == "verified",
+                    "demo": p.is_demo})
+    for v in db.query(Vendor).filter(Vendor.active.is_(True), Vendor.lat.isnot(None)):
+        out.append({"t": "service", "id": v.id, "lat": v.lat, "lng": v.lng, "name": v.name,
+                    "kind": choices.VENDOR_LABEL.get(v.category, v.category), "area": v.city,
+                    "from": v.price_from_inr, "demo": v.is_demo})
+    return JSONResponse({"pins": out})
+
+
+@route("GET", "/join")
+def join_form(request: Request, slug: str | None = None, db=Depends(get_db), user=Depends(current_user)):
+    brand = resolve_brand(request, db, slug, user)
+    return render(request, "join.html", brand=brand, values={}, errors={})
+
+
+async def create_profile(db, form, *, partner_id=None, user_id=None, source="web"):
+    """Shared by the public form and the partner's add-client form.
+    -> (profile, None) on success or (None, (values, errors)) to show the form again."""
+    values, errors = parse_profile(form)
+    if not form.get("consent"):
+        errors["consent"] = "Please tick this so we can use your details to find matches."
+    if errors:
+        return None, (values, errors)
+    p = Profile(**values, partner_id=partner_id, created_by=user_id, source=source, consent_at=now(),
+                show_on_map=bool(form.get("show_on_map")))
+    db.add(p)
+    db.flush()
+    lat, lng = parse_pin(form)
+    p.lat, p.lng = geo.pin_for(p.current_city, lat, lng, salt=p.code)
+    try:
+        saved = [await storage.save_income_doc(db, p, form.get("doc_" + kind), kind) for kind, _ in choices.DOC_KINDS]
+    except ValueError as exc:
+        db.rollback()
+        return None, (values, {"docs": str(exc)})
+    if any(saved):
+        p.income_status = "pending"
+    db.commit()
+    whatsapp.send_event(db, "profile_received", p.whatsapp, [p.full_name.split()[0], p.code], name=p.full_name)
+    whatsapp.ops_alert(db, f"New profile {p.code} from {p.current_city} ({source})")
+    return p, None
+
+
+@route("POST", "/join")
+async def join_submit(request: Request, slug: str | None = None, db=Depends(get_db), user=Depends(current_user)):
+    brand = resolve_brand(request, db, slug, user)
+    form = await request.form()
+    profile, again = await create_profile(db, form, partner_id=brand.partner.id if brand.partner else None)
+    if again:
+        return render(request, "join.html", status_code=422, brand=brand, values=again[0], errors=again[1])
+    body = ("We have your details. " + ("Someone on the team will check your income proof and mark your profile verified. "
+            if profile.income_status == "pending" else "") + "Your pin goes on the map once we have reviewed your profile.")
+    return render(request, "message.html", brand=brand, title="You are in.", body=body,
+                  note=f"Your profile code is {profile.code}. Keep it; you will need it when you ask for an introduction.")
+
+
+@route("GET", "/intro/{code}")
+def intro_form(request: Request, code: str, slug: str | None = None, db=Depends(get_db), user=Depends(current_user)):
+    brand = resolve_brand(request, db, slug, user)
+    p = db.query(Profile).filter(Profile.code == code.upper(), Profile.status == "active").first()
+    if not p:
+        raise HTTPException(404, "This profile is not available.")
+    return render(request, "intro.html", brand=brand, p=p, errors={}, values={})
+
+
+@route("POST", "/intro/{code}")
+async def intro_submit(request: Request, code: str, slug: str | None = None, db=Depends(get_db), user=Depends(current_user)):
+    brand = resolve_brand(request, db, slug, user)
+    p = db.query(Profile).filter(Profile.code == code.upper(), Profile.status == "active").first()
+    if not p:
+        raise HTTPException(404, "This profile is not available.")
+    form = await request.form()
+    values = {k: (form.get(k) or "").strip() for k in ("name", "whatsapp", "my_code", "message")}
+    errors = {}
+    number = whatsapp.normalise(values["whatsapp"])
+    if len(values["name"]) < 2:
+        errors["name"] = "Tell us your name."
+    if not number:
+        errors["whatsapp"] = "Enter a 10-digit Indian mobile number."
+    if errors:
+        return render(request, "intro.html", status_code=422, brand=brand, p=p, errors=errors, values=values)
+    db.add(IntroRequest(profile_id=p.id, partner_id=p.partner_id, requester_name=values["name"][:120],
+                        requester_whatsapp=number, requester_code=values["my_code"][:8].upper(),
+                        message=values["message"][:1000]))
+    db.commit()
+    whatsapp.send_event(db, "intro_request", number, [values["name"].split()[0], p.code], name=values["name"])
+    whatsapp.ops_alert(db, f"Intro request for {p.code} from {values['name']}")
+    return render(request, "message.html", brand=brand, title="Request sent.",
+                  body="We will ask them first. If they say yes, we connect you both on WhatsApp.",
+                  note="We never share your number until both of you agree.")
+
+
+@route("GET", "/services")
+def services(request: Request, slug: str | None = None, vendor: int | None = None, db=Depends(get_db),
+             user=Depends(current_user)):
+    brand = resolve_brand(request, db, slug, user)
+    v = db.get(Vendor, vendor) if vendor else None
+    return render(request, "services.html", brand=brand, vendor=v if v and v.active else None, errors={}, values={})
+
+
+@route("POST", "/services")
+async def services_enquire(request: Request, slug: str | None = None, db=Depends(get_db), user=Depends(current_user)):
+    brand = resolve_brand(request, db, slug, user)
+    form = await request.form()
+    values = {k: (form.get(k) or "").strip() for k in ("service", "name", "whatsapp", "city", "event_date", "details", "vendor_id")}
+    errors = {}
+    number = whatsapp.normalise(values["whatsapp"])
+    if values["service"] not in choices.SERVICE_LABEL:
+        errors["service"] = "Pick a service."
+    if len(values["name"]) < 2:
+        errors["name"] = "Tell us your name."
+    if not number:
+        errors["whatsapp"] = "Enter a 10-digit Indian mobile number."
+    vendor = db.get(Vendor, int(values["vendor_id"])) if values["vendor_id"].isdigit() else None
+    if errors:
+        return render(request, "services.html", status_code=422, brand=brand, vendor=vendor, errors=errors, values=values)
+    db.add(VasEnquiry(service=values["service"], vendor_id=vendor.id if vendor else None,
+                      partner_id=brand.partner.id if brand.partner else None, name=values["name"][:120],
+                      whatsapp=number, city=values["city"][:80], event_date=values["event_date"][:20],
+                      details=values["details"][:2000]))
+    db.commit()
+    whatsapp.ops_alert(db, f"Service enquiry: {choices.SERVICE_LABEL[values['service']]} from {values['name']}")
+    return render(request, "message.html", brand=brand, title="Enquiry received.",
+                  body="We will message you on WhatsApp with options and prices.", note="")
+
+
+@router.get("/partners", include_in_schema=False)
+def partners_page(request: Request, db=Depends(get_db)):
+    return render(request, "partners.html", brand=resolve_brand(request, db), errors={}, values={})
+
+
+@router.post("/partners", include_in_schema=False)
+async def partners_apply(request: Request, db=Depends(get_db)):
+    brand = resolve_brand(request, db)
+    form = await request.form()
+    values = {k: (form.get(k) or "").strip() for k in ("brand_name", "contact_name", "whatsapp", "email", "city")}
+    password = form.get("password") or ""
+    errors = {}
+    slug = slugify(values["brand_name"])
+    number = whatsapp.normalise(values["whatsapp"])
+    email = values["email"].lower()
+    if len(slug) < 3 or slug in RESERVED:
+        errors["brand_name"] = "Pick a brand name with at least three letters."
+    elif db.query(Partner).filter(Partner.slug == slug).first():
+        errors["brand_name"] = "That name is taken. Try a variation."
+    if len(values["contact_name"]) < 2:
+        errors["contact_name"] = "Tell us your name."
+    if not number:
+        errors["whatsapp"] = "Enter a 10-digit Indian mobile number."
+    if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", email):
+        errors["email"] = "Enter an email address."
+    elif db.query(User).filter(User.email == email).first():
+        errors["email"] = "That email already has a login."
+    if len(password) < 10:
+        errors["password"] = "Use at least 10 characters."
+    if errors:
+        return render(request, "partners.html", status_code=422, brand=brand, errors=errors, values=values)
+    partner = Partner(slug=slug, brand_name=values["brand_name"][:80], contact_name=values["contact_name"][:80],
+                      whatsapp=number, email=email, city=values["city"][:80], logo_text=values["brand_name"][:1].upper())
+    db.add(partner)
+    db.flush()
+    user = User(email=email, password_hash=hash_password(password), role="partner", partner_id=partner.id)
+    db.add(user)
+    db.commit()
+    ensure_plans(db, partner.id)
+    whatsapp.ops_alert(db, f"New partner application: {partner.brand_name} ({partner.city})")
+    request.session["uid"] = user.id
+    flash(request, "Application received. Set up your brand and plans while we review it.")
+    return RedirectResponse("/partner", status_code=303)
+
+
+@route("GET", "/privacy")
+def privacy(request: Request, slug: str | None = None, db=Depends(get_db), user=Depends(current_user)):
+    return render(request, "privacy.html", brand=resolve_brand(request, db, slug, user))
