@@ -4,11 +4,9 @@ ESSENTIAL is the handful of answers we need before a profile exists. MORE is eve
 from the biodata, each on its own screen and each skippable, offered after the person has
 already seen their first picks. Order here is the order people see.
 """
-from .choices import PROFILE_FIELDS, F
+from .choices import PROFILE_FIELDS
 
 FIELD = {f["name"]: f for f in PROFILE_FIELDS}
-HEIGHTS = [(str(round((ft * 12 + inch) * 2.54)), f"{ft} ft {inch} in  ({round((ft * 12 + inch) * 2.54)} cm)")
-           for ft in (4, 5, 6) for inch in range(12) if 4 * 12 + 6 <= ft * 12 + inch <= 6 * 12 + 8]
 
 
 def Step(key, title, names=None, help="", choice=False, optional=True, when=None, fields=None):
@@ -31,7 +29,7 @@ _kundli = lambda p: p.kundli_matters == "Yes"  # noqa: E731
 MORE = [
     Step("religion", "What is your religion?", choice=True),
     Step("caste", "Your community, if it matters to you", help="Leave it out if it does not."),
-    Step("height_cm", "How tall are you?", fields=[F("height_cm", "Height", "select", options=HEIGHTS, cast=int)]),
+    Step("height_cm", "How tall are you?"),
     Step("diet", "What do you eat?", choice=True),
     Step("smoke", "Do you smoke?", choice=True),
     Step("drink", "Do you drink?", choice=True),

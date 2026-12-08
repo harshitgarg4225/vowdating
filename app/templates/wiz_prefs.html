@@ -5,11 +5,12 @@
 <div class="bar" role="progressbar" aria-valuenow="{{ progress }}" aria-valuemin="0" aria-valuemax="100" aria-label="How far along you are"><span style="width:{{ progress }}%"></span></div>
 <form method="post" action="{{ brand.base }}/start/prefs" class="stack" style="gap:22px">
 <h1 class="q">What matters most to you in a partner?</h1>
-<p class="lede">Pick up to three. We choose your five daily picks around them.</p>
+<p class="lede">Pick up to three. We choose your daily picks around them.</p>
 {% if error %}<p class="flash bad">{{ error }}</p>{% endif %}
 <div class="picks" role="group" aria-label="What matters most">
 {% for key, spec in criteria.items() %}<label><input type="checkbox" name="criteria" value="{{ key }}"{% if key in picked %} checked{% endif %}>{{ spec[0] }}</label>{% endfor %}
 </div>
+<p class="tally" id="tally" role="status" hidden><b>0</b> of 3 picked</p>
 <div class="field"><label for="unique">Or tell us in your own words</label>
 <textarea id="unique" name="unique" maxlength="400" placeholder="Someone who will happily live in Patiala and wants to build a business together.">{{ unique }}</textarea>
 <small>One thing that is specific to you. You can use this with your three, or on its own.</small></div>
@@ -21,9 +22,12 @@
 <script>
 (function () {
   var boxes = [].slice.call(document.querySelectorAll('.picks input'));
+  var tally = document.getElementById('tally');
   function sync() {
-    var full = boxes.filter(function (b) { return b.checked; }).length >= 3;
+    var n = boxes.filter(function (b) { return b.checked; }).length, full = n >= 3;
     boxes.forEach(function (b) { b.disabled = full && !b.checked; });
+    tally.hidden = false;
+    tally.firstChild.textContent = n;
   }
   boxes.forEach(function (b) { b.addEventListener('change', sync); });
   sync();

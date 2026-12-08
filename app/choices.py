@@ -17,6 +17,10 @@ EDUCATION = ["Diploma", "Bachelors", "Masters", "Doctorate", "Professional (CA, 
 FAMILY_TYPE = ["Nuclear", "Joint"]
 YESNO = ["Yes", "No"]
 MANGLIK = ["No", "Yes", "Anshik", "Don't know"]
+# offered as chips to tap before anyone has typed a letter
+TOP_CITIES = ["Delhi", "Mumbai", "Bengaluru", "Hyderabad", "Pune", "Chandigarh", "Jaipur", "Kolkata"]
+LANGUAGES = ["Hindi", "English", "Punjabi", "Marathi", "Gujarati", "Bengali", "Tamil", "Telugu", "Kannada", "Malayalam",
+             "Urdu", "Odia", "Assamese", "Konkani", "Sindhi", "Haryanvi", "Rajasthani", "Bhojpuri", "Kashmiri", "Dogri"]
 
 PLAN_KINDS = [("per_profile", "Per profile"), ("monthly", "Monthly"), ("half_yearly", "6 months"),
               ("yearly", "12 months"), ("per_match", "Per match")]
@@ -55,6 +59,9 @@ SERVICE_LABEL = {k: t for k, t, _, _ in SERVICES}
 
 
 def F(name, label, type="text", **kw):
+    """One field. Besides the usual (required, min, max, options, help), a field may carry hints for how it is drawn:
+    ui (cards, stepper, slider, amount, phone, city, tags), quick (values to tap), suggest, top, show_when, long.
+    templates/_fields.html reads them."""
     return dict(name=name, label=label, type=type, **kw)
 
 
@@ -63,15 +70,16 @@ PROFILE_SECTIONS = [
         F("full_name", "Full name", required=True, maxlength=120),
         F("gender", "I am a", "select", options=GENDER, required=True),
         F("looking_for", "Looking for", "select", options=LOOKING_FOR, required=True),
-        F("whatsapp", "WhatsApp number", "tel", required=True, placeholder="10-digit mobile"),
+        F("whatsapp", "WhatsApp number", "tel", required=True, ui="phone"),
         F("email", "Email", "email"),
         F("dob", "Date of birth", "date", required=True),
     ]),
     ("Primary details", [
-        F("current_city", "Current city", required=True, placeholder="Patiala", list="cities"),
+        F("current_city", "Current city", required=True, placeholder="Type your city", ui="city", suggest="cities", top=TOP_CITIES),
         F("religion", "Religion", "select", options=RELIGION),
         F("caste", "Caste"),
-        F("height_cm", "Height (cm)", "number", min=120, max=230),
+        F("height_cm", "Height", "number", min=137, max=203, ui="slider", format="height", start=165,
+          lo_label="4 ft 6 in", hi_label="6 ft 8 in"),
         F("time_to_settle", "Time to settle", "select", options=TIME_TO_SETTLE),
         F("diet", "Diet", "select", options=DIET),
         F("smoke", "Smoke", "select", options=HABIT),
@@ -79,9 +87,10 @@ PROFILE_SECTIONS = [
         F("staying_after_marriage", "Staying after marriage?", "select", options=STAYING),
         F("relocation", "Relocation", "select", options=RELOCATION),
         F("marital_status", "Marital status", "select", options=MARITAL),
-        F("annual_income_lpa", "Annual income (LPA)", "number", min=0, max=5000, step="0.1"),
-        F("hometown", "Hometown"),
-        F("birth_place", "Birth place"),
+        F("annual_income_lpa", "Annual income (LPA)", "number", min=0, max=5000, step="0.1", ui="amount", unit="lakh a year",
+          quick=[6, 10, 15, 20, 30, 50]),
+        F("hometown", "Hometown", ui="city", suggest="cities"),
+        F("birth_place", "Birth place", ui="city", suggest="cities"),
         F("birth_time", "Birth time", "time"),
         F("open_to_meet", "Open to meet", "select", options=OPEN_TO_MEET),
     ]),
@@ -98,10 +107,10 @@ PROFILE_SECTIONS = [
     ("Family details", [
         F("father_occupation", "Father's occupation"),
         F("mother_occupation", "Mother's occupation"),
-        F("brothers", "Brothers", "number", min=0, max=15),
-        F("sisters", "Sisters", "number", min=0, max=15),
-        F("language", "Language"),
-        F("family_home_city", "Family home city"),
+        F("brothers", "Brothers", "number", min=0, max=15, ui="stepper"),
+        F("sisters", "Sisters", "number", min=0, max=15, ui="stepper"),
+        F("language", "Language", ui="tags", suggest=LANGUAGES, top=LANGUAGES[:6], placeholder="Type a language", maxlength=60),
+        F("family_home_city", "Family home city", ui="city", suggest="cities"),
         F("living_with_parents", "Living with parents?", "select", options=YESNO),
         F("family_type", "Family type", "select", options=FAMILY_TYPE),
         F("kundli_matters", "Kundli matters?", "select", options=YESNO),

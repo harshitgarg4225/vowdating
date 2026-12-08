@@ -6,7 +6,7 @@ Each criterion is one small screen in onboarding and one check in the recommende
 import json
 
 from . import geo
-from .choices import DIET, F, FAMILY_TYPE, MARITAL, RELIGION, WORK_FIELD
+from .choices import DIET, F, FAMILY_TYPE, LANGUAGES, MARITAL, RELIGION, TOP_CITIES, WORK_FIELD
 
 MAX_CRITERIA = 3
 EDU_RANK = {"Diploma": 0, "Bachelors": 1, "Masters": 2, "Professional (CA, CS, MBBS, LLB)": 2, "Doctorate": 3}
@@ -17,28 +17,48 @@ CRITERIA = {
     "age": ("Age", "What age should they be?", [
         F("min", "From", "number", min=18, max=80, required=True), F("max", "To", "number", min=18, max=80, required=True)]),
     "city": ("Where they live", "Where should they live?", [
-        F("mode", "Pick one", "select", options=["Same city as me", "My city, or willing to move here", "These cities"], required=True),
-        F("cities", "Which cities?", placeholder="Only if you picked 'These cities'")]),
+        F("mode", "Pick one", "select", options=["Same city as me", "My city, or willing to move here", "These cities"],
+          required=True, ui="cards"),
+        F("cities", "Which cities?", ui="tags", suggest="cities", top=TOP_CITIES, placeholder="Type a city",
+          show_when="mode=These cities")]),
     "religion": ("Religion", "Which religion?", [
-        F("religion", "Religion", "select", options=RELIGION[:-1], required=True),
+        F("religion", "Religion", "select", options=RELIGION[:-1], required=True, ui="cards"),
         F("same_community", "Same community as mine too", "checkbox")]),
     "education": ("Education", "How far should they have studied?", [
         F("min", "At least", "select", options=["Bachelors", "Masters", "Doctorate"], required=True)]),
     "work": ("Profession", "What field should they work in?", [
         F("field", "Works in", "select", options=WORK_FIELD, required=True)]),
     "income": ("Income", "What should they earn, at least?", [
-        F("min_lpa", "Lakh rupees a year", "number", min=1, max=5000, required=True)]),
+        F("min_lpa", "At least", "number", min=1, max=5000, required=True, ui="amount", unit="lakh a year",
+          quick=[5, 10, 15, 25, 40])]),
     "height": ("Height", "How tall should they be?", [
         F("min_cm", "At least (cm)", "number", min=120, max=230), F("max_cm", "At most (cm)", "number", min=120, max=230)]),
     "diet": ("Diet", "What should they eat?", [F("diet", "Diet", "select", options=DIET, required=True)]),
     "habits": ("No smoking or drinking", "Smoking and drinking", [
         F("rule", "They should be", "select", options=["A non-smoker", "A non-drinker", "Both"], required=True)]),
     "marital": ("Marital status", "Which marital status?", [F("status", "Status", "select", options=MARITAL, required=True)]),
-    "language": ("Mother tongue", "Which language should they speak?", [F("language", "Language", required=True)]),
+    "language": ("Mother tongue", "Which language should they speak?", [
+        F("language", "Language", required=True, quick=LANGUAGES[:10], placeholder="Or type another")]),
     "family": ("Family type", "What kind of family?", [F("type", "Family", "select", options=FAMILY_TYPE, required=True)]),
     "kundli": ("Kundli", "What about kundli?", [
         F("rule", "Pick one", "select", options=["Should not be manglik", "Should be manglik", "Kundli must match"], required=True)]),
 }
+
+# criteria answered with two thumbs on one track instead of two number boxes
+RANGES = {
+    "age": dict(lo="min", hi="max", min=18, max=65, format="plain", unit="years"),
+    "height": dict(lo="min_cm", hi="max_cm", min=137, max=203, format="height", lo_label="4 ft 6 in", hi_label="6 ft 8 in"),
+}
+
+
+def starting_range(key, viewer) -> dict:
+    """Where the two thumbs sit before the member moves them: a sensible span for who they are looking for."""
+    wants_man = (viewer.looking_for or "").endswith("man") and not (viewer.looking_for or "").endswith("woman")
+    if key == "height":
+        return {"min_cm": 168, "max_cm": 188} if wants_man else {"min_cm": 152, "max_cm": 170}
+    age = viewer.age or 28
+    lo, hi = (age - 1, age + 6) if wants_man else (age - 6, age + 1)
+    return {"min": max(21 if wants_man else 18, lo), "max": min(65, max(hi, lo + 2))}
 
 
 def load(profile) -> list:

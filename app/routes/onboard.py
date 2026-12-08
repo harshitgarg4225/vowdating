@@ -19,7 +19,7 @@ from .. import choices, daily, geo, prefs, track
 from ..db import get_db
 from ..forms import age_error, parse_fields
 from ..models import Answer, Photo, Profile, now
-from ..onboarding import ESSENTIAL, MORE, STEPS, next_more
+from ..onboarding import ESSENTIAL, MORE, STEPS, answered, next_more
 from ..security import current_user
 from ..services import photos as photo_store
 from ..services import storage, whatsapp
@@ -132,11 +132,17 @@ def pref_page(request: Request, i: int, slug: str | None = None, db=Depends(get_
     items = prefs.load(m)
     if i >= len(items):
         return go(brand, next_path(request, m))
-    label, question, fields = prefs.CRITERIA[items[i]["key"]]
-    step = dict(key=f"pref/{i}", title=question, help=f"Preference {i + 1} of {len(items)}: {label.lower()}.", choice=False,
-                optional=False, fields=fields)
-    return render(request, "wiz_step.html", brand=brand, bare=True, step=step, values=items[i], errors={}, progress=66 + 4 * i,
-                  back="/start/prefs", skip="")
+    key = items[i]["key"]
+    values = items[i] if prefs.is_set(items[i]) else {**prefs.starting_range(key, m), **items[i]} if key in prefs.RANGES else items[i]
+    return render(request, "wiz_step.html", brand=brand, bare=True, step=pref_step(i, len(items), key), values=values, errors={},
+                  progress=66 + 4 * i, back="/start/prefs", skip="")
+
+
+def pref_step(i, of, key, help=True):
+    """One preference as a wizard screen: a single list of options is one tap, a range is two thumbs on a track."""
+    label, question, fields = prefs.CRITERIA[key]
+    return dict(key=f"pref/{i}", title=question, help=f"Preference {i + 1} of {of}: {label.lower()}." if help else "",
+                choice=len(fields) == 1 and fields[0]["type"] == "select", pair=prefs.RANGES.get(key), optional=False, fields=fields)
 
 
 @route("POST", "/start/pref/{i}")
@@ -156,9 +162,8 @@ async def pref_save(request: Request, i: int, slug: str | None = None, db=Depend
     if key == "city" and values.get("mode") == "These cities" and not values.get("cities"):
         errors["cities"] = "Type the cities, separated by commas."
     if errors:
-        step = dict(key=f"pref/{i}", title=question, help="", choice=False, optional=False, fields=fields)
-        return render(request, "wiz_step.html", status_code=422, brand=brand, bare=True, step=step, values=values, errors=errors,
-                      progress=66 + 4 * i, back="/start/prefs", skip="")
+        return render(request, "wiz_step.html", status_code=422, brand=brand, bare=True, step=pref_step(i, len(items), key, help=False),
+                      values=values, errors=errors, progress=66 + 4 * i, back="/start/prefs", skip="")
     items[i] = {"key": key, **values}
     prefs.save(m, items)
     db.commit()
@@ -369,6 +374,10 @@ async def step_save(request: Request, key: str, slug: str | None = None, db=Depe
             return go(brand, "/start")
         if errors:
             return step_view(request, brand, step, values, errors, m, 422)
+        if all(v in (None, "") for v in values.values()) and not answered(m, step):
+            # Next with nothing entered is the same as Skip, so an untouched slider never saves a made-up answer
+            request.session["skipped"] = list(set(skipped(request)) | {key})
+            return go(brand, next_path(request, m))
         for name, value in values.items():
             setattr(m, name, value)
         db.commit()

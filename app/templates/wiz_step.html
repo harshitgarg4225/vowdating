@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_fields.html" import field %}
+{% from "_fields.html" import field, pair %}
 {% block title %}{{ step.title }} · {{ brand.name }}{% endblock %}
 {% block content %}
 <section class="wiz">
@@ -8,22 +8,27 @@
 <h1 class="q">{{ step.title }}</h1>
 {% if step.help %}<p class="lede">{{ step.help }}</p>{% endif %}
 {% if step.choice %}
+{# one list of options: a tap answers and moves on #}
 {% set f = step.fields[0] %}
 <div class="opts" role="group" aria-label="{{ step.title }}">
 {% for o in f.options %}<button class="opt{% if values.get(f.name) == o %} on{% endif %}" type="submit" name="{{ f.name }}" value="{{ o }}">{{ o }}</button>{% endfor %}
 </div>
 {% if errors.get(f.name) %}<p class="err">{{ errors.get(f.name) }}</p>{% endif %}
 {% else %}
+{% if step.pair %}
+{# a range: two thumbs on one track #}
+{{ pair(step.pair, values.get(step.pair.lo) or step.pair.min, values.get(step.pair.hi) or step.pair.max, errors.get(step.pair.lo), errors.get(step.pair.hi)) }}
+{% else %}
 <div class="stack">{% for f in step.fields %}{{ field(f, values.get(f.name), errors.get(f.name)) }}{% endfor %}</div>
+{% endif %}
 {% if step.key == 'whatsapp' %}
 <div class="field check"><input type="checkbox" id="consent" name="consent" value="1" required><label for="consent">I agree to be matched using what I share here and to be messaged on WhatsApp about it. <a href="{{ brand.base }}/privacy" target="_blank" rel="noopener">How we handle your details</a></label></div>
 {% if errors.get('consent') %}<p class="err">{{ errors.get('consent') }}</p>{% endif %}
 {% endif %}
-{% if step.key == 'current_city' %}<datalist id="cities">{% for c in cities %}<option value="{{ c }}">{% endfor %}</datalist>{% endif %}
 <div><button class="btn" type="submit">Next</button></div>
 {% endif %}
 </form>
 <div class="row wiz-foot">{% if back %}<a href="{{ brand.base }}{{ back }}">Back</a>{% else %}<span></span>{% endif %}{% if skip %}<a href="{{ brand.base }}{{ skip }}">Skip</a>{% endif %}</div>
 </section>
 {% endblock %}
-{% block scripts %}<script>(function(){var el=document.querySelector('.wiz input:not([type=checkbox]):not([type=hidden]), .wiz select, .wiz textarea');if(el&&!el.value)el.focus();})();</script>{% endblock %}
+{% block scripts %}<script>(function(){var el=document.querySelector('.wiz input[type=text], .wiz input[type=tel], .wiz input[type=number], .wiz input:not([type]), .wiz textarea');if(el&&!el.value&&!el.closest('.stepper'))el.focus();})();</script>{% endblock %}

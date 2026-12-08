@@ -199,12 +199,25 @@ details p{padding-bottom:22px;color:var(--muted);max-width:64ch}
 /* forms */
 .form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 20px}
 .field{display:flex;flex-direction:column;gap:7px;min-width:0} .field.wide{grid-column:1/-1}
-label{font-weight:700;font-size:.98rem} .req{font-weight:500;color:var(--muted);font-size:.86rem}
+label,.label{font-weight:700;font-size:.98rem} .req{font-weight:500;color:var(--muted);font-size:.86rem}
 input,select,textarea{width:100%;min-height:56px;padding:12px 18px;border:0;border-radius:18px;background:#fff;box-shadow:inset 0 0 0 1.5px var(--line);font:inherit;color:var(--ink);transition:box-shadow .12s ease}
 input:focus,select:focus,textarea:focus{outline:0;box-shadow:inset 0 0 0 2.5px var(--ink)}
 input[type=checkbox]{width:24px;min-height:24px;height:24px;padding:0;box-shadow:none;accent-color:var(--ink);flex:none}
-input[type=range]{min-height:30px;padding:0;background:none;box-shadow:none;accent-color:var(--ink)}
+input[type=number]{-moz-appearance:textfield;appearance:textfield}       /* no spinner arrows: steppers and sliders do that job */
+input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+select{-webkit-appearance:none;appearance:none;padding-right:48px;cursor:pointer;background-repeat:no-repeat;background-position:right 18px center;background-size:16px;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23111111' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 9l7 7 7-7'/%3E%3C/svg%3E")}
+input[type=range]{-webkit-appearance:none;appearance:none;height:34px;min-height:34px;padding:0;margin:0;background:none;box-shadow:none;border-radius:99px;cursor:pointer}
+input[type=range]:focus{box-shadow:none}
+input[type=range]::-webkit-slider-runnable-track{height:10px;border-radius:99px;background:var(--sand-deep)}
+input[type=range]::-moz-range-track{height:10px;border-radius:99px;background:var(--sand-deep)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;box-sizing:border-box;width:32px;height:32px;margin-top:-11px;border-radius:50%;border:5px solid #fff;background:var(--ink);box-shadow:0 0 0 1.5px var(--ink)}
+input[type=range]::-moz-range-thumb{box-sizing:border-box;width:32px;height:32px;border-radius:50%;border:5px solid #fff;background:var(--ink);box-shadow:0 0 0 1.5px var(--ink)}
+input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 1.5px var(--ink),0 0 0 4.5px #fff,0 0 0 7.5px var(--ink)}   /* the thumb shows keyboard focus, not the whole track */
+input[type=range]:focus-visible::-moz-range-thumb{box-shadow:0 0 0 1.5px var(--ink),0 0 0 4.5px #fff,0 0 0 7.5px var(--ink)}
 input[type=color]{padding:6px;height:56px} input[type=file]{padding:14px}
+input[type=file]::file-selector-button{margin-right:12px;padding:8px 16px;border:0;border-radius:999px;background:var(--ink);color:#fff;font:700 .92rem var(--sans);cursor:pointer}
+input[type=file]{padding:9px 12px;color:var(--muted)}
 textarea{min-height:130px;border-radius:var(--r-md);resize:vertical}
 .check{flex-direction:row;align-items:flex-start;gap:12px} .check label{font-weight:500}
 .field small{color:var(--muted);font-size:.9rem} .err{color:#B3261E;font-size:.94rem;font-weight:700}
@@ -213,6 +226,61 @@ fieldset{border:0;padding:0;margin:0 0 34px} legend{padding:0;margin-bottom:16px
 .facts b{font-weight:500;color:var(--muted)}
 .flash{margin:0 0 16px;padding:14px 18px;border-radius:18px;background:var(--accent);color:var(--on-accent);font-weight:700}
 .flash.bad{background:#FFD9D4;color:#8A1A10}
+
+/* controls: tap a chip, slide or step; typing is the last resort (templates/_fields.html, static/js/controls.js) */
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg label,.optc{position:relative;display:flex;cursor:pointer}
+.seg input,.optc input,.switch input{position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0}
+.seg span{display:inline-flex;align-items:center;min-height:48px;padding:8px 18px;border-radius:999px;background:#fff;box-shadow:inset 0 0 0 1.5px var(--line);font-weight:700;font-size:1rem;line-height:1.2;transition:background .1s ease,color .1s ease}
+.seg label:hover span{box-shadow:inset 0 0 0 2px var(--ink)}
+.seg input:checked + span{background:var(--ink);color:#fff;box-shadow:none}
+.seg input:focus-visible + span,.optc input:focus-visible + span,.switch input:focus-visible + .knob{outline:3px solid var(--ink);outline-offset:3px}
+.optc span{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;min-height:68px;padding:14px 24px;border-radius:24px;background:#fff;color:var(--ink);font:700 1.15rem/1.2 var(--sans);letter-spacing:-.01em;transition:background .1s ease}
+.optc span::after{content:"";flex:none;width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 2px currentColor;opacity:.3}
+.optc:hover span{background:var(--primary);color:var(--on-primary)}
+.optc input:checked + span{background:var(--ink);color:#fff}
+.optc input:checked + span::after{opacity:1;background:var(--primary);box-shadow:none}
+.switch{display:flex;align-items:center;gap:14px;cursor:pointer;font-weight:700}
+.switch .knob{flex:none;position:relative;width:56px;height:34px;border-radius:99px;background:#C9C6BA;transition:background .12s ease}
+.switch .knob::after{content:"";position:absolute;left:4px;top:4px;width:26px;height:26px;border-radius:50%;background:#fff;transition:transform .12s ease}
+.switch input:checked + .knob{background:var(--ink)} .switch input:checked + .knob::after{transform:translateX(22px)}
+.stepper{display:inline-flex;align-items:center;gap:4px;width:fit-content;padding:6px;border-radius:999px;background:#fff;box-shadow:inset 0 0 0 1.5px var(--line)}
+.stepper button{display:grid;place-items:center;width:46px;height:46px;border:0;border-radius:50%;background:var(--sand);color:var(--ink);font:900 1.5rem/1 var(--sans);cursor:pointer}
+.stepper button:hover{background:var(--primary);color:var(--on-primary)}
+.stepper input,.stepper input:focus{width:64px;min-height:46px;padding:0;text-align:center;box-shadow:none;background:none;font-weight:900;font-size:1.5rem;letter-spacing:-.03em}
+.slider,.pair{display:grid;gap:14px;padding:24px 22px 18px;border-radius:var(--r-lg);background:#fff}
+.card .slider,.card .pair{box-shadow:inset 0 0 0 1.5px var(--line)}
+.readout{display:block;font-weight:900;font-size:clamp(2rem,8vw,2.7rem);letter-spacing:-.045em;line-height:1;font-variant-numeric:tabular-nums}
+.readout small{display:block;margin-top:8px;font-weight:500;font-size:1rem;letter-spacing:0;color:var(--muted)}
+.slider[data-unset] .readout{color:var(--gray)}
+.track{position:relative;height:34px}
+.track::before{content:"";position:absolute;left:0;right:0;top:12px;height:10px;border-radius:99px;background:var(--sand-deep)}
+.track .fill{position:absolute;top:12px;left:calc(16px + (100% - 32px) * var(--a,0));width:calc((100% - 32px) * (var(--b,0) - var(--a,0)));height:10px;border-radius:99px;background:var(--ink)}
+.slider .track .fill{left:0;width:calc(16px + (100% - 32px) * var(--b,0))}
+.slider[data-unset] .track .fill{width:0}
+.track input[type=range]{position:absolute;left:0;top:0;width:100%}
+.track input[type=range]::-webkit-slider-runnable-track{background:transparent}
+.track input[type=range]::-moz-range-track{background:transparent}
+.pair .track input[type=range]{pointer-events:none}
+.pair .track input[type=range]::-webkit-slider-thumb{pointer-events:auto}
+.pair .track input[type=range]::-moz-range-thumb{pointer-events:auto}
+.ends{display:flex;justify-content:space-between;color:var(--muted);font-size:.9rem;font-weight:500}
+.amount{display:flex;align-items:center;gap:10px;padding:0 20px 0 6px;border-radius:22px;background:#fff;box-shadow:inset 0 0 0 1.5px var(--line)}
+.amount:focus-within{box-shadow:inset 0 0 0 2.5px var(--ink)}
+.amount input,.amount input:focus{flex:1;min-width:0;box-shadow:none;background:none;font-weight:900;font-size:1.5rem;letter-spacing:-.03em}
+.amount .unit{flex:none;color:var(--muted);font-weight:500}
+.amount.lead{padding:0 6px 0 20px} .amount.lead .unit{color:var(--ink);font-weight:900;font-size:1.5rem;letter-spacing:-.03em}
+.quick{display:flex;flex-wrap:wrap;gap:8px} .quick:empty{display:none}
+.quick button{min-height:44px;padding:0 16px;border:0;border-radius:999px;background:#fff;box-shadow:inset 0 0 0 1.5px var(--line);color:var(--ink);font:700 .98rem var(--sans);cursor:pointer}
+.quick button:hover{box-shadow:inset 0 0 0 2px var(--ink)}
+.quick button[aria-pressed=true]{background:var(--ink);color:#fff;box-shadow:none}
+.dob{display:grid;grid-template-columns:1fr 1fr 1.5fr;gap:10px;max-width:360px}
+.dob input{padding:12px 6px;text-align:center;font-weight:900;font-size:1.5rem;letter-spacing:-.02em}
+.dob span{display:block;margin-top:6px;text-align:center;color:var(--muted);font-weight:500;font-size:.86rem}
+.tags{display:grid;gap:10px}
+.tagrow{display:flex;flex-wrap:wrap;gap:8px} .tagrow:empty{display:none}
+.tagchip{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 8px 0 16px;border-radius:999px;background:var(--ink);color:#fff;font-weight:700}
+.tagchip button{display:grid;place-items:center;width:28px;height:28px;border:0;border-radius:50%;background:rgba(255,255,255,.2);color:#fff;font:700 1.1rem/1 var(--sans);cursor:pointer}
 
 /* one question at a time */
 .wiz{max-width:560px;margin:0 auto;padding:26px 20px 90px} .wiz.wide{max-width:680px}
@@ -230,6 +298,7 @@ fieldset{border:0;padding:0;margin:0 0 34px} legend{padding:0;margin-bottom:16px
 .picks label:has(input:checked){background:var(--ink);color:#fff}
 .picks label:has(input:focus-visible){outline:3px solid var(--ink);outline-offset:3px}
 .picks label:has(input:disabled){opacity:.4;cursor:not-allowed}
+.tally{font-weight:700;color:var(--muted)} .tally b{color:var(--ink);font-weight:900}
 .shots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .shot{position:relative;display:grid;place-items:center;aspect-ratio:4/5;border-radius:var(--r-md);overflow:hidden;background:#fff;border:2px dashed #C9C6BA;color:var(--muted);font-size:.9rem}
 .shot:has(img){border:0}

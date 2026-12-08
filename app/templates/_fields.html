@@ -1,21 +1,78 @@
+{# One field, drawn as the easiest control for its answer: tap a chip, slide, or step. Typing is the last resort.
+   Every control is a plain input underneath, so a form still posts without static/js/controls.js.
+   Hints on the field (see choices.F): ui = cards | stepper | slider | amount | phone | city | tags; quick = [values to tap];
+   suggest = "cities" or a list; show_when = "othername=value"; long = keep a real select. #}
 {% macro field(f, value='', error='') %}
+{% set fid = 'f-' ~ f.name %}
+{% set opts = f.options or [] %}
+{% set chips = f.type == 'select' and f.ui != 'cards' and opts|length <= 8 and not f.long %}
+{% set sugg = cities if f.suggest == 'cities' else (f.suggest or []) %}
 {% if f.type == 'checkbox' %}
-<div class="field check"><input type="checkbox" id="f-{{ f.name }}" name="{{ f.name }}" value="1"{% if value %} checked{% endif %}><label for="f-{{ f.name }}">{{ f.label }}</label></div>
+<div class="field"{% if f.show_when %} data-show-when="{{ f.show_when }}"{% endif %}><label class="switch"><input type="checkbox" id="{{ fid }}" name="{{ f.name }}" value="1"{% if value %} checked{% endif %}><span class="knob" aria-hidden="true"></span><span>{{ f.label }}</span></label></div>
 {% else %}
-<div class="field{% if f.type == 'textarea' %} wide{% endif %}">
-<label for="f-{{ f.name }}">{{ f.label }}{% if f.required %} <span class="req">needed</span>{% endif %}</label>
+<div class="field{% if f.type == 'textarea' or f.ui in ('slider', 'tags', 'cards') or (chips and opts|length > 3) %} wide{% endif %}"{% if f.show_when %} data-show-when="{{ f.show_when }}"{% endif %}>
+{% if f.type == 'select' and (chips or f.ui == 'cards') %}
+<span class="label" id="l-{{ fid }}">{{ f.label }}{% if f.required %} <span class="req">needed</span>{% endif %}</span>
+<div class="{{ 'opts' if f.ui == 'cards' else 'seg' }}" role="radiogroup" aria-labelledby="l-{{ fid }}">
+{% for o in opts %}{% set ov = o if o is string else o[0] %}{% set ol = o if o is string else o[1] %}<label{% if f.ui == 'cards' %} class="optc"{% endif %}><input type="radio" name="{{ f.name }}" value="{{ ov }}"{% if ov == (value|string) %} checked{% endif %}{% if f.required %} required{% endif %}><span>{{ ol }}</span></label>{% endfor %}
+</div>
+{% elif f.type == 'date' %}
+{% set iso = (value if value is string else value.isoformat()) if value else '' %}
+<span class="label" id="l-{{ fid }}">{{ f.label }}{% if f.required %} <span class="req">needed</span>{% endif %}</span>
+<div class="dob" role="group" aria-labelledby="l-{{ fid }}">
+<label><input id="{{ fid }}" name="{{ f.name }}_d" inputmode="numeric" pattern="[0-9]*" maxlength="2" placeholder="DD" autocomplete="bday-day" value="{{ iso[8:10] }}"{% if f.required %} required{% endif %}><span>Day</span></label>
+<label><input name="{{ f.name }}_m" inputmode="numeric" pattern="[0-9]*" maxlength="2" placeholder="MM" autocomplete="bday-month" value="{{ iso[5:7] }}"{% if f.required %} required{% endif %}><span>Month</span></label>
+<label><input name="{{ f.name }}_y" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="YYYY" autocomplete="bday-year" value="{{ iso[0:4] }}"{% if f.required %} required{% endif %}><span>Year</span></label>
+</div>
+{% else %}
+<label for="{{ fid }}">{{ f.label }}{% if f.required %} <span class="req">needed</span>{% endif %}</label>
 {% if f.type == 'select' %}
-<select id="f-{{ f.name }}" name="{{ f.name }}"{% if f.required %} required{% endif %}>
+<select id="{{ fid }}" name="{{ f.name }}"{% if f.required %} required{% endif %}>
 {% if not f.keep_blank %}<option value="">Choose</option>{% endif %}
-{% for o in f.options %}{% set ov = o if o is string else o[0] %}{% set ol = o if o is string else o[1] %}<option value="{{ ov }}"{% if ov == (value|string) %} selected{% endif %}>{{ ol }}</option>{% endfor %}
+{% for o in opts %}{% set ov = o if o is string else o[0] %}{% set ol = o if o is string else o[1] %}<option value="{{ ov }}"{% if ov == (value|string) %} selected{% endif %}>{{ ol }}</option>{% endfor %}
 </select>
 {% elif f.type == 'textarea' %}
-<textarea id="f-{{ f.name }}" name="{{ f.name }}"{% if f.maxlength %} maxlength="{{ f.maxlength }}"{% endif %}{% if f.placeholder %} placeholder="{{ f.placeholder }}"{% endif %}>{{ value or '' }}</textarea>
+<textarea id="{{ fid }}" name="{{ f.name }}"{% if f.maxlength %} maxlength="{{ f.maxlength }}"{% endif %}{% if f.placeholder %} placeholder="{{ f.placeholder }}"{% endif %}>{{ value or '' }}</textarea>
+{% elif f.ui == 'stepper' %}
+<div class="stepper"><button type="button" data-step="-1" aria-label="One fewer">&minus;</button><input id="{{ fid }}" name="{{ f.name }}" type="number" inputmode="numeric" value="{{ value if value is not none else '' }}" placeholder="0"{% if f.min is defined %} min="{{ f.min }}"{% endif %}{% if f.max is defined %} max="{{ f.max }}"{% endif %}><button type="button" data-step="1" aria-label="One more">+</button></div>
+{% elif f.ui == 'slider' %}
+{% set unset = value is none or value == '' %}
+<div class="slider" data-format="{{ f.format or 'plain' }}" data-unit="{{ f.unit or '' }}"{% if unset %} data-unset{% endif %}>
+<output class="readout" for="{{ fid }}">{{ 'Slide to set' if unset else value ~ ' ' ~ (f.unit or '') }}</output>
+<div class="track"><span class="fill"></span><input type="range" id="{{ fid }}" name="{{ f.name }}" min="{{ f.min }}" max="{{ f.max }}" step="{{ f.step or 1 }}" value="{{ (f.start or f.min) if unset else value }}"></div>
+<div class="ends"><span>{{ f.lo_label or f.min }}</span><span>{{ f.hi_label or f.max }}</span></div>
+</div>
+{% elif f.ui == 'amount' %}
+<div class="amount"><input id="{{ fid }}" name="{{ f.name }}" type="number" inputmode="decimal" value="{{ value if value is not none else '' }}"{% if f.required %} required{% endif %}{% if f.min is defined %} min="{{ f.min }}"{% endif %}{% if f.max is defined %} max="{{ f.max }}"{% endif %} step="{{ f.step or 'any' }}" placeholder="0"><span class="unit">{{ f.unit }}</span></div>
+{% elif f.ui == 'phone' %}
+{% set shown = value[2:] if value and value|length == 12 and value[:2] == '91' else (value or '') %}
+<div class="amount lead"><span class="unit">+91</span><input id="{{ fid }}" name="{{ f.name }}" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="16" value="{{ shown }}" placeholder="98765 43210"{% if f.required %} required{% endif %}></div>
+{% elif f.ui == 'tags' %}
+<div class="tags" data-options='{{ sugg|tojson }}' data-top='{{ (f.top or [])|tojson }}' data-noun="{{ f.noun or 'one' }}">
+<input id="{{ fid }}" name="{{ f.name }}" type="text" value="{{ value or '' }}"{% if f.placeholder %} placeholder="{{ f.placeholder }}"{% endif %}{% if f.maxlength %} maxlength="{{ f.maxlength }}"{% endif %}>
+</div>
 {% else %}
-<input id="f-{{ f.name }}" name="{{ f.name }}" type="{{ f.type }}" value="{{ value if value is not none else '' }}"{% if f.required %} required{% endif %}{% if f.placeholder %} placeholder="{{ f.placeholder }}"{% endif %}{% if f.maxlength %} maxlength="{{ f.maxlength }}"{% endif %}{% if f.min is defined %} min="{{ f.min }}"{% endif %}{% if f.max is defined %} max="{{ f.max }}"{% endif %}{% if f.step %} step="{{ f.step }}"{% endif %}{% if f.type == 'tel' %} inputmode="tel" autocomplete="tel"{% endif %}{% if f.list %} list="{{ f.list }}"{% endif %}>
+<input id="{{ fid }}" name="{{ f.name }}" type="{{ f.type }}" value="{{ value if value is not none else '' }}"{% if f.required %} required{% endif %}{% if f.placeholder %} placeholder="{{ f.placeholder }}"{% endif %}{% if f.maxlength %} maxlength="{{ f.maxlength }}"{% endif %}{% if f.min is defined %} min="{{ f.min }}"{% endif %}{% if f.max is defined %} max="{{ f.max }}"{% endif %}{% if f.step %} step="{{ f.step }}"{% endif %}{% if f.type == 'number' %} inputmode="{{ 'decimal' if f.step else 'numeric' }}"{% endif %}{% if f.type == 'tel' %} inputmode="tel" autocomplete="tel"{% endif %}{% if f.ui == 'city' %} autocomplete="address-level2" data-suggest='{{ sugg|tojson }}' data-top='{{ (f.top or [])|tojson }}'{% elif f.list %} list="{{ f.list }}"{% endif %}>
+{% if f.ui == 'city' %}<div class="quick suggest" role="group" aria-label="Cities to tap"></div>{% endif %}
+{% endif %}
+{% if f.quick %}<div class="quick" role="group" aria-label="Common answers">{% for qv in f.quick %}<button type="button" data-fill="{{ fid }}" data-value="{{ qv }}">{{ qv }}{{ f.quick_suffix or '' }}</button>{% endfor %}</div>{% endif %}
 {% endif %}
 {% if f.help %}<small>{{ f.help }}</small>{% endif %}
 {% if error %}<p class="err">{{ error }}</p>{% endif %}
 </div>
 {% endif %}
+{% endmacro %}
+
+{# Two thumbs on one track: "from" and "to". spec = dict(lo, hi, min, max, format, unit, lo_label, hi_label). #}
+{% macro pair(spec, lo_value, hi_value, lo_error='', hi_error='') %}
+<div class="pair" data-format="{{ spec.format or 'plain' }}" data-unit="{{ spec.unit or '' }}">
+<output class="readout">{{ lo_value }} to {{ hi_value }}{% if spec.unit %} {{ spec.unit }}{% endif %}</output>
+<div class="track"><span class="fill"></span>
+<input type="range" name="{{ spec.lo }}" data-end="lo" aria-label="From" min="{{ spec.min }}" max="{{ spec.max }}" step="1" value="{{ lo_value }}">
+<input type="range" name="{{ spec.hi }}" data-end="hi" aria-label="To" min="{{ spec.min }}" max="{{ spec.max }}" step="1" value="{{ hi_value }}">
+</div>
+<div class="ends"><span>{{ spec.lo_label or spec.min }}</span><span>{{ spec.hi_label or spec.max }}</span></div>
+</div>
+{% if lo_error %}<p class="err">{{ lo_error }}</p>{% endif %}
+{% if hi_error %}<p class="err">{{ hi_error }}</p>{% endif %}
 {% endmacro %}

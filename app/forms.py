@@ -21,6 +21,17 @@ def parse_fields(form, fields):
             values[name] = bool(form.get(name))
             continue
         raw = (form.get(name) or "").strip()
+        if kind == "date" and not raw:          # typed as three short boxes: day, month, year
+            d, m, y = ((form.get(f"{name}_{part}") or "").strip() for part in "dmy")
+            if d or m or y:
+                try:
+                    if len(y) != 4:
+                        raise ValueError
+                    raw = date(int(y), int(m), int(d)).isoformat()
+                except ValueError:
+                    errors[name] = "Enter a real date: day, month and the full year."
+                    values[name] = None
+                    continue
         if not raw:
             if f.get("required"):
                 errors[name] = f"{f['label']} is needed."

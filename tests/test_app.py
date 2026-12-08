@@ -176,6 +176,61 @@ def test_one_question_at_a_time(client, db):
     assert db.query(Profile).filter(Profile.whatsapp == "919876543210").count() == 1
 
 
+def test_answers_are_tapped_slid_or_stepped(db):
+    """The join flow asks for as little typing as it can: chips, two-thumb ranges, steppers and a three-box date."""
+    nisha = make(db, "Nisha Rao", "Woman", "919700011122", city="Kochi", status="paused")
+    c = TestClient(app)
+    with c:
+        c.get(f"/me/{nisha.token}")                                             # her private link signs her in
+        c.post("/start/prefs", data={"criteria": ["age", "height", "diet", "city"][:3]})
+        age = c.get("/start/pref/0").text
+        assert 'class="pair"' in age and age.count('type="range"') == 2 and "<select" not in age
+        assert 'name="min" data-end="lo" aria-label="From" min="18" max="65" step="1" value="29"' in age    # she is 30: starts at 29 to 36
+        assert c.post("/start/pref/0", data={"min": "27", "max": "33"}, follow_redirects=False).status_code == 303
+        height = c.get("/start/pref/1").text                                    # CRITERIA order, not the order ticked
+        assert "How tall should they be" in height and 'name="min_cm"' in height and 'value="168"' in height and "6 ft 8 in" in height
+        c.post("/start/pref/1", data={"min_cm": "170", "max_cm": "185"})
+        diet = c.get("/start/pref/2").text
+        assert diet.count('<button class="opt') == 5 and "<select" not in diet    # one list of options: a tap answers it
+        c.post("/start/pref/2", data={"diet": "Vegetarian"})
+        db.refresh(nisha)
+        assert [prefs.describe(x) for x in prefs.load(nisha)] == ["Age 27 to 33", "Height 170 cm to 185 cm", "Vegetarian"]
+
+        tall = c.get("/start/height_cm").text
+        assert "data-unset" in tall and "Slide to set" in tall and 'type="range"' in tall
+        # Next with nothing entered is a skip, never a made-up answer
+        assert c.post("/start/caste", data={"caste": ""}, follow_redirects=False).headers["location"] != "/start/caste"
+        r = c.post("/start/siblings", data={"brothers": "", "sisters": ""}, follow_redirects=False)
+        assert r.status_code == 303
+        db.refresh(nisha)
+        assert nisha.brothers is None and nisha.caste == ""
+        steps = c.get("/start/siblings").text
+        assert steps.count('class="stepper"') == 2 and 'data-step="1"' in steps
+        lang = c.get("/start/language").text
+        assert 'class="tags"' in lang and "Punjabi" in lang
+        c.post("/start/language", data={"language": "Malayalam, English"})
+        db.refresh(nisha)
+        assert nisha.language == "Malayalam, English"
+
+    # a date of birth typed as day, month, year
+    d = TestClient(app)
+    with d:
+        d.get("/start?new=1")
+        for key, value in (("gender", "Man"), ("looking_for", "A woman"), ("full_name", "Dev Typed")):
+            d.post(f"/start/{key}", data={key: value})
+        d.post("/start/whatsapp", data={"whatsapp": "97000 11133", "consent": "1"})
+        page = d.get("/start/dob").text
+        assert 'name="dob_d"' in page and 'name="dob_y"' in page and 'type="date"' not in page
+        r = d.post("/start/dob", data={"dob_d": "31", "dob_m": "02", "dob_y": "1996"})
+        assert r.status_code == 422 and "real date" in r.text
+        assert d.post("/start/dob", data={"dob_d": "5", "dob_m": "11", "dob_y": "96"}).status_code == 422
+        r = d.post("/start/dob", data={"dob_d": "5", "dob_m": "11", "dob_y": "1996"}, follow_redirects=False)
+        assert r.headers["location"] == "/start/current_city"
+        city = d.get("/start/current_city").text
+        assert "data-suggest" in city and "Chandigarh" in city
+    assert db.query(Profile).filter(Profile.full_name == "Dev Typed").count() == 0      # he stopped before the last question
+
+
 def test_admin_setup_review_and_public_pin(client, db):
     assert client.post("/setup", data={"email": "me@example.com", "password": "short"}).status_code == 422
     r = client.post("/setup", data=ADMIN, follow_redirects=False)
