@@ -4,6 +4,15 @@
 <h1>{{ p.full_name }}</h1>
 <p class="lede">Code {{ p.code }} · {{ p.gender }}, {{ p.age }} · {{ badge(p.status) }} {{ badge(p.income_status) }}{% if p.is_demo %} {{ badge('demo') }}{% endif %}{% if p.wa_unreachable %} {{ badge('WhatsApp unreachable', 'bad') }}{% endif %}{% if p.wa_opt_out %} {{ badge('replied STOP', 'muted') }}{% endif %} · brought in by {{ p.partner.brand_name if p.partner else 'VOW' }}</p>
 
+{% set mine = settings.public_url ~ '/me/' ~ p.token %}
+<div class="row" style="margin-top:16px">
+<a class="btn small" href="{{ base }}/{{ 'profiles' if base == '/admin' else 'clients' }}/{{ p.id }}/edit">Edit details</a>
+<a class="btn small plain" href="/me/{{ p.token }}/you" target="_blank" rel="noopener">Open their page</a>
+{% if p.whatsapp %}<a class="btn small plain" href="https://wa.me/{{ p.whatsapp }}?text={{ ('Your private page for picks, photos and what you are looking for: ' ~ mine)|urlencode }}" target="_blank" rel="noopener noreferrer">Send them their link</a>{% endif %}
+{% if biodata %}<a class="btn small plain" href="/partner/biodatas/{{ biodata.id }}/file" target="_blank" rel="noopener">The biodata file</a>{% endif %}
+</div>
+<p class="fine" style="margin-top:8px">Their page is where photos, preferences and picks live. It is their login, so share the link only with them.</p>
+
 {% if base == '/admin' %}
 <form method="post" action="/admin/profiles/{{ p.id }}" class="card" style="margin-top:18px">
 <div class="form-grid">
@@ -13,14 +22,14 @@
 </div>
 <div class="row" style="margin-top:16px"><button class="btn small" type="submit">Save</button></div>
 </form>
+{% endif %}
 
 <h2>Profiles they may see</h2>
 <div class="card stack">
 <p>{% if a.unlimited %}<b>{{ a.plan }} plan</b>, no limit until {{ a.until.strftime('%d %b %Y') }}.{% else %}<b>{{ a.left }} of {{ a.allowed }} left</b> ({{ a.used }} shown so far): {{ a.free }} free{% if a.friends %}, {{ a.friends * a.per }} from {{ a.friends }} {{ 'friend' if a.friends == 1 else 'friends' }}{% endif %}{% if a.extra %}, {{ a.extra }} added{% endif %}.{% endif %}</p>
-<form method="post" action="/admin/profiles/{{ p.id }}/grant" class="row"><label for="profiles">Add profiles without a sale</label><input id="profiles" name="profiles" type="number" inputmode="numeric" min="1" max="500" placeholder="20" style="max-width:120px" required><button class="btn small plain" type="submit">Add</button></form>
-<p class="fine">To start a paid plan, record the sale under Payments with this code ({{ p.code }}), or mark their request paid under Plan requests.</p>
+{% if base == '/admin' %}<form method="post" action="/admin/profiles/{{ p.id }}/grant" class="row"><label for="profiles">Add profiles without a sale</label><input id="profiles" name="profiles" type="number" inputmode="numeric" min="1" max="500" placeholder="20" style="max-width:120px" required><button class="btn small plain" type="submit">Add</button></form>{% endif %}
+<p class="fine">To start a paid plan, record the sale under {{ 'Payments' if base == '/admin' else 'Your sales' }} with this code ({{ p.code }}), or mark their request paid under Plan requests.</p>
 </div>
-{% endif %}
 
 <h2>Photos</h2>
 <div class="card">{% if p.photos %}<div class="shots">{% for ph in p.photos %}<div class="shot" style="border-style:solid"><a href="{{ photo_url(ph, 'full') }}" target="_blank" rel="noopener"><img src="{{ photo_url(ph) }}" alt="Photo {{ loop.index }}"></a></div>{% endfor %}</div>
@@ -31,8 +40,8 @@
 <li style="grid-column:1/-1"><b>Top criteria:</b> {{ wants|join('; ') if wants else 'Not chosen yet' }}</li>
 <li style="grid-column:1/-1"><b>In their words:</b> {{ p.pref_unique or 'Nothing written' }}</li>
 <li style="grid-column:1/-1"><b>Where they should live:</b> {{ regions|join('; ') if regions else 'Anywhere' }}</li>
-{% if base == '/admin' %}<li style="grid-column:1/-1"><b>Their private link:</b> <span class="copy" style="display:inline-block;margin-top:6px">{{ settings.public_url }}/me/{{ p.token }}</span></li>
-<li><b>Invited by:</b> {{ p.referred_by or 'Nobody' }}</li><li><b>Last opened their picks:</b> {{ p.last_seen_at|dt or 'Never' }}</li>{% endif %}
+<li style="grid-column:1/-1"><b>Their private link:</b> <span class="copy" style="display:inline-block;margin-top:6px">{{ mine }}</span></li>
+{% if base == '/admin' %}<li><b>Invited by:</b> {{ p.referred_by or 'Nobody' }}</li><li><b>Last opened their picks:</b> {{ p.last_seen_at|dt or 'Never' }}</li>{% endif %}
 </ul></div>
 
 {% for title, fields in choices.PROFILE_SECTIONS %}

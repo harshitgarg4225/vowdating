@@ -164,6 +164,29 @@ class IncomeDocument(Base):
     profile = relationship("Profile", back_populates="documents")
 
 
+class Biodata(Base):
+    """A biodata file a partner uploaded (PDF, Word or a photo of a printout). agents/biodata.py reads it;
+    when the essentials are all there it becomes a profile, otherwise the partner fills in what is missing."""
+    __tablename__ = "biodatas"
+    id = Column(Integer, primary_key=True)
+    partner_id = Column(Integer, ForeignKey("partners.id"), nullable=False, index=True)
+    uploaded_by = Column(Integer, ForeignKey("users.id"), nullable=True)
+    filename = S(200)
+    stored_path = Column(String(400), nullable=False)
+    content_type = S(80)
+    size = Column(Integer, default=0)
+    day = Column(Date, nullable=False, index=True)        # India date of the upload, for the daily limit
+    status = Column(String(10), default="queued")         # queued | needs | created | duplicate | failed
+    read_by = S(10)                                       # rules | claude | "" (could not be read by machine)
+    fields = Column(Text, default="")                     # JSON: what was read off the file, already cleaned
+    missing = S(120)                                      # essentials still needed, comma separated
+    note = S(300)                                         # a line for the partner
+    profile_id = Column(Integer, ForeignKey("profiles.id"), nullable=True)
+    created_at = Column(DateTime, default=now)
+    profile = relationship("Profile")
+    partner = relationship("Partner")
+
+
 class Vendor(Base):
     """A wedding service shown as a pin: pandit, singer, sufi group and so on."""
     __tablename__ = "vendors"

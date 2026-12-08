@@ -451,6 +451,15 @@ tr:last-child td{border-bottom:0} td form{display:inline} td .btn{min-height:36p
 .badge.good{background:var(--accent);color:var(--on-accent)} .badge.warn{background:var(--primary);color:var(--on-primary)} .badge.bad{background:#FFD9D4;color:#8A1A10}
 .badge.muted{color:var(--muted)}
 .empty{padding:24px;color:var(--muted)}
+.drop{position:relative;display:grid;gap:6px;place-items:center;text-align:center;padding:34px 20px;border-radius:26px;border:2.5px dashed #C9C6BA;background:var(--sand);cursor:pointer;transition:background .12s ease,border-color .12s ease}
+.drop:hover,.drop.over{border-color:var(--ink);background:var(--primary-soft)}
+.drop b{font-weight:900;font-size:1.3rem;letter-spacing:-.03em}
+.drop span{color:var(--muted);font-weight:500;font-size:.96rem}
+.drop input{position:absolute;opacity:0;width:1px;height:1px;min-height:0}
+.drop:has(input:focus-visible){outline:3px solid var(--ink);outline-offset:3px}
+.filelist{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px} .filelist:empty{display:none}
+.filelist li{padding:5px 12px;border-radius:99px;background:var(--sand);font-size:.9rem;font-weight:500}
+.filelist li.over{background:#FFD9D4;color:#8A1A10}
 .todo{list-style:none;margin:22px 0 0;padding:0;display:grid;gap:8px;max-width:760px}
 .todo a{display:flex;align-items:center;gap:14px;padding:14px 18px;border-radius:20px;background:#fff;color:var(--muted);font-size:.96rem;text-decoration:none}
 .todo a:hover{box-shadow:inset 0 0 0 2px var(--ink)}

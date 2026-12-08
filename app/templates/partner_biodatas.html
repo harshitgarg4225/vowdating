@@ -1,0 +1,62 @@
+{% extends "dash_base.html" %}
+{% block head %}{% if busy %}<meta http-equiv="refresh" content="4">{% endif %}{% endblock %}
+{% block content %}
+<h1>Upload biodatas</h1>
+<p class="lede">Drop in the biodatas families already send you: a PDF, a Word file, or a clear photo of a printout. Each one becomes a profile in your client list. Up to {{ cap }} a day.</p>
+<div class="tiles">
+<div class="tile"><b>{{ left }}</b><span>Left to upload today</span></div>
+<div class="tile"><b>{{ counts.created }}</b><span>Became profiles</span></div>
+<div class="tile"><b>{{ counts.needs }}</b><span>Need a look from you</span></div>
+</div>
+
+{% if left %}
+<form method="post" action="/partner/biodatas" enctype="multipart/form-data" class="card stack" id="bioform">
+<label class="drop" for="files" id="drop"><b>Choose files, or drop them here</b><span>PDF, Word (.docx), JPG or PNG, up to {{ settings.max_upload_mb }} MB each. {{ left }} more today.</span>
+<input id="files" name="files" type="file" multiple required accept=".pdf,.docx,.jpg,.jpeg,.png,.webp,application/pdf,image/*,application/vnd.openxmlformats-officedocument.wordprocessingml.document"></label>
+<ul class="filelist" id="chosen" aria-live="polite"></ul>
+<div class="field check"><input type="checkbox" id="consent" name="consent" value="1" required><label for="consent">These clients have agreed to share their details for matchmaking and to be contacted on WhatsApp about it.</label></div>
+<div><button class="btn" type="submit" id="biobtn">Upload and read</button></div>
+</form>
+{% else %}
+<div class="card"><h3>That is today's {{ cap }}</h3><p>The count starts again at midnight. Need more in a day? Ask VOW to raise your limit.</p></div>
+{% endif %}
+<p class="fine" style="margin-top:12px;max-width:70ch">{% if ai %}Typed files are read by rules; scans and photos are read by AI. Either way you see what was read before anything goes live.{% else %}Typed PDFs and Word files are read automatically. A photo or a scan cannot be read by machine yet, so for those you type in four things (name, woman or man, date of birth, city) with the picture beside you.{% endif %} Every profile then goes to VOW for review before anyone is shown it.</p>
+
+<h2>Your uploads</h2>
+{% if rows %}
+<div class="table-wrap"><table>
+<thead><tr><th scope="col">File</th><th scope="col">What happened</th><th scope="col">What was read</th><th scope="col">Do</th></tr></thead>
+<tbody>
+{% for b in rows %}<tr>
+<td><a href="/partner/biodatas/{{ b.id }}/file" target="_blank" rel="noopener">{{ b.filename }}</a><br><span class="fine">{{ b.created_at|dt }}</span></td>
+<td>{{ badge(words[b.status][0], words[b.status][1]) }}{% if b.status == 'needs' %}<br><span class="fine">Missing: {{ b.missing }}</span>{% endif %}{% if b.note %}<br><span class="fine">{{ b.note }}</span>{% endif %}</td>
+<td>{{ summary(b) or ('Reading it now' if b.status == 'queued' else 'Nothing yet') }}{% if b.read_by %}<br><span class="fine">Read by {{ 'AI' if b.read_by == 'claude' else 'rules' }}</span>{% endif %}</td>
+<td>{% if b.status == 'created' %}<a class="btn plain" href="/partner/clients/{{ b.profile_id }}">Open profile</a>{% elif b.status in ('needs', 'failed') %}<a class="btn" href="/partner/biodatas/{{ b.id }}">Finish it</a>{% elif b.status == 'duplicate' and b.profile_id %}<a class="btn plain" href="/partner/clients/{{ b.profile_id }}">Open theirs</a>{% endif %}{% if b.status != 'created' and b.status != 'queued' %}<form method="post" action="/partner/biodatas/{{ b.id }}/remove"><button class="btn plain" type="submit">Remove</button></form>{% endif %}</td>
+</tr>{% endfor %}
+</tbody></table></div>
+{% if busy %}<p class="fine" style="margin-top:10px" role="status">Reading. This page refreshes itself every few seconds.</p>{% endif %}
+{% else %}<div class="table-wrap"><p class="empty">Nothing uploaded yet.</p></div>{% endif %}
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  var input = document.getElementById('files'), list = document.getElementById('chosen'), drop = document.getElementById('drop'),
+      form = document.getElementById('bioform'), max = {{ left }};
+  if (!input) return;
+  function show() {
+    list.textContent = '';
+    [].slice.call(input.files).forEach(function (f, i) {
+      var li = document.createElement('li');
+      li.textContent = f.name + (i >= max ? '  (over today’s limit, will be skipped)' : '');
+      if (i >= max) li.className = 'over';
+      list.appendChild(li);
+    });
+  }
+  input.addEventListener('change', show);
+  ['dragenter', 'dragover'].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add('over'); }); });
+  ['dragleave', 'drop'].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.remove('over'); }); });
+  drop.addEventListener('drop', function (e) { if (e.dataTransfer && e.dataTransfer.files.length) { input.files = e.dataTransfer.files; show(); } });
+  form.addEventListener('submit', function () { var b = document.getElementById('biobtn'); b.textContent = 'Uploading...'; b.disabled = true; });
+})();
+</script>
+{% endblock %}

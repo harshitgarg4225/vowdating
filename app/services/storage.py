@@ -1,10 +1,12 @@
-"""Income proofs on disk. On Railway, UPLOAD_DIR points at a volume so files survive deploys."""
+"""Income proofs and biodata files on disk. On Railway, UPLOAD_DIR points at a volume so files survive deploys."""
 import os
 import re
 import uuid
 
 from ..config import settings
 from ..models import IncomeDocument
+
+DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 
 # detected from the first bytes, not from what the browser claims
 SIGNATURES = [(b"%PDF", "application/pdf", ".pdf"), (b"\xff\xd8\xff", "image/jpeg", ".jpg"),
@@ -43,3 +45,28 @@ async def save_income_doc(db, profile, upload, kind: str):
                          filename=re.sub(r"[^\w.\- ]", "_", os.path.basename(upload.filename))[:180])
     db.add(doc)
     return doc
+
+
+async def save_biodata(upload, partner):
+    """Save one uploaded biodata. -> (path, content type, size, clean filename).
+    Raises ValueError with a message fit to show the partner."""
+    name = re.sub(r"[^\w.\- ]", "_", os.path.basename(getattr(upload, "filename", "") or ""))[:180]
+    if not name:
+        raise ValueError("One of the files had no name.")
+    limit = settings.max_upload_mb * 1024 * 1024
+    data = await upload.read(limit + 1)
+    if not data:
+        raise ValueError(f"{name} is empty.")
+    if len(data) > limit:
+        raise ValueError(f"{name} is larger than {settings.max_upload_mb} MB.")
+    ctype, ext = sniff(data[:16])
+    if not ctype and data[:4] == b"PK\x03\x04" and b"word/document.xml" in data:
+        ctype, ext = DOCX, ".docx"
+    if not ctype:
+        raise ValueError(f"{name} is not a PDF, a Word (.docx) file, or a JPG, PNG or WebP picture.")
+    folder = os.path.join(settings.upload_dir, "biodata", partner.slug)
+    os.makedirs(folder, exist_ok=True)
+    path = os.path.join(folder, uuid.uuid4().hex + ext)
+    with open(path, "wb") as fh:
+        fh.write(data)
+    return path, ctype, len(data), name

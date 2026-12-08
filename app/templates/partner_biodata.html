@@ -1,0 +1,26 @@
+{% extends "dash_base.html" %}
+{% from "_fields.html" import field %}
+{% block content %}
+<p><a href="/partner/biodatas">Back to your uploads</a></p>
+<h1>Finish this one</h1>
+<p class="lede">{{ b.filename }}. {% if b.missing %}We could not read: {{ b.missing }}.{% endif %} Fill in what is missing and the profile is made.</p>
+{% if b.note %}<p class="flash" style="margin-top:14px">{{ b.note }}</p>{% endif %}
+{% if errors %}<p class="flash bad" style="margin-top:14px">Some answers need another look.</p>{% endif %}
+<div class="brandgrid">
+<form method="post" action="/partner/biodatas/{{ b.id }}" class="card stack">
+{% for f in fields %}{{ field(f, values.get(f.name), errors.get(f.name)) }}{% endfor %}
+{% if also %}
+<div><span class="label">Also read from the file</span>
+<ul class="facts" style="margin-top:8px">{% for label, value in also %}<li><b>{{ label }}:</b> {{ value }}</li>{% endfor %}</ul>
+<p class="fine" style="margin-top:8px">These are saved with the profile. You can correct them on the client's page afterwards.</p></div>
+{% endif %}
+<div class="row"><button class="btn" type="submit">Create the profile</button></div>
+</form>
+<div class="preview">
+{% if b.content_type.startswith('image/') %}<a href="/partner/biodatas/{{ b.id }}/file" target="_blank" rel="noopener"><img src="/partner/biodatas/{{ b.id }}/file" alt="The uploaded biodata" style="border-radius:22px;width:100%"></a>
+{% elif b.content_type == 'application/pdf' %}<object data="/partner/biodatas/{{ b.id }}/file" type="application/pdf" style="width:100%;height:560px;border-radius:22px;background:#fff"><a class="btn plain" href="/partner/biodatas/{{ b.id }}/file" target="_blank" rel="noopener">Open the file</a></object>
+{% else %}<div class="card"><p>Word files do not preview here.</p><p style="margin-top:10px"><a class="btn small plain" href="/partner/biodatas/{{ b.id }}/file">Download it</a></p></div>{% endif %}
+<p class="fine" style="margin-top:10px">Only you and the VOW team can open this file.</p>
+</div>
+</div>
+{% endblock %}

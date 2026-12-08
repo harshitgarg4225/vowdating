@@ -12,8 +12,8 @@ from .. import choices, geo, membership, memory, seed, track
 from ..config import settings
 from ..dash import F, act, as_int, form, page, row, table
 from ..db import get_db
-from ..models import (Experiment, IncomeDocument, IntroRequest, JobRun, Match, Note, Partner, Payment, Pick, Plan, PlanRequest,
-                      Profile, Unlock, VasEnquiry, Vendor, WalletEntry, WhatsAppMessage, now)
+from ..models import (Biodata, Experiment, IncomeDocument, IntroRequest, JobRun, Match, Note, Partner, Payment, Pick, Plan,
+                      PlanRequest, Profile, Unlock, VasEnquiry, Vendor, WalletEntry, WhatsAppMessage, now)
 from ..security import admin_required
 from ..services import ledger, rates, wallet, whatsapp
 from ..ui import badge, dt, flash, inr, lines, link, render
@@ -101,7 +101,56 @@ def profile_view(pid: int, request: Request, db=Depends(get_db), user=Depends(ad
     from .. import prefs as _prefs
     return render(request, "dash_profile.html", user=user, p=p, title=f"{p.full_name} · {p.code}",
                   wants=[_prefs.describe(c) for c in _prefs.load(p) if _prefs.is_set(c)],
-                  regions=[_prefs.describe_region(r) for r in _prefs.regions(p)], base="/admin", a=membership.allowance(db, p))
+                  regions=[_prefs.describe_region(r) for r in _prefs.regions(p)], base="/admin", a=membership.allowance(db, p),
+                  biodata=db.query(Biodata).filter(Biodata.profile_id == p.id).first())
+
+
+# the whole biodata as one form, for the team or the client's own partner to correct. A number is not
+# demanded here: a profile made from a biodata may not have one yet.
+EDIT_FIELDS = [{**f, "required": False} if f["name"] == "whatsapp" else f for f in choices.PROFILE_FIELDS]
+
+
+def edit_page(request, user, p, base):
+    back_to = f"{base}/{'profiles' if base == '/admin' else 'clients'}/{p.id}"
+    return page(request, user, f"Edit {p.full_name}", links=[("Back without saving", back_to)],
+                intro="Correct anything that is wrong. The person's own answers on their page change the same details.",
+                forms=[form("", back_to + "/edit", EDIT_FIELDS, "Save details", {f["name"]: getattr(p, f["name"]) for f in EDIT_FIELDS})])
+
+
+async def edit_save(request, db, p, base):
+    """Apply an edit of the whole profile. -> a redirect, with what went wrong if anything did."""
+    from ..forms import age_error, parse_fields
+    values, errors = parse_fields(await request.form(), EDIT_FIELDS)
+    if values.get("dob") and age_error(values["dob"], values.get("gender")):
+        errors["dob"] = age_error(values["dob"], values.get("gender"))
+    where = f"/{'profiles' if base == '/admin' else 'clients'}/{p.id}"
+    if errors:
+        flash(request, "Not saved. " + " ".join(dict.fromkeys(errors.values())), "bad")
+        return RedirectResponse(base + where + "/edit", status_code=303)
+    moved = values["current_city"] != p.current_city
+    for name, value in values.items():
+        setattr(p, name, value)
+    if moved or p.lat is None:
+        p.lat, p.lng = geo.pin_for(p.current_city, salt=p.code)
+    db.commit()
+    flash(request, "Details saved.")
+    return RedirectResponse(base + where, status_code=303)
+
+
+@router.get("/profiles/{pid}/edit")
+def profile_edit(pid: int, request: Request, db=Depends(get_db), user=Depends(admin_required)):
+    p = db.get(Profile, pid)
+    if not p:
+        raise HTTPException(404)
+    return edit_page(request, user, p, "/admin")
+
+
+@router.post("/profiles/{pid}/edit")
+async def profile_edit_save(pid: int, request: Request, db=Depends(get_db), user=Depends(admin_required)):
+    p = db.get(Profile, pid)
+    if not p:
+        raise HTTPException(404)
+    return await edit_save(request, db, p, "/admin")
 
 
 @router.post("/profiles/{pid}/grant")

@@ -1,6 +1,7 @@
 """Template helpers shared by every page."""
 import os
 import time
+from datetime import datetime, timedelta
 
 from fastapi.templating import Jinja2Templates
 from markupsafe import Markup, escape
@@ -31,6 +32,9 @@ def inr(n):
 
 
 def dt(v):
+    """A date for people in India. Times are stored in UTC, so a late-evening event is shown on the right day."""
+    if isinstance(v, datetime):
+        v = v + timedelta(hours=5, minutes=30)
     return v.strftime("%d %b %Y") if v else ""
 
 

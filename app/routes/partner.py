@@ -18,12 +18,13 @@ from .. import choices, seed
 from ..config import settings
 from ..dash import F, act, as_int, form, page, row, table
 from ..db import get_db
-from ..models import IntroRequest, Partner, Payment, Plan, PlanRequest, Profile, Unlock, WalletEntry
+from ..models import Biodata, IntroRequest, Partner, Payment, Plan, PlanRequest, Profile, Unlock, WalletEntry
 from ..security import partner_required
 from ..services import ledger, rates, wallet, whatsapp
 from ..tenancy import HEX, readable_on, resolve_brand
 from ..ui import badge, dt, flash, inr, lines, link, render
-from .admin import UPI, decide_request, due, plan_fields, read_sale, request_rows, save_plans, split_rows, start_from_sale, total
+from .admin import (UPI, decide_request, due, edit_page, edit_save, plan_fields, read_sale, request_rows, save_plans, split_rows,
+                    start_from_sale, total)
 from .public import create_profile
 
 router = APIRouter(prefix="/partner", include_in_schema=False)
@@ -191,10 +192,29 @@ def client_view(pid: int, request: Request, db=Depends(get_db), user=Depends(par
     p = db.get(Profile, pid)
     if not p or p.partner_id != user.partner_id:
         raise HTTPException(404)
+    from .. import membership
     from .. import prefs as _prefs
     return render(request, "dash_profile.html", user=user, p=p, title=f"{p.full_name} · {p.code}",
                   wants=[_prefs.describe(c) for c in _prefs.load(p) if _prefs.is_set(c)],
-                  regions=[_prefs.describe_region(r) for r in _prefs.regions(p)], base="/partner")
+                  regions=[_prefs.describe_region(r) for r in _prefs.regions(p)], base="/partner", a=membership.allowance(db, p),
+                  biodata=db.query(Biodata).filter(Biodata.profile_id == p.id).first())
+
+
+def own_client(db, pid, user):
+    p = db.get(Profile, pid)
+    if not p or p.partner_id != user.partner_id:
+        raise HTTPException(404)
+    return p
+
+
+@router.get("/clients/{pid}/edit")
+def client_edit(pid: int, request: Request, db=Depends(get_db), user=Depends(partner_required)):
+    return edit_page(request, user, own_client(db, pid, user), "/partner")
+
+
+@router.post("/clients/{pid}/edit")
+async def client_edit_save(pid: int, request: Request, db=Depends(get_db), user=Depends(partner_required)):
+    return await edit_save(request, db, own_client(db, pid, user), "/partner")
 
 
 # ---------------------------------------------------------------- the VOW network: browse, open, request an intro
