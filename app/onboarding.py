@@ -17,7 +17,7 @@ def Step(key, title, names=None, help="", choice=False, optional=True, when=None
 
 
 ESSENTIAL = [
-    Step("gender", "I am a", choice=True, optional=False),
+    Step("gender", "I am a", choice=True, optional=False, help="Six quick answers and you see your first picks."),
     Step("looking_for", "I am looking for", choice=True, optional=False),
     Step("full_name", "What is your name?", optional=False,
          help="Only our team sees it. The people you are shown to never see your name."),
@@ -103,5 +103,5 @@ def public_facts(profile) -> list:
             v = f"{inches // 12} ft {inches % 12} in"
         elif name == "annual_income_lpa":
             v = f"{v:g} LPA" + (" (verified)" if profile.income_status == "verified" else "")
-        out.append((FIELD[name]["label"].replace(" (cm)", "").replace(" (LPA)", ""), v))
+        out.append((FIELD[name]["label"].replace(" (cm)", "").replace(" (LPA)", "").rstrip("?"), v))
     return out

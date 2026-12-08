@@ -1,56 +1,90 @@
 {% extends "base.html" %}
-{% from "_card.html" import person_card %}
-{% block title %}Your picks · {{ brand.name }}{% endblock %}
+{% from "_card.html" import person_card, pick_actions, tabbar %}
+{% block title %}Today · {{ brand.name }}{% endblock %}
 {% block head %}<meta name="robots" content="noindex">{% endblock %}
 {% set here = brand.base ~ '/me/' ~ m.token %}
 {% set blur = not m.photos %}
+{% set invite = settings.public_url ~ brand.base ~ '/start?ref=' ~ m.code %}
 {% block content %}
 <section class="me">
+<header class="me-top">
+<p class="hello">{{ m.full_name.split()[0] }}, this page is only yours</p>
+<h1>{% if welcome %}You are in. Here are your first picks.{% else %}Today's picks{% endif %}</h1>
+<p class="lede">{{ settings.picks_per_day }} new people every morning, chosen around what you asked for. When you both say interested, we introduce you on WhatsApp.</p>
+<ul class="pills">
+{% if q.streak %}<li>{{ q.streak }}-day streak</li>{% endif %}
+{% if fans %}<li class="hot">{{ fans }} {{ 'person is' if fans == 1 else 'people are' }} interested in you</li>{% endif %}
+<li><a href="{{ here }}/explore">{{ scroll.left }} left in your scroll</a></li>
+</ul>
+</header>
+
 {% for kind, msg in flashes %}<p class="flash {{ 'bad' if kind == 'bad' else '' }}" role="status">{{ msg }}</p>{% endfor %}
-<p class="eyebrow">{{ m.full_name.split()[0] }}, this page is only yours</p>
-<h1 style="margin:8px 0 12px">{% if welcome %}You are in. Here are your first picks.{% else %}Today's picks{% endif %}</h1>
-<p class="lede">{{ settings.picks_per_day }} new people every morning, chosen around what you asked for. Say interested or pass. When two people both say interested, we introduce them on WhatsApp.</p>
-<p class="fine" style="margin-top:10px">Save this page: it is your private link. {% if m.status == 'new' %}Your own profile is being reviewed before others see it.{% endif %}</p>
+
+{% if m.wa_unreachable %}
+<form method="post" action="{{ here }}/number" class="card warn stack">
+<h3>We cannot reach you on WhatsApp</h3>
+<p>Three messages to the number ending {{ m.whatsapp[-4:] }} failed, so we stopped sending and other people are not being shown your profile. Give us a number that works.</p>
+<div class="row"><input type="tel" name="whatsapp" inputmode="tel" autocomplete="tel" placeholder="10-digit mobile" aria-label="WhatsApp number" required style="max-width:240px"><button class="btn small" type="submit">Save number</button></div>
+</form>
+{% endif %}
 
 {% if m.status == 'paused' %}
-<form method="post" action="{{ here }}/resume" class="card stack" style="margin-top:22px"><p>Your profile is paused, so there are no new picks.</p><div><button class="btn" type="submit">I am still looking</button></div></form>
+<form method="post" action="{{ here }}/resume" class="card warn stack"><h3>Your profile is paused</h3><p>Nobody is being shown your profile and there are no new picks.</p><div><button class="btn" type="submit">I am still looking</button></div></form>
+{% elif m.status == 'new' %}
+<p class="fine note">Your own profile is being reviewed before others see it. Save this page: it is your private link.</p>
 {% endif %}
 
-{% macro actions(pk) %}
-{% if pk.action %}<p class="acted" style="margin:14px -24px -24px">{{ 'You said interested.' if pk.action == 'interested' else 'You passed.' }}</p>
-{% else %}<form method="post" action="{{ here }}/pick/{{ pk.id }}" class="row" style="margin-top:16px"><button class="btn" type="submit" name="action" value="interested">Interested</button><button class="btn ghost" type="submit" name="action" value="pass">Pass</button></form>{% endif %}
-{% endmacro %}
+<section class="today" id="today" aria-labelledby="qtitle">
+<p class="eyebrow">Question of the day</p>
+<h2 id="qtitle">{{ q.text }}</h2>
+{% if q.mine %}
+<ul class="bars">{% for option, percent, votes in q.results %}<li{% if option == q.mine %} class="mine"{% endif %}><span class="fill" style="width:{{ percent }}%"></span><span class="label">{{ option }}{% if option == q.mine %} (you){% endif %}</span><b>{{ percent }}%</b></li>{% endfor %}</ul>
+<p class="fine">{{ q.votes }} {{ 'person has' if q.votes == 1 else 'people have' }} answered. People who answer like you move up your picks. A new question arrives tomorrow.</p>
+{% else %}
+<form method="post" action="{{ here }}/answer" class="opts">{% for o in q.options %}<button class="opt" type="submit" name="choice" value="{{ o }}">{{ o }}</button>{% endfor %}</form>
+<p class="fine">One tap. You see how everyone else answered, and people who answer like you move up your picks.</p>
+{% endif %}
+</section>
 
 {% for pk in picks %}
-<article class="pick">{% call person_card(pk.candidate, pk.reasons, blur) %}{{ actions(pk) }}{% endcall %}</article>
+<article class="pick" id="pick-{{ pk.id }}">{% call person_card(pk.candidate, pk.reasons, blur, same.get(pk.id, [])) %}{{ pick_actions(pk, here) }}{% endcall %}</article>
 {% else %}
-{% if m.status != 'paused' %}<div class="card" style="margin-top:22px"><h3>No new picks today.</h3><p>You have seen everyone who fits right now. New members join every day; we will message you when there is someone for you.</p></div>{% endif %}
+{% if m.status != 'paused' %}<div class="card" style="margin-top:22px"><h3>No new picks today</h3><p>You have seen everyone who fits right now. {% if regions %}Widening a circle on your map lets more people in. {% endif %}New members join every day, and we message you when there is someone for you.</p></div>{% endif %}
 {% endfor %}
 
-{% if earlier %}
-<h2 style="margin-top:44px;font-size:1.6rem">Still undecided</h2>
-{% for pk in earlier %}<article class="pick">{% call person_card(pk.candidate, pk.reasons, blur) %}{{ actions(pk) }}{% endcall %}</article>{% endfor %}
+{% if m.status != 'paused' %}
+<a class="card go" href="{{ here }}/explore">
+<h3>{% if scroll.left %}Want more than five? Open your scroll{% else %}Your scroll is used up{% endif %}</h3>
+<p>{% if scroll.left %}{{ scroll.left }} of {{ scroll.allowed }} profiles left, best fits first. {% endif %}Each friend who joins through your link and adds a photo opens {{ scroll.per }} more.</p>
+</a>
 {% endif %}
 
-<h2 style="margin-top:48px;font-size:1.6rem">Make your picks better</h2>
-<div class="card stack" style="margin-top:14px">
+{% if earlier %}
+<h2 class="sub">Still undecided</h2>
+{% for pk in earlier %}<article class="pick" id="pick-{{ pk.id }}">{% call person_card(pk.candidate, pk.reasons, blur, same.get(pk.id, [])) %}{{ pick_actions(pk, here) }}{% endcall %}</article>{% endfor %}
+{% endif %}
+
+<h2 class="sub" id="you">Your profile</h2>
+<div class="card stack">
 <div class="meter" role="progressbar" aria-valuenow="{{ percent }}" aria-valuemin="0" aria-valuemax="100" aria-label="Profile completeness"><span style="width:{{ percent }}%"></span></div>
 <p>Your profile is <b>{{ percent }}%</b> complete. {% if not m.photos %}Add your photos to see theirs and to be shown to others.{% elif todo %}Each answer is one tap and sharpens tomorrow's picks.{% else %}Nothing left to answer.{% endif %}</p>
 <p class="fine">You asked for: {% if wants %}{{ wants|join('; ') }}.{% endif %}{% if m.pref_unique %} In your words: "{{ m.pref_unique }}"{% endif %}{% if not wants and not m.pref_unique %}nothing yet.{% endif %}</p>
+<p class="fine">Where they should live: {% if regions %}{{ regions|join('; ') }}.{% else %}anywhere.{% endif %}</p>
 <div class="row">
 {% if not m.photos or todo or (m.income_status == 'unverified' and not m.documents) %}<a class="btn small" href="{{ brand.base }}/start/next">{{ 'Add photos' if not m.photos else 'Answer the next question' if todo else 'Add income proof' }}</a>{% endif %}
 <a class="btn small ghost" href="{{ brand.base }}/start/prefs">Change what I want</a>
+<a class="btn small ghost" href="{{ brand.base }}/start/regions">Change where</a>
 <a class="btn small ghost" href="{{ brand.base }}/start/photos">My photos ({{ m.photos|length }}/{{ settings.max_photos }})</a>
 </div>
 </div>
 
-<h2 style="margin-top:48px;font-size:1.6rem">Know someone who should be here?</h2>
-<div class="card stack" style="margin-top:14px">
-<p>Send them your link. More good people on the map means better picks for you.{% if invited %} <b>{{ invited }}</b> joined through you so far.{% endif %}</p>
-<p class="copy">{{ settings.public_url }}{{ brand.base }}/start?ref={{ m.code }}</p>
-<p>Want your family to see how you appear? This card has no name, photo or number on it:</p>
-<p class="copy">{{ settings.public_url }}{{ brand.base }}/intro/{{ m.code }}</p>
-<div class="row"><a class="btn small gold" href="https://wa.me/?text={{ ('I am on ' ~ brand.name ~ ' to find someone serious. Join here: ' ~ settings.public_url ~ brand.base ~ '/start?ref=' ~ m.code)|urlencode }}" target="_blank" rel="noopener">Share on WhatsApp</a></div>
+<h2 class="sub" id="invite">Bring a friend, open {{ scroll.per }} more profiles</h2>
+<div class="card glow stack">
+<p>Send a friend your link. When they join and add a photo, {{ scroll.per }} more profiles open in your scroll, every time.{% if scroll.friends %} <b>{{ scroll.friends }}</b> {{ 'friend has' if scroll.friends == 1 else 'friends have' }} joined so far.{% endif %}{% if scroll.waiting %} {{ scroll.waiting }} more joined but {{ 'has' if scroll.waiting == 1 else 'have' }} not added a photo yet.{% endif %}</p>
+<p class="copy">{{ invite }}</p>
+<div class="row"><a class="btn small gold" href="https://wa.me/?text={{ ('I am on ' ~ brand.name ~ ' to find someone serious. Five picks a day, no biodata PDFs. Join here: ' ~ invite)|urlencode }}" target="_blank" rel="noopener">Share on WhatsApp</a></div>
+<p class="fine">Want your family to see how you appear? This card has no name, photo or number on it: {{ settings.public_url }}{{ brand.base }}/intro/{{ m.code }}</p>
 </div>
 </section>
+{{ tabbar(here, tab) }}
 {% endblock %}

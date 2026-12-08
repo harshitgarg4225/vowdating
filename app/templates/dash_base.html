@@ -6,14 +6,11 @@
 <title>{{ title }} · VOW dashboard</title>
 <meta name="robots" content="noindex">
 <link rel="icon" href="/static/img/favicon.svg" type="image/svg+xml">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Manrope:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/static/css/vow.css?v={{ asset_v }}">
 {% block head %}{% endblock %}
 </head>
 <body>
-{% set admin_nav = [('/admin', 'Overview'), ('/admin/profiles', 'Profiles'), ('/admin/income', 'Income checks'), ('/admin/intros', 'Intro requests'), ('/admin/matches', 'Matches'), ('/admin/engines', 'Engines'), ('/admin/enquiries', 'Service enquiries'), ('/admin/vendors', 'Wedding services'), ('/admin/partners', 'Partners'), ('/admin/wallets', 'Partner wallets'), ('/admin/plans', "VOW's plans"), ('/admin/payments', 'Payments'), ('/admin/whatsapp', 'WhatsApp')] %}
+{% set admin_nav = [('/admin', 'Overview'), ('/admin/profiles', 'Profiles'), ('/admin/income', 'Income checks'), ('/admin/intros', 'Intro requests'), ('/admin/matches', 'Matches'), ('/admin/growth', 'Growth'), ('/admin/engines', 'Engines'), ('/admin/memory', 'Memory'), ('/admin/enquiries', 'Service enquiries'), ('/admin/vendors', 'Wedding services'), ('/admin/partners', 'Partners'), ('/admin/payments', 'Payments'), ('/admin/wallets', 'Partner wallets'), ('/admin/rates', 'Prices and limits'), ('/admin/plans', "VOW's plans"), ('/admin/whatsapp', 'WhatsApp')] %}
 {% set partner_nav = [('/partner', 'Overview'), ('/partner/clients', 'Clients'), ('/partner/network', 'Find profiles'), ('/partner/wallet', 'Wallet'), ('/partner/plans', 'Your prices'), ('/partner/sales', 'Your sales'), ('/partner/brand', 'Your brand')] %}
 <div class="dash">
 <aside class="side">

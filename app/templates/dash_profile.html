@@ -2,7 +2,7 @@
 {% block content %}
 <p><a href="{{ base }}/{{ 'profiles' if base == '/admin' else 'clients' }}">Back to the list</a></p>
 <h1>{{ p.full_name }}</h1>
-<p class="lede">Code {{ p.code }} · {{ p.gender }}, {{ p.age }} · {{ badge(p.status) }} {{ badge(p.income_status) }}{% if p.is_demo %} {{ badge('demo') }}{% endif %} · brought in by {{ p.partner.brand_name if p.partner else 'VOW' }}</p>
+<p class="lede">Code {{ p.code }} · {{ p.gender }}, {{ p.age }} · {{ badge(p.status) }} {{ badge(p.income_status) }}{% if p.is_demo %} {{ badge('demo') }}{% endif %}{% if p.wa_unreachable %} {{ badge('WhatsApp unreachable', 'bad') }}{% endif %}{% if p.wa_opt_out %} {{ badge('replied STOP', 'muted') }}{% endif %} · brought in by {{ p.partner.brand_name if p.partner else 'VOW' }}</p>
 
 {% if base == '/admin' %}
 <form method="post" action="/admin/profiles/{{ p.id }}" class="card" style="margin-top:18px">
@@ -23,6 +23,7 @@
 <div class="card"><ul class="facts">
 <li style="grid-column:1/-1"><b>Top criteria:</b> {{ wants|join('; ') if wants else 'Not chosen yet' }}</li>
 <li style="grid-column:1/-1"><b>In their words:</b> {{ p.pref_unique or 'Nothing written' }}</li>
+<li style="grid-column:1/-1"><b>Where they should live:</b> {{ regions|join('; ') if regions else 'Anywhere' }}</li>
 {% if base == '/admin' %}<li style="grid-column:1/-1"><b>Their private link:</b> <span class="copy" style="display:inline-block;margin-top:6px">{{ settings.public_url }}/me/{{ p.token }}</span></li>
 <li><b>Invited by:</b> {{ p.referred_by or 'Nobody' }}</li><li><b>Last opened their picks:</b> {{ p.last_seen_at|dt or 'Never' }}</li>{% endif %}
 </ul></div>

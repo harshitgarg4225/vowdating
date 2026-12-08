@@ -1,9 +1,10 @@
 // The public map: anonymous singles (round burgundy pins) and wedding services (gold diamonds).
+// regions.js draws the visitor's circles on the same map, so the map and the pins are shared.
 (function () {
   var el = document.getElementById('vowmap');
   if (!el || !window.L) return;
   var base = el.dataset.base || '';
-  var map = L.map(el, { scrollWheelZoom: false, minZoom: 4, maxZoom: 12 }).setView([23.4, 79.4], 5);
+  var map = window.vowMap = L.map(el, { scrollWheelZoom: false, minZoom: 4, maxZoom: 12 }).setView([23.4, 79.4], 5);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 12, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
   }).addTo(map);
@@ -25,13 +26,13 @@
     var box = node('div');
     if (p.t === 'single') {
       box.appendChild(node('b', p.who + ', ' + p.age));
-      box.appendChild(node('div', (p.field ? p.field + ' · ' : '') + 'Near ' + p.area));
+      box.appendChild(node('div', (p.field ? p.field + ', near ' : 'Near ') + p.area));
       box.appendChild(node('div', p.verified ? 'Income verified' : 'Income not yet verified'));
       if (p.demo) box.appendChild(node('div', 'Demo pin, not a real person'));
       box.appendChild(node('a', 'Ask for an intro', { class: 'btn small', href: base + '/intro/' + p.code }));
     } else {
       box.appendChild(node('b', p.name));
-      box.appendChild(node('div', p.kind + ' · ' + p.area));
+      box.appendChild(node('div', p.kind + ', ' + p.area));
       if (p.from) box.appendChild(node('div', 'From ' + rupees(p.from)));
       if (p.demo) box.appendChild(node('div', 'Demo listing'));
       box.appendChild(node('a', 'Enquire', { class: 'btn small', href: base + '/services?vendor=' + p.id + '#enquire' }));
@@ -46,6 +47,8 @@
     });
     var count = document.getElementById('pincount');
     if (count) count.textContent = d.pins.length + ' pins on the map';
+    window.vowPins = d.pins;
+    document.dispatchEvent(new Event('vow:pins'));
   });
 
   document.querySelectorAll('[data-layer]').forEach(function (btn) {

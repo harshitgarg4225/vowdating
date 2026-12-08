@@ -1,4 +1,5 @@
-"""Your dashboard: profiles, income checks, intro requests, enquiries, vendors, partners, money, WhatsApp."""
+"""Your dashboard: profiles, income checks, intro requests, enquiries, vendors, partners, money, WhatsApp,
+the engines, the growth funnel with its experiments, and the shared memory."""
 import json
 import os
 
@@ -6,14 +7,14 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import FileResponse, RedirectResponse
 from sqlalchemy import func
 
-from .. import choices, geo, seed
+from .. import choices, geo, memory, seed, track
 from ..config import settings
 from ..dash import F, act, as_int, form, page, row, table
 from ..db import get_db
-from ..models import (IncomeDocument, IntroRequest, JobRun, Match, Partner, Payment, Pick, Plan, Profile, Unlock, VasEnquiry,
-                      Vendor, WalletEntry, WhatsAppMessage, now)
+from ..models import (Experiment, IncomeDocument, IntroRequest, JobRun, Match, Note, Partner, Payment, Pick, Plan, Profile,
+                      Unlock, VasEnquiry, Vendor, WalletEntry, WhatsAppMessage, now)
 from ..security import admin_required
-from ..services import ledger, wallet, whatsapp
+from ..services import ledger, rates, wallet, whatsapp
 from ..ui import badge, dt, flash, inr, lines, link, render
 
 router = APIRouter(prefix="/admin", include_in_schema=False)
@@ -25,11 +26,24 @@ def back(request, path, msg=None, kind="ok"):
     return RedirectResponse("/admin" + path, status_code=303)
 
 
+def total(db, column, *where):
+    return db.query(func.coalesce(func.sum(column), 0)).filter(*where).scalar()
+
+
 def money_in(db):
-    """Everything VOW has been paid: its own sales plus what partners put into their wallets."""
-    direct = db.query(func.coalesce(func.sum(Payment.amount_inr), 0)).filter(Payment.partner_id.is_(None)).scalar()
-    topups = db.query(func.coalesce(func.sum(WalletEntry.amount_inr), 0)).filter(WalletEntry.kind == "topup").scalar()
-    return direct + topups
+    """Everything VOW has actually been paid: its own sales, its share of partner sales once
+    received, and what partners put into their wallets."""
+    return (total(db, Payment.amount_inr, Payment.partner_id.is_(None))
+            + total(db, Payment.platform_share_inr, Payment.partner_id.isnot(None), Payment.settled.is_(True))
+            + total(db, WalletEntry.amount_inr, WalletEntry.kind == "topup"))
+
+
+def due(db, partner_id=None):
+    """VOW's share of partner sales that has not been received yet."""
+    where = [Payment.partner_id.isnot(None), Payment.settled.is_(False)]
+    if partner_id:
+        where.append(Payment.partner_id == partner_id)
+    return total(db, Payment.platform_share_inr, *where)
 
 
 def who(p):
@@ -47,6 +61,8 @@ def overview(request: Request, db=Depends(get_db), user=Depends(admin_required))
         ("Partners awaiting approval", db.query(Partner).filter(Partner.status == "pending").count(), "/admin/partners"),
         ("Picks sent today", db.query(Pick).filter(Pick.day == now().date()).count(), "/admin/engines"),
         ("Money in", inr(money_in(db)), "/admin/payments"),
+        ("Due from partners", inr(due(db)), "/admin/payments"),
+        ("Joined this week", track.total(db, "joined", 7), "/admin/growth"),
     ]
     demo = db.query(Profile).filter(Profile.is_demo.is_(True)).count() + db.query(Vendor).filter(Vendor.is_demo.is_(True)).count()
     recent = [row([dt(p.created_at), who(p), f"{p.gender}, {p.age}", p.current_city,
@@ -80,7 +96,8 @@ def profile_view(pid: int, request: Request, db=Depends(get_db), user=Depends(ad
         raise HTTPException(404)
     from .. import prefs as _prefs
     return render(request, "dash_profile.html", user=user, p=p, title=f"{p.full_name} · {p.code}",
-                  wants=[_prefs.describe(c) for c in _prefs.load(p) if _prefs.is_set(c)], base="/admin")
+                  wants=[_prefs.describe(c) for c in _prefs.load(p) if _prefs.is_set(c)],
+                  regions=[_prefs.describe_region(r) for r in _prefs.regions(p)], base="/admin")
 
 
 @router.post("/profiles/{pid}")
@@ -89,8 +106,8 @@ async def profile_update(pid: int, request: Request, db=Depends(get_db), user=De
     if not p:
         raise HTTPException(404)
     f = await request.form()
-    if f.get("status") in ("new", "active", "paused"):
-        p.status = f.get("status")
+    if f.get("status") in ("new", "active", "paused") and f.get("status") != p.status:
+        p.status, p.paused_from = f.get("status"), ""      # paused by the team: "still looking" sends them back to review
     if f.get("income_status") in ("unverified", "pending", "verified", "rejected"):
         p.income_status = f.get("income_status")
     p.show_on_map = bool(f.get("show_on_map"))
@@ -253,13 +270,17 @@ def partners(request: Request, db=Depends(get_db), user=Depends(admin_required))
         if p.status != "suspended":
             acts.append(act("Suspend", f"/admin/partners/{p.id}", "bad", status="suspended"))
         rows.append(row([lines(link(f"/p/{p.slug}", p.brand_name), f"/p/{p.slug}"),
-                         lines(p.contact_name, "+" + p.whatsapp, p.email), p.city, clients, opened,
+                         lines(p.contact_name, "+" + p.whatsapp, p.email), p.city, clients,
+                         inr(total(db, Payment.amount_inr, Payment.partner_id == p.id)), inr(due(db, p.id)), opened,
                          inr(wallet.balance(db, p.id)), badge(p.status)], acts))
+    share, price = rates.get(db, "platform_share_pct"), rates.get(db, "unlock_price_inr")
     return page(request, user, "Partners",
-                intro=f"Resellers who run VOW under their own brand. They set their own prices and keep what they charge. "
-                      f"You charge them {inr(settings.unlock_price_inr)} for each VOW profile they open. Send them to /partners to apply.",
-                links=[("Partner wallets", "/admin/wallets")],
-                tables=[table("", ["Brand", "Contact", "City", "Clients", "Profiles opened", "Wallet", "Status"], rows, "No partners yet.")])
+                intro=f"Matchmakers who run VOW under their own brand and set their own prices. Of what they collect, "
+                      f"{share}% is yours and {100 - share}% is theirs. On top of that, each VOW profile they open costs "
+                      f"them {inr(price)} from their wallet. Send them to /partners to apply.",
+                links=[("Partner wallets", "/admin/wallets"), ("Change prices and shares", "/admin/rates")],
+                tables=[table("", ["Brand", "Contact", "City", "Clients", "Their sales", "Due to you", "Profiles opened", "Wallet", "Status"],
+                              rows, "No partners yet.")])
 
 
 @router.post("/partners/{pid}")
@@ -333,21 +354,83 @@ async def read_sale(request, db, partner_id):
                 amount_inr=amount, method=f.get("method") or "", reference=f.get("reference") or "", note=f.get("note") or ""), None
 
 
+def split_rows(q, mine=False):
+    """Partner sales with the split. `mine` is the partner's own view (no partner column, no buttons)."""
+    rows = []
+    for p in q.order_by(Payment.id.desc()).limit(300):
+        pct = p.share_pct or 0
+        cells = [dt(p.created_at)] + ([] if mine else [p.partner.brand_name if p.partner else ""]) + [
+            p.profile.code if p.profile else "", choices.PLAN_LABEL.get(p.plan_kind, p.plan_kind), inr(p.amount_inr),
+            f"{inr(p.partner_share_inr)} ({100 - pct}%)", f"{inr(p.platform_share_inr)} ({pct}%)",
+            lines(p.method, p.reference), badge("settled" if p.settled else "due")]
+        acts = [act("Mark received", f"/admin/payments/{p.id}/settle", "good")] if not mine and not p.settled else []
+        rows.append(row(cells, acts))
+    return rows
+
+
 @router.get("/payments")
 def payments(request: Request, db=Depends(get_db), user=Depends(admin_required)):
     direct = db.query(Payment).filter(Payment.partner_id.is_(None))
-    opened = -db.query(func.coalesce(func.sum(WalletEntry.amount_inr), 0)).filter(WalletEntry.kind == "unlock").scalar()
-    topups = db.query(func.coalesce(func.sum(WalletEntry.amount_inr), 0)).filter(WalletEntry.kind == "topup").scalar()
-    tiles = [("Your direct sales", inr(db.query(func.coalesce(func.sum(Payment.amount_inr), 0)).filter(Payment.partner_id.is_(None)).scalar()), "#"),
-             ("Paid in by partners", inr(topups), "/admin/wallets"), ("Used by partners", inr(opened), "/admin/wallets")]
+    by_partners = db.query(Payment).filter(Payment.partner_id.isnot(None))
+    tiles = [("Your direct sales", inr(total(db, Payment.amount_inr, Payment.partner_id.is_(None))), "#"),
+             ("Your share of partner sales", inr(total(db, Payment.platform_share_inr, Payment.partner_id.isnot(None))), "#"),
+             ("Still due from partners", inr(due(db)), "#"),
+             ("Paid into wallets", inr(total(db, WalletEntry.amount_inr, WalletEntry.kind == "topup")), "/admin/wallets")]
     rec = form("Record a direct sale", "/admin/payments", [
         F("profile_code", "Profile code", placeholder="Optional"),
         F("plan_kind", "Plan", "select", options=choices.PLAN_KINDS, required=True),
         F("amount_inr", "Amount collected (₹)", "number", min=1, required=True),
         F("method", "How", "select", options=choices.PAY_METHODS), F("reference", "Reference", placeholder="UPI ref, receipt no."),
-        F("note", "Note")], "Record sale", intro="For members who pay VOW directly. Partner money is under Partner wallets.")
+        F("note", "Note")], "Record sale", intro="For members who pay VOW directly. Partners record their own sales on their dashboard.")
+    share = rates.get(db, "platform_share_pct")
     return page(request, user, "Payments", tiles=tiles, forms=[rec],
-                tables=[table("Direct sales", SALE_COLUMNS, sale_rows(direct), "No sales recorded yet.")])
+                intro=f"Partners collect from their clients and record each sale. {share}% of it is yours, fixed at the moment "
+                      "the sale is recorded. Mark it received when the partner pays you.",
+                links=[("Change prices and shares", "/admin/rates"), ("Partner wallets", "/admin/wallets")],
+                tables=[table("Partner sales", ["When", "Partner", "Client", "Plan", "Collected", "Partner keeps", "Your share", "How", "Your share is"],
+                              split_rows(by_partners), "No partner has recorded a sale yet."),
+                        table("Direct sales", SALE_COLUMNS, sale_rows(direct), "No sales recorded yet.")])
+
+
+@router.post("/payments/{pid}/settle")
+def payment_settle(pid: int, request: Request, db=Depends(get_db), user=Depends(admin_required)):
+    p = db.get(Payment, pid)
+    if p and p.partner_id:
+        p.settled = True
+        db.commit()
+    return back(request, "/payments", "Marked as received.")
+
+
+# ---------------------------------------------------------------- the numbers you set yourself (services/rates.py)
+RATE_FIELDS = [
+    ("platform_share_pct", "Your share of partner sales (%)", "Partners keep the rest. Applies to sales recorded from now on."),
+    ("unlock_price_inr", "Price to open one VOW profile (₹)", "Charged to the partner's wallet, on top of the share."),
+    ("free_scroll", "Free profiles in a member's scroll", "How many a new member may scroll before they are asked to invite."),
+    ("scroll_per_referral", "More profiles per friend who joins", "Unlocked when a friend joins through their link and adds a photo."),
+]
+
+
+@router.get("/rates")
+def rates_page(request: Request, db=Depends(get_db), user=Depends(admin_required)):
+    fields = [F(key, label, "number", min=rates.LIMITS[key][0], max=rates.LIMITS[key][1], required=True, help=hint)
+              for key, label, hint in RATE_FIELDS]
+    values = {key: rates.get(db, key) for key, _, _ in RATE_FIELDS}
+    share, price = values["platform_share_pct"], values["unlock_price_inr"]
+    return page(request, user, "Prices and limits",
+                intro=f"Right now: a partner keeps {100 - share}% of what they collect and you get {share}%. Opening a VOW "
+                      f"profile costs them {inr(price)} on top. Change any number here; it takes effect at once.",
+                forms=[form("", "/admin/rates", fields, "Save", values)])
+
+
+@router.post("/rates")
+async def rates_save(request: Request, db=Depends(get_db), user=Depends(admin_required)):
+    f = await request.form()
+    new = {key: as_int(f.get(key), *rates.LIMITS[key]) for key, _, _ in RATE_FIELDS}
+    if any(v is None for v in new.values()):
+        return back(request, "/rates", "Every box needs a whole number in its range (the share is 0 to 100).", "bad")
+    for key, value in new.items():
+        rates.put(db, key, value)
+    return back(request, "/rates", "Saved. New sales and new profile opens use these numbers.")
 
 
 @router.post("/payments")
@@ -371,7 +454,8 @@ def wallets(request: Request, db=Depends(get_db), user=Depends(admin_required)):
         F("partner_id", "Partner", "select", options=options, required=True),
         F("amount_inr", "Amount (₹)", "number", min=-1000000, max=10000000, required=True, help="Use a minus sign to correct a mistake."),
         F("note", "Reference or note", placeholder="UPI ref")], "Add to wallet",
-        intro=f"A partner pays you, you record it here, and their wallet goes up. Each VOW profile they open takes {inr(settings.unlock_price_inr)} off.")
+        intro=f"A partner pays you, you record it here, and their wallet goes up. Each VOW profile they open takes "
+              f"{inr(rates.get(db, 'unlock_price_inr'))} off. Their share of sales is separate: see Payments.")
     limit = form("Let a partner run a tab", "/admin/wallets/limit", [
         F("partner_id", "Partner", "select", options=options, required=True),
         F("credit_limit_inr", "May go below zero by (₹)", "number", min=0, max=1000000, required=True)], "Save limit",
@@ -403,6 +487,20 @@ async def wallet_limit(request: Request, db=Depends(get_db), user=Depends(admin_
 
 
 # ---------------------------------------------------------------- engines (app/jobs.py)
+REACTIONS = [
+    ("Two people both say interested", "Creates the introduction, messages both, alerts you."),
+    ("Someone says interested in a member", "That person moves to the front of the member's next picks."),
+    ("A member replies on WhatsApp in plain words", "\"Pause\", \"still looking\" or \"we got engaged\" updates the profile. "
+     "Anything else comes to you. STOP ends all messages."),
+    ("Three WhatsApp messages in a row fail", "Stops messaging that number and hides the profile from picks until they fix it."),
+    ("A member goes quiet for two weeks", "They drop down everyone's picks. At 45 days the freshness sweep pauses them."),
+    ("A friend joins through a member's link and adds a photo", "Opens more of that member's scroll."),
+    ("A member answers the question of the day", "Shared answers lift a match and show on the card as \"you both said\"."),
+    ("A member draws regions on the map", "Picks and the scroll only show people inside those circles."),
+    ("A partner records a sale", "Your share is fixed at that moment and shows as due until you mark it received."),
+    ("A partner opens a VOW profile", "Their wallet is charged the price you set; no balance, no open."),
+]
+
 @router.get("/engines")
 def engines(request: Request, db=Depends(get_db), user=Depends(admin_required)):
     from .. import jobs
@@ -416,8 +514,12 @@ def engines(request: Request, db=Depends(get_db), user=Depends(admin_required)):
     tiles = [("Scheduler", "On" if settings.jobs_enabled else "Off", "#"), ("WhatsApp sending", "On" if whatsapp.configured() else "Off", "/admin/whatsapp"),
              ("AI (Claude)", "On" if settings.anthropic_api_key else "Off", "#")]
     return page(request, user, "Engines", tiles=tiles,
-                intro="What runs in the background, every day, without you. Each engine runs once a day at its time and can be run by hand.",
-                tables=[table("", ["Engine", "What it does", "When", "Last run", "State"], rows)])
+                intro="What runs without you. The first table runs on a clock. The second reacts the moment something "
+                      "happens, and each reaction feeds the next: a dead number hides a profile, a reply brings it back, "
+                      "a friend joining opens more of the scroll.",
+                tables=[table("On a clock", ["Engine", "What it does", "When", "Last run", "State"], rows),
+                        table("The moment something happens", ["When this happens", "The product does this"],
+                              [row(list(r)) for r in REACTIONS])])
 
 
 @router.post("/engines/{key}")
@@ -487,3 +589,123 @@ async def wa_test(request: Request, db=Depends(get_db), user=Depends(admin_requi
     params = [x.strip() for x in (f.get("params") or "").split(",") if x.strip()]
     m = whatsapp.send_event(db, event, f.get("number") or "", params)
     return back(request, "/whatsapp", f"Result: {m.status}", "ok" if m.status == "sent" else "bad")
+
+
+# ---------------------------------------------------------------- growth: the funnel, experiments, and the agent
+@router.get("/growth")
+def growth(request: Request, db=Depends(get_db), user=Depends(admin_required)):
+    funnel = [row([label, today, week, before, month]) for label, today, week, before, month in track.funnel(db)]
+    exps = []
+    for e in db.query(Experiment).order_by(Experiment.id.desc()).limit(200):
+        acts = [act("Start", f"/admin/growth/{e.id}", "good", status="running")] if e.status == "proposed" else []
+        if e.status in ("proposed", "running"):
+            acts.append(act("Drop", f"/admin/growth/{e.id}", status="dropped"))
+        exps.append(row([dt(e.created_at), lines(e.name, "From the growth agent" if e.source == "agent" else ""), e.hypothesis,
+                         e.metric, e.result, badge(e.status, {"running": "warn", "won": "good", "lost": "bad"}.get(e.status))], acts))
+    add = form("Log an experiment", "/admin/growth", [
+        F("name", "Name", required=True, maxlength=120), F("metric", "The one number it should move", maxlength=80,
+                                                          placeholder="Joined through a friend's link"),
+        F("hypothesis", "If we ..., then ... because ...", "textarea", maxlength=1500)], "Add as proposed")
+    open_ = [(str(e.id), e.name) for e in db.query(Experiment).filter(Experiment.status == "running")]
+    close = form("Close a running experiment", "/admin/growth/close", [
+        F("id", "Experiment", "select", options=open_, required=True),
+        F("status", "It", "select", options=[("won", "Won"), ("lost", "Lost")], required=True),
+        F("result", "What happened, with the number", "textarea", maxlength=1500, required=True)], "Save result",
+        intro="Write what actually happened. The growth agent reads every result before it proposes the next idea, "
+              "so a lost experiment is never tried again.")
+    ask = form("", "/admin/growth/ask", [], "Ask the growth agent",
+               intro="It reads the funnel, every experiment below and the Growth notes in Memory, then proposes one."
+               + ("" if settings.anthropic_api_key else " Needs ANTHROPIC_API_KEY in Railway."))
+    return page(request, user, "Growth",
+                intro="Every step a person takes is counted here, with no personal detail. One experiment runs at a time.",
+                top_tables=[table("Funnel", ["Step", "Today", "Last 7 days", "7 days before", "Last 30 days"], funnel),
+                            table("Experiments", ["Logged", "Name", "Hypothesis", "Metric", "Result", "State"], exps,
+                                  "No experiments yet. Log the first one, or ask the agent.")],
+                forms=([close] if open_ else []) + [add, ask])
+
+
+@router.post("/growth")
+async def growth_add(request: Request, db=Depends(get_db), user=Depends(admin_required)):
+    f = await request.form()
+    name = (f.get("name") or "").strip()
+    if len(name) < 3:
+        return back(request, "/growth", "Give the experiment a name.", "bad")
+    db.add(Experiment(name=name[:120], hypothesis=(f.get("hypothesis") or "").strip()[:1500],
+                      metric=(f.get("metric") or "").strip()[:80], source="you"))
+    db.commit()
+    return back(request, "/growth", "Logged.")
+
+
+@router.post("/growth/ask")
+def growth_ask(request: Request, db=Depends(get_db), user=Depends(admin_required)):
+    from agents import growth as agent
+    try:
+        result = agent.run(db, force=True)
+    except Exception as exc:  # the agent talks to an outside API; show the reason instead of a crash page
+        return back(request, "/growth", f"The growth agent failed: {type(exc).__name__}", "bad")
+    return back(request, "/growth", f"Growth agent: {result}", "bad" if result.startswith("skipped") else "ok")
+
+
+@router.post("/growth/close")
+async def growth_close(request: Request, db=Depends(get_db), user=Depends(admin_required)):
+    f = await request.form()
+    e, result = db.get(Experiment, as_int(f.get("id")) or 0), (f.get("result") or "").strip()
+    if not e or f.get("status") not in ("won", "lost") or not result:
+        return back(request, "/growth", "Pick the experiment, say whether it won, and write what happened.", "bad")
+    e.status, e.result = f.get("status"), result[:1500]
+    db.add(Note(dept="growth", kind="lesson" if e.status == "won" else "mistake",
+                text=f"Experiment \"{e.name}\" {e.status}: {result[:400]}"))      # so every agent remembers it
+    db.commit()
+    return back(request, "/growth", "Result saved, and filed under Growth in Memory.")
+
+
+@router.post("/growth/{eid}")
+async def growth_update(eid: int, request: Request, db=Depends(get_db), user=Depends(admin_required)):
+    e, status = db.get(Experiment, eid), (await request.form()).get("status")
+    if e and status in ("running", "dropped"):
+        if status == "running" and db.query(Experiment).filter(Experiment.status == "running", Experiment.id != eid).count():
+            return back(request, "/growth", "One experiment at a time. Close the running one first.", "bad")
+        e.status = status
+        db.commit()
+    return back(request, "/growth", "Saved.")
+
+
+# ---------------------------------------------------------------- shared memory (app/memory.py)
+@router.get("/memory")
+def memory_page(request: Request, db=Depends(get_db), user=Depends(admin_required)):
+    tables = []
+    for key, label in memory.DEPARTMENTS:
+        rows = [row([badge(n.kind, {"rule": "good", "mistake": "bad", "lesson": "warn"}.get(n.kind)), n.text, dt(n.created_at)],
+                    [act("Remove", f"/admin/memory/{n.id}/delete")])
+                for n in db.query(Note).filter(Note.dept == key).order_by(Note.id)]
+        tables.append(table(label, ["Kind", "Note", "Added"], rows, "No notes yet."))
+    add = form("Add a note", "/admin/memory", [
+        F("dept", "Department", "select", options=memory.DEPARTMENTS, required=True),
+        F("kind", "Kind", "select", options=[(k, k.capitalize()) for k in memory.KINDS], required=True),
+        F("text", "The note", "textarea", maxlength=600, required=True,
+          placeholder="One rule, lesson or mistake. Write the recipe, not the story.")], "Add note")
+    return page(request, user, "Memory",
+                intro="What the product has learnt, filed by department. Each agent reads its own department before it acts: "
+                      "the growth agent reads Growth, the reply engine reads Operations. Label a mistake as a mistake so "
+                      "it is not repeated as if it had worked.",
+                forms=[add], tables=tables)
+
+
+@router.post("/memory")
+async def memory_add(request: Request, db=Depends(get_db), user=Depends(admin_required)):
+    f = await request.form()
+    text = (f.get("text") or "").strip()
+    if f.get("dept") not in dict(memory.DEPARTMENTS) or f.get("kind") not in memory.KINDS or len(text) < 5:
+        return back(request, "/memory", "Pick a department and a kind, and write the note.", "bad")
+    db.add(Note(dept=f.get("dept"), kind=f.get("kind"), text=text[:600]))
+    db.commit()
+    return back(request, "/memory", "Noted.")
+
+
+@router.post("/memory/{nid}/delete")
+def memory_delete(nid: int, request: Request, db=Depends(get_db), user=Depends(admin_required)):
+    n = db.get(Note, nid)
+    if n:
+        db.delete(n)
+        db.commit()
+    return back(request, "/memory", "Removed.")

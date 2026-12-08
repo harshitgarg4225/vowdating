@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Where should they live · {{ brand.name }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css">{% endblock %}
+{% block content %}
+<section class="wiz wide">
+<div class="bar" role="progressbar" aria-valuenow="{{ progress }}" aria-valuemin="0" aria-valuemax="100" aria-label="How far along you are"><span style="width:{{ progress }}%"></span></div>
+<form method="post" action="{{ brand.base }}/start/regions" class="stack" style="gap:20px">
+<h1 class="q">Where should they live?</h1>
+<p class="lede">Tap the map to drop up to {{ max_regions }} circles, then slide to set how far around each one. We only show you people inside them.</p>
+<div class="mapbox pick" id="regionmap" data-lat="{{ m.lat if m.lat is not none else '' }}" data-lng="{{ m.lng if m.lng is not none else '' }}" role="application" aria-label="Map. Tap to add a circle."></div>
+<div id="regions" data-max="{{ max_regions }}">
+<div class="field"><label for="region_city">Or type a city</label>
+<div class="row" style="flex-wrap:nowrap"><input id="region_city" list="region_cities" placeholder="Patiala" autocomplete="off"><button class="btn small ghost" type="button" id="region_add">Add circle</button></div>
+<datalist id="region_cities">{% for name, lat, lng in city_points %}<option value="{{ name }}">{% endfor %}</datalist></div>
+<ol class="circles" id="region_list"></ol>
+<p class="fine" id="region_note" role="status"></p>
+<input type="hidden" name="regions" id="region_value" value='{{ regions|tojson }}'>
+</div>
+<div class="row"><button class="btn" type="submit">Save and continue</button><button class="btn ghost" type="submit" name="anywhere" value="1">Anywhere is fine</button></div>
+</form>
+<div class="row wiz-foot"><a href="{{ brand.base }}{{ '/start/prefs' if first_run else '/me/' ~ m.token }}">Back</a><span></span></div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script id="city_points" type="application/json">{{ city_points|tojson }}</script>
+<script src="/static/vendor/leaflet/leaflet.js"></script>
+<script src="/static/js/regions.js?v={{ asset_v }}"></script>
+{% endblock %}

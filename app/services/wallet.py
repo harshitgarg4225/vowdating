@@ -1,14 +1,13 @@
 """The reseller model, GoHighLevel style.
 
-A partner buys from VOW at a fixed cost and resells at any price. The one thing VOW charges for
-today is opening a profile that VOW onboarded: PROFILE_UNLOCK_INR (50) each. Charges come out of
-the partner's wallet; you record a top-up when they pay you. What they charge their own clients
-is their business and stays 100% theirs.
+On top of the revenue share (services/ledger.py), a partner pays VOW a price you set
+(Prices and limits in the dashboard) each time they open a profile that VOW onboarded. The charge
+comes out of the partner's prepaid wallet; you record a top-up when they pay you.
 """
 from sqlalchemy import func
 
-from ..config import settings
 from ..models import Unlock, WalletEntry
+from . import rates
 
 
 def balance(db, partner_id: int) -> int:
@@ -39,7 +38,7 @@ def unlock(db, partner, profile, user_id=None):
     done = db.query(Unlock).filter(Unlock.partner_id == partner.id, Unlock.profile_id == profile.id).first()
     if done:
         return done
-    price = settings.unlock_price_inr
+    price = rates.get(db, "unlock_price_inr")
     if spendable(db, partner) < price:
         raise ValueError(f"Your wallet is short. Opening a profile costs ₹{price}; add money to your wallet first.")
     u = Unlock(partner_id=partner.id, profile_id=profile.id, price_inr=price)

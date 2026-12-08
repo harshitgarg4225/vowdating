@@ -48,3 +48,26 @@ def pin_for(city: str, lat=None, lng=None, salt: str = ""):
         return approx(lat, lng, salt)
     c = lookup(city)
     return approx(c[0], c[1], salt) if c else (None, None)
+
+
+def km(lat1, lng1, lat2, lng2) -> float:
+    """Distance between two points on the map, in kilometres."""
+    import math
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    a = math.sin((p2 - p1) / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(math.radians(lng2 - lng1) / 2) ** 2
+    return 6371 * 2 * math.asin(math.sqrt(a))
+
+
+def nearest(lat, lng) -> str:
+    """Name of the closest city we know, to describe a point in words."""
+    return min(CITIES, key=lambda c: km(lat, lng, *CITIES[c])).title()
+
+
+def city_points() -> list:
+    """[[name, lat, lng]], one name per place, for the region picker."""
+    seen, out = set(), []
+    for name, spot in CITIES.items():
+        if spot not in seen:
+            seen.add(spot)
+            out.append([name.title(), spot[0], spot[1]])
+    return sorted(out)

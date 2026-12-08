@@ -1,13 +1,13 @@
-"""A reseller's dashboard: their brand, their prices, their clients, the VOW network and their wallet.
+"""A partner's dashboard: their brand, their prices, their clients, the VOW network, their wallet and sales.
 
-The partner charges clients whatever they like and keeps all of it. VOW charges the partner a
-fixed cost for what they use: PROFILE_UNLOCK_INR for each VOW-onboarded profile they open.
+The partner sets any price for their clients. Of what they collect, VOW's share is platform_share_pct
+(40) and the rest (60) is theirs. On top, opening a profile that VOW onboarded costs unlock_price_inr
+from their wallet. Both numbers are set in the admin dashboard under Prices and limits.
 """
 import re
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse
-from sqlalchemy import func
 
 from .. import choices, seed
 from ..config import settings
@@ -15,14 +15,18 @@ from ..dash import F, as_int, form, page, row, table
 from ..db import get_db
 from ..models import IntroRequest, Partner, Payment, Plan, Profile, Unlock, WalletEntry
 from ..security import partner_required
-from ..services import ledger, wallet, whatsapp
+from ..services import ledger, rates, wallet, whatsapp
 from ..tenancy import HEX, resolve_brand
 from ..ui import badge, dt, flash, inr, lines, link, render
-from .admin import SALE_COLUMNS, plan_fields, read_sale, sale_rows, save_plans
+from .admin import due, plan_fields, read_sale, save_plans, split_rows, total
 from .public import create_profile
 
 router = APIRouter(prefix="/partner", include_in_schema=False)
-PRICE = settings.unlock_price_inr
+
+
+def terms(db):
+    """-> (VOW's share in percent, price to open one VOW profile)."""
+    return rates.get(db, "platform_share_pct"), rates.get(db, "unlock_price_inr")
 
 
 def back(request, path, msg=None, kind="ok"):
@@ -34,17 +38,20 @@ def back(request, path, msg=None, kind="ok"):
 @router.get("")
 def overview(request: Request, db=Depends(get_db), user=Depends(partner_required)):
     p = user.partner
-    sales = db.query(func.coalesce(func.sum(Payment.amount_inr), 0)).filter(Payment.partner_id == p.id).scalar()
+    share, price = terms(db)
     tiles = [("Clients", db.query(Profile).filter(Profile.partner_id == p.id).count(), "/partner/clients"),
+             ("You collected", inr(total(db, Payment.amount_inr, Payment.partner_id == p.id)), "/partner/sales"),
+             ("Yours to keep", inr(total(db, Payment.partner_share_inr, Payment.partner_id == p.id)), "/partner/sales"),
+             ("Due to VOW", inr(due(db, p.id)), "/partner/sales"),
              ("Wallet balance", inr(wallet.balance(db, p.id)), "/partner/wallet"),
-             ("VOW profiles opened", db.query(Unlock).filter(Unlock.partner_id == p.id).count(), "/partner/network"),
-             ("Your sales", inr(sales), "/partner/sales")]
+             ("VOW profiles opened", db.query(Unlock).filter(Unlock.partner_id == p.id).count(), "/partner/network")]
     notice = {"pending": "Your application is being reviewed. Set up your brand and prices now; your page goes live once approved.",
               "suspended": "Your page is paused. Message us to sort it out."}.get(p.status, "")
     return page(request, user, p.brand_name, tiles=tiles, notice=notice,
                 intro=lines(f"Your page: {settings.public_url}/p/{p.slug}",
-                            "Clients who join through it are yours. Charge them what you like; all of it is yours.",
-                            f"VOW charges you only for what you use: {inr(PRICE)} for each VOW profile you open."),
+                            f"Clients who join through it are yours. Charge them what you like: you keep {100 - share}% "
+                            f"and VOW's share is {share}%.",
+                            f"Opening a profile from the VOW network costs {inr(price)} from your wallet, on top."),
                 links=[("Open your page", f"/p/{p.slug}"), ("Find profiles for a client", "/partner/network"),
                        ("Add a client", "/partner/clients/new")])
 
@@ -91,8 +98,8 @@ def plans(request: Request, db=Depends(get_db), user=Depends(partner_required)):
     seed.ensure_plans(db, user.partner_id)
     fields, values = plan_fields(db.query(Plan).filter(Plan.partner_id == user.partner_id).all())
     return page(request, user, "Your prices",
-                intro="What you charge your clients. Tick the plans you offer; they show on your page. "
-                      "Clients pay you directly and you keep all of it.",
+                intro="What you charge your clients. Tick the plans you offer; they show on your page. Clients pay you "
+                      f"directly; you keep {100 - terms(db)[0]}% of each sale.",
                 forms=[form("", "/partner/plans", fields, "Save prices", values)])
 
 
@@ -138,7 +145,8 @@ def client_view(pid: int, request: Request, db=Depends(get_db), user=Depends(par
         raise HTTPException(404)
     from .. import prefs as _prefs
     return render(request, "dash_profile.html", user=user, p=p, title=f"{p.full_name} · {p.code}",
-                  wants=[_prefs.describe(c) for c in _prefs.load(p) if _prefs.is_set(c)], base="/partner")
+                  wants=[_prefs.describe(c) for c in _prefs.load(p) if _prefs.is_set(c)],
+                  regions=[_prefs.describe_region(r) for r in _prefs.regions(p)], base="/partner")
 
 
 # ---------------------------------------------------------------- the VOW network: browse, open, request an intro
@@ -164,7 +172,7 @@ def network(request: Request, looking: str = "", city: str = "", client: int = 0
         cards = [(p, None, "") for p in sorted(people, key=lambda p: -p.id)]
     return render(request, "partner_network.html", user=user, title="Find profiles", cards=cards[:120], mine=mine,
                   for_client=for_client, looking=looking, city=city, opened=wallet.unlocked_ids(db, user.partner_id),
-                  balance=wallet.balance(db, user.partner_id), spendable=wallet.spendable(db, user.partner), price=PRICE)
+                  balance=wallet.balance(db, user.partner_id), spendable=wallet.spendable(db, user.partner), price=terms(db)[1])
 
 
 @router.post("/network/{pid}/open")
@@ -213,11 +221,12 @@ def wallet_page(request: Request, db=Depends(get_db), user=Depends(partner_requi
     rows = [row([dt(e.created_at), {"topup": "Money added", "unlock": "Profile opened", "adjust": "Adjustment"}.get(e.kind, e.kind),
                  e.note, inr(e.amount_inr)])
             for e in db.query(WalletEntry).filter(WalletEntry.partner_id == p.id).order_by(WalletEntry.id.desc()).limit(300)]
+    price = terms(db)[1]
     tiles = [("Balance", inr(wallet.balance(db, p.id)), "#"), ("You can spend", inr(max(0, wallet.spendable(db, p))), "#"),
-             ("Cost per profile", inr(PRICE), "#")]
+             ("Cost per profile", inr(price), "#")]
     return page(request, user, "Wallet", tiles=tiles,
-                intro=f"Opening a VOW profile costs {inr(PRICE)}, taken from this wallet. To add money, pay VOW and send "
-                      "us the reference; your balance updates when we record it.",
+                intro=f"Opening a VOW profile costs {inr(price)}, taken from this wallet. To add money, pay VOW and send "
+                      "us the reference; your balance updates when we record it. Your sales are separate: see Your sales.",
                 tables=[table("Activity", ["When", "What", "Note", "Amount"], rows, "Nothing yet.")])
 
 
@@ -228,9 +237,17 @@ def sales(request: Request, db=Depends(get_db), user=Depends(partner_required)):
         F("plan_kind", "Plan", "select", options=choices.PLAN_KINDS, required=True),
         F("amount_inr", "Amount you collected (₹)", "number", min=1, required=True),
         F("method", "How", "select", options=choices.PAY_METHODS), F("reference", "Reference", placeholder="UPI ref, receipt no."),
-        F("note", "Note")], "Record sale", intro="Your own books: what clients paid you. All of it is yours; VOW takes no cut.")
+        F("note", "Note")], "Record sale",
+        intro=f"Record each payment a client makes to you. You keep {100 - terms(db)[0]}%; VOW's share is {terms(db)[0]}%, "
+              "fixed when you record the sale. It shows as due until VOW marks it received.")
     q = db.query(Payment).filter(Payment.partner_id == user.partner_id)
-    return page(request, user, "Your sales", forms=[rec], tables=[table("", SALE_COLUMNS, sale_rows(q), "No sales recorded yet.")])
+    pid = user.partner_id
+    tiles = [("You collected", inr(total(db, Payment.amount_inr, Payment.partner_id == pid)), "#"),
+             ("Yours to keep", inr(total(db, Payment.partner_share_inr, Payment.partner_id == pid)), "#"),
+             ("Due to VOW", inr(due(db, pid)), "#")]
+    return page(request, user, "Your sales", tiles=tiles, forms=[rec],
+                tables=[table("", ["When", "Client", "Plan", "Collected", "You keep", "VOW's share", "How", "VOW's share is"],
+                              split_rows(q, mine=True), "No sales recorded yet.")])
 
 
 @router.post("/sales")

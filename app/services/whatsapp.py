@@ -74,12 +74,15 @@ def send_event(db, event: str, to: str, params: list, name: str = "", template: 
     msg = WhatsAppMessage(direction="out", provider=settings.wa_provider or "none", number=to or "",
                           template=template or settings.wa_template(event) or event,
                           body=" | ".join(str(p) for p in params))
-    number = normalise(to)
+    number, dead = normalise(to), False
     template = template or settings.wa_template(event)
+    member = db.query(Profile).filter(Profile.whatsapp == number).first() if number and event != "ops_alert" else None
     if not number:
         msg.status = "skipped: not a valid number"
-    elif event != "ops_alert" and db.query(Profile.id).filter(Profile.whatsapp == number, Profile.wa_opt_out.is_(True)).first():
+    elif member and member.wa_opt_out:
         msg.status = "skipped: they replied STOP"
+    elif member and member.wa_unreachable:
+        msg.status = "skipped: number unreachable"
     elif not configured():
         msg.status = "skipped: provider not configured"
     elif not template:
@@ -97,8 +100,14 @@ def send_event(db, event: str, to: str, params: list, name: str = "", template: 
                 pass
         except httpx.HTTPError as exc:
             msg.status = f"failed: {type(exc).__name__}"
+        if member:      # three failures in a row: stop messaging this number and stop showing the profile to others
+            member.wa_fails = 0 if msg.status == "sent" else (member.wa_fails or 0) + 1
+            if member.wa_fails >= 3 and not member.wa_unreachable:
+                member.wa_unreachable = dead = True
     db.add(msg)
     db.commit()
+    if dead:
+        ops_alert(db, f"{member.code}: three WhatsApp messages failed. Messaging stopped and the profile is hidden from picks.")
     return msg
 
 
@@ -136,9 +145,19 @@ def log_inbound(db, provider: str, payload):
         provider_id=_find(payload, ["id", "messageId", "gsId"])[:120],
         raw=json.dumps(payload)[:8000])
     db.add(msg)
+    number = normalise(msg.number)
+    senders = db.query(Profile).filter(Profile.whatsapp == number).all() if number and msg.body.strip() else []
+    for p in senders:                    # a message from them proves the number works
+        p.wa_fails, p.wa_unreachable = 0, False
     if msg.body.strip().upper() in ("STOP", "UNSUBSCRIBE", "STOP ALL"):       # honour opt-outs straight away
-        number = normalise(msg.number)
-        for p in (db.query(Profile).filter(Profile.whatsapp == number) if number else []):
+        for p in senders:
             p.wa_opt_out = True
+        msg.status = "intent: stop"
     db.commit()
+    kind = msg.status.lower()            # delivery reports ("sent", "delivered", "read", "failed") are not replies
+    report = any(word in kind for word in ("sent", "deliver", "read", "fail", "enqueue", "event", "template"))
+    if msg.status != "intent: stop" and senders and not report:
+        from agents import replies          # plain-English replies update the profile (agents/replies.py)
+        msg.status = replies.handle(db, msg.number, msg.body)[:40]
+        db.commit()
     return msg

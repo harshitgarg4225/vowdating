@@ -2,21 +2,23 @@
 
   /start            six quick answers (who you are) -> the profile exists
   /start/prefs      up to three things that matter, or one wish in your own words
+  /start/regions    where they should live: up to three circles on the map
   /start/photos     up to four high-resolution photos
   /start/map        may we show an anonymous pin?  -> first picks, on /me/<token>
   /start/<key>      every other biodata question, each skippable, whenever they come back
 
 Answers are saved as they are given, so someone who stops halfway is still a usable lead.
 """
+import json
 from datetime import date
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse
 
-from .. import choices, geo, prefs
+from .. import choices, daily, geo, prefs, track
 from ..db import get_db
 from ..forms import age_error, parse_fields
-from ..models import Photo, Profile, now
+from ..models import Answer, Photo, Profile, now
 from ..onboarding import ESSENTIAL, MORE, STEPS, next_more
 from ..security import current_user
 from ..services import photos as photo_store
@@ -55,6 +57,8 @@ def next_path(request, m) -> str:
     """Where this member should go next."""
     if not prefs.load(m) and not m.pref_unique:
         return "/start/prefs"
+    if not prefs.regions(m) and "regions" not in skipped(request):
+        return "/start/regions"
     if not m.photos and "photos" not in skipped(request):
         return "/start/photos"
     step = next_more(m, skipped(request))
@@ -75,6 +79,7 @@ def start(request: Request, slug: str | None = None, ref: str = "", new: int = 0
         return go(brand, f"/me/{m.token}")
     request.session.pop("me", None)
     request.session["wiz"], request.session["skipped"] = {}, []
+    track.hit(db, "start")
     return go(brand, "/start/gender")
 
 
@@ -111,6 +116,8 @@ async def prefs_save(request: Request, slug: str | None = None, db=Depends(get_d
         return render(request, "wiz_prefs.html", status_code=422, brand=brand, bare=True, picked=keys, unique=unique,
                       error=error, criteria=prefs.CRITERIA, progress=62)
     old = {c["key"]: c for c in prefs.load(m)}
+    if not prefs.load(m) and not m.pref_unique:
+        track.hit(db, "prefs")
     prefs.save(m, [old.get(k, {"key": k}) for k in keys])
     m.pref_unique = unique
     db.commit()
@@ -124,7 +131,7 @@ def pref_page(request: Request, i: int, slug: str | None = None, db=Depends(get_
         return go(brand, "/start")
     items = prefs.load(m)
     if i >= len(items):
-        return go(brand, "/start/photos" if not m.photos else next_path(request, m))
+        return go(brand, next_path(request, m))
     label, question, fields = prefs.CRITERIA[items[i]["key"]]
     step = dict(key=f"pref/{i}", title=question, help=f"Preference {i + 1} of {len(items)}: {label.lower()}.", choice=False,
                 optional=False, fields=fields)
@@ -158,6 +165,33 @@ async def pref_save(request: Request, i: int, slug: str | None = None, db=Depend
     return go(brand, f"/start/pref/{i + 1}")
 
 
+# ---------------------------------------------------------------- where they should live
+def regions_view(request, brand, m, status=200):
+    return render(request, "wiz_regions.html", status_code=status, brand=brand, bare=True, m=m, regions=prefs.regions(m),
+                  city_points=geo.city_points(), max_regions=prefs.MAX_REGIONS, progress=76,
+                  first_run=bool(request.session.get("first_run")))
+
+
+@route("GET", "/start/regions")
+def regions_page(request: Request, slug: str | None = None, db=Depends(get_db), user=Depends(current_user)):
+    brand, m = resolve_brand(request, db, slug, user), me(request, db)
+    return regions_view(request, brand, m) if m else go(brand, "/start")
+
+
+@route("POST", "/start/regions")
+async def regions_save(request: Request, slug: str | None = None, db=Depends(get_db), user=Depends(current_user)):
+    brand, m = resolve_brand(request, db, slug, user), me(request, db)
+    if not m:
+        return go(brand, "/start")
+    form = await request.form()
+    circles = [] if form.get("anywhere") else prefs.clean_regions(form.get("regions") or "")
+    m.pref_regions = json.dumps(circles)
+    db.commit()
+    if not circles:                       # saved with no circles: anywhere is fine, do not ask again this visit
+        request.session["skipped"] = list(set(skipped(request)) | {"regions"})
+    return go(brand, next_path(request, m))
+
+
 # ---------------------------------------------------------------- photos, map, proof
 def photos_view(request, brand, m, errors=(), status=200):
     return render(request, "wiz_photos.html", status_code=status, brand=brand, bare=True, m=m, errors=list(errors),
@@ -185,13 +219,15 @@ async def photos_save(request: Request, slug: str | None = None, db=Depends(get_
                 other.position = n
             db.commit()
         return go(brand, "/start/photos")
-    errors = []
+    errors, had = [], len(m.photos)
     for upload in form.getlist("photos"):
         try:
             await photo_store.save_photo(db, m, upload)
         except ValueError as exc:
             errors.append(str(exc))
     db.commit()
+    if not had and m.photos:
+        track.hit(db, "photo")
     return photos_view(request, brand, m, errors, 422 if errors else 200)
 
 
@@ -255,10 +291,23 @@ def create_from_wiz(request, db, brand, wiz):
     p = Profile(full_name=wiz["full_name"], gender=wiz["gender"], looking_for=wiz["looking_for"], whatsapp=wiz["whatsapp"],
                 dob=date.fromisoformat(wiz["dob"]), current_city=wiz["current_city"], consent_at=now(), source="web",
                 partner_id=brand.partner.id if brand.partner else None, referred_by=ref, show_on_map=False, last_seen_at=now())
+    # what they did on the home page before joining comes with them: circles drawn on the map, and today's answer
+    held = request.session.pop("regions", None)
+    if held:
+        p.pref_regions = json.dumps(prefs.clean_regions(json.dumps(held)))
+    poll = request.session.pop("poll", None)
+    key, _, options = daily.question()
+    if poll and list(poll)[:1] == [key] and poll[1] in options:
+        p.answers.append(Answer(qkey=key, choice=poll[1], day=track.today()))
     db.add(p)
     db.flush()
     p.lat, p.lng = geo.pin_for(p.current_city, salt=p.code)
     db.commit()
+    track.hit(db, "joined")
+    if ref:
+        track.hit(db, "referred")
+    if p.answers:
+        track.hit(db, "answered")
     link = f"{settings.public_url}{brand.base}/me/{p.token}"
     whatsapp.send_event(db, "profile_received", p.whatsapp, [p.full_name.split()[0], p.code, link], name=p.full_name)
     whatsapp.ops_alert(db, f"New profile {p.code} from {p.current_city}" + (f", invited by {ref}" if ref else ""))

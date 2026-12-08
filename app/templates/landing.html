@@ -3,21 +3,39 @@
 {% block head %}<link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css">{% endblock %}
 {% block content %}
 <section class="hero"><div class="wrap">
-<div>
-<p class="eyebrow">{% if brand.is_platform %}For people who are ready to marry{% else %}{{ brand.name }}{% endif %}</p>
-{% if brand.is_platform %}<h1>Find the one you would say your <em>vows</em> to.</h1>{% else %}<h1>{{ brand.tagline }}</h1>{% endif %}
-<p class="lede">Matchmaking for people who are done with biodata PDFs and endless swiping. Real people, income checked by a person, and an introduction on WhatsApp once both of you say yes.</p>
-<div class="row"><a class="btn" href="{{ brand.base }}/start">Create your profile</a><a class="btn ghost" href="#map">See who is nearby</a></div>
-<p class="fine" style="margin-top:16px">Your name, photo and number never appear on the map.</p>
-{% if stats.members %}<div class="reach">
-<div><b>{{ stats.members }}</b>members</div>
-{% if stats.verified %}<div><b>{{ stats.verified }}</b>incomes verified</div>{% endif %}
-{% if stats.intros %}<div><b>{{ stats.intros }}</b>introductions made</div>{% endif %}
-</div>{% endif %}
+<div class="pitch">
+{% if brand.is_platform %}<h1>Find the one you would say your vows to.</h1>{% else %}<p class="eyebrow">{{ brand.name }}</p><h1>{{ brand.tagline }}</h1>{% endif %}
+<p class="lede">Matchmaking for people who are done with biodata PDFs and endless swiping. Five people a day chosen for you, incomes checked by a person, and an introduction on WhatsApp once you both say yes.</p>
+<div class="row"><a class="btn gold big" href="{{ brand.base }}/start">Create your profile</a><a class="btn ghost" href="#map">See who is nearby</a></div>
+<p class="fine">Two minutes, one question at a time. Your name, photo and number never appear on the map.</p>
+{% if stats.members %}<dl class="reach">
+<div><dt>members</dt><dd>{{ stats.members }}</dd></div>
+{% if stats.verified %}<div><dt>incomes verified</dt><dd>{{ stats.verified }}</dd></div>{% endif %}
+{% if stats.intros %}<div><dt>introductions made</dt><dd>{{ stats.intros }}</dd></div>{% endif %}
+</dl>{% endif %}
 </div>
 <div class="art">
-<img class="now" src="/static/img/now-beach.jpg" width="1500" height="1500" alt="Illustration: a woman in a burgundy lehenga and a man in an ivory sherwani talk over coffee at a beach table at sunset">
-<div class="old"><img src="/static/img/old-way.jpg" width="1000" height="1417" alt="Faded illustration of a formal family meeting in a drawing room"><span class="stamp">CANCELLED</span></div>
+<div class="arch"><img class="now" src="/static/img/now-beach.jpg" width="1500" height="1500" alt="Illustration: a woman in a burgundy lehenga and a man in an ivory sherwani talk over coffee at a beach table at sunset"></div>
+<div class="old"><img src="/static/img/old-way.jpg" width="1000" height="1417" alt="Faded illustration of a formal family meeting in a drawing room"><span class="stamp">Cancelled</span></div>
+<span class="float f1">Five picks, every morning</span>
+<span class="float f2">Income checked by a person</span>
+</div>
+</div></section>
+
+<section class="pollwrap"><div class="wrap">
+<form method="post" action="{{ brand.base }}/poll" class="poll">
+<div class="ask"><p class="eyebrow">Today's question</p><h2>{{ poll.text }}</h2></div>
+<div class="opts">{% for o in poll.options %}<button class="opt" type="submit" name="choice" value="{{ o }}">{{ o }}</button>{% endfor %}</div>
+<p class="fine">Tap your answer. It goes onto the profile you make next, which takes two minutes, and then you see how everyone else answered.{% if poll.votes >= 10 %} {{ poll.votes }} people have answered this one.{% endif %}</p>
+</form>
+</div></section>
+
+<section class="band" id="how"><div class="wrap">
+<h2>Three steps, no <span class="nb">drawing-room</span> interview.</h2>
+<div class="grid3">
+<div class="card step"><span class="num">1</span><h3>Answer a few taps</h3><p>One question at a time, no long form. Tell us the three things that matter most, or one thing in your own words, draw where they should live, and add your photos.</p></div>
+<div class="card step"><span class="num">2</span><h3>See who fits</h3><p>Five people every morning, chosen around what you asked for, and {{ free_scroll }} more to scroll whenever you like. Photos and details, never a name.</p></div>
+<div class="card step"><span class="num">3</span><h3>Say yes, get introduced</h3><p>When you both say interested, we introduce you on WhatsApp. Income is checked against an offer letter, salary slip or ITR.</p></div>
 </div>
 </div></section>
 
@@ -30,21 +48,30 @@
 <button class="chip" type="button" data-layer="single" aria-pressed="true"><span class="dot"></span>Singles</button>
 <button class="chip" type="button" data-layer="service" aria-pressed="true"><span class="dot svc"></span>Wedding services</button>
 </div>
-<span class="fine" id="pincount" style="color:#C9CFE4"></span>
+<span class="fine" id="pincount"></span>
 </div>
 </div>
 <div class="mapbox" id="vowmap" data-base="{{ brand.base }}" role="region" aria-label="Map of members and wedding services"></div>
+<div class="regionbar" id="regions" data-max="{{ max_regions }}">
+<div class="row"><button class="chip" type="button" id="region_toggle" aria-pressed="false">Draw where you are looking</button><span class="fine" id="region_note" role="status">Switch this on, then tap the map to drop up to {{ max_regions }} circles.</span></div>
+<ol class="circles" id="region_list"></ol>
+<form method="post" action="{{ brand.base }}/regions/hold" id="region_go" class="row" hidden>
+<input type="hidden" name="regions" id="region_value" value="[]">
+<b id="region_count"></b>
+<button class="btn gold small" type="submit">Create my profile with these areas</button>
+</form>
+</div>
 {% if has_demo %}<p style="margin-top:14px"><span class="demo-note">Some pins are demo data while the first members join. They are marked when you tap them.</span></p>{% endif %}
 </div></section>
 
-<section class="band" id="how"><div class="wrap">
-<p class="eyebrow">How it works</p>
-<h2>Three steps, no drawing-room interview.</h2>
-<div class="grid3">
-<div class="card step"><span class="num">1</span><h3>Answer a few taps</h3><p>One question at a time, no long form. Tell us the three things that matter most to you, or one thing in your own words, and add your photos.</p></div>
-<div class="card step"><span class="num">2</span><h3>Get five picks every morning</h3><p>Five new people a day, chosen around what you asked for. You see their photos and details, never their name.</p></div>
-<div class="card step"><span class="num">3</span><h3>Say yes, get introduced</h3><p>When you both say interested, we introduce you on WhatsApp. Income is checked against an offer letter, salary slip or ITR.</p></div>
-</div>
+<section class="band paper" id="day"><div class="wrap">
+<h2>Something new here every day.</h2>
+<ol class="day">
+<li><b>9 in the morning</b><h3>Five picks</h3><p>Chosen overnight from everyone who fits, with a line on why each one is there.</p></li>
+<li><b>One tap</b><h3>The question of the day</h3><p>Money, in-laws, Sundays. See how everyone answered, and people who answer like you move up your picks.</p></li>
+<li><b>Whenever you want more</b><h3>Your scroll</h3><p>{{ free_scroll }} profiles free. Every friend who joins through your link and adds a photo opens {{ per_friend }} more.</p></li>
+<li><b>When you both say yes</b><h3>The introduction</h3><p>We connect the two of you on WhatsApp. Families join when you are both ready.</p></li>
+</ol>
 </div></section>
 
 <section class="band primary"><div class="wrap">
@@ -58,19 +85,17 @@
 </ul>
 </div></section>
 
-<section class="band paper" id="services"><div class="wrap">
-<p class="eyebrow">Once you have found them</p>
+<section class="band" id="services"><div class="wrap">
 <h2>Help with everything that comes after yes.</h2>
 <div class="grid3">
 {% for key, title, line, more in choices.SERVICES %}
-<div class="card"><h3>{{ title }}</h3><p>{{ line }}</p><p style="margin-top:14px"><a href="{{ brand.base }}/services#{{ key }}">Enquire about {{ title|lower }}</a></p></div>
+<a class="card link" href="{{ brand.base }}/services#{{ key }}"><h3>{{ title }}</h3><p>{{ line }}</p></a>
 {% endfor %}
 </div>
 </div></section>
 
 {% if plans %}
-<section class="band" id="plans"><div class="wrap">
-<p class="eyebrow">Plans</p>
+<section class="band paper" id="plans"><div class="wrap">
 <h2>Pay for what you use.</h2>
 <div class="grid3">
 {% for p in plans %}<div class="card"><h3>{{ choices.PLAN_LABEL[p.kind] }}</h3><p class="price">{{ p.price_inr|inr }}</p>{% if p.blurb %}<p>{{ p.blurb }}</p>{% endif %}</div>{% endfor %}
@@ -80,24 +105,28 @@
 
 {% if brand.is_platform %}
 <section class="band navy"><div class="wrap grid2" style="align-items:center">
-<div class="stack"><h2>Matchmakers, resell this under your own name.</h2>
-<p class="lede">Your brand, your colours, your prices. Charge clients whatever you like and keep all of it. You pay VOW {{ settings.unlock_price_inr|inr }} for each profile you open from our network.</p></div>
+<div class="stack"><h2>Matchmakers, run this under your own name.</h2>
+<p class="lede">Your brand, your colours, your prices. You keep {{ 100 - share }}% of what your clients pay and VOW's share is {{ share }}%. Opening a profile from our network costs {{ price|inr }} on top.</p></div>
 <div><a class="btn gold" href="/partners">See how partners work</a></div>
 </div></section>
 {% endif %}
 
 <section class="band" id="faq"><div class="wrap narrow">
 <h2 style="margin-bottom:24px">Questions people ask</h2>
-<details><summary>Who can see my details?</summary><p>On the public map, only your age, your field of work and a rough area, rounded to about a kilometre. Your photos and details go only to the few people we pick for you each day and to matchmakers working with VOW. Your name, number and documents are never shown.</p></details>
+<details><summary>Who can see my details?</summary><p>On the public map, only your age, your field of work and a rough area, rounded to about a kilometre. Your photos and details go only to the people we show you to and to matchmakers working with VOW. Your name, number and documents are never shown.</p></details>
 <details><summary>How is income verified?</summary><p>You upload an offer letter, a salary slip or an ITR. A person on the team compares it with what you entered and marks your profile verified. Nobody else sees the document.</p></details>
-<details><summary>How does an introduction happen?</summary><p>You tap a pin and ask for an intro. We ask the other person first. If they say yes, we connect you both on WhatsApp. If they say no, nothing is shared.</p></details>
+<details><summary>How does an introduction happen?</summary><p>Two ways. Say interested on someone we showed you; if they say interested on you too, we connect you both on WhatsApp. Or tap a pin on the map and ask for an intro, and we ask them first. Either way, nothing is shared unless both of you agree.</p></details>
+<details><summary>What is free?</summary><p>Joining, five picks every morning, the question of the day and {{ free_scroll }} profiles in your scroll. Each friend who joins through your link and adds a photo opens {{ per_friend }} more.</p></details>
+<details><summary>Can I choose where they live?</summary><p>Yes. Draw up to {{ max_regions }} circles on the map, each as wide as you like, and you are only shown people inside them.</p></details>
 <details><summary>Does kundli matter here?</summary><p>Only if it matters to you. You can say so on your profile, and we arrange kundli matching with an astrologer when both families want it.</p></details>
 <details><summary>What do I see about the people you pick for me?</summary><p>Their photos and their details: age, city, work, education, family and more. Never their name or number. Those are shared only when both of you say interested.</p></details>
-{% if brand.is_platform %}<details><summary>I am a matchmaker. Can I use this for my clients?</summary><p>Yes. You get your own branded page and set your own prices. You pay VOW {{ settings.unlock_price_inr|inr }} for each network profile you open, and keep everything your clients pay you. <a href="/partners">Apply here</a>.</p></details>{% endif %}
+{% if brand.is_platform %}<details><summary>I am a matchmaker. Can I use this for my clients?</summary><p>Yes. You get your own branded page and set your own prices. You keep {{ 100 - share }}% of what your clients pay; VOW's share is {{ share }}%. Opening a profile from our network costs {{ price|inr }} on top. <a href="/partners">Apply here</a>.</p></details>{% endif %}
 </div></section>
-{% if top_cities %}<section class="band tight paper"><div class="wrap"><p class="eyebrow">By city</p><p style="margin-top:10px">{% for c, n in top_cities %}<a href="/singles/{{ c|lower|replace(' ', '-') }}">{{ c }} ({{ n }})</a>{% if not loop.last %} · {% endif %}{% endfor %}</p></div></section>{% endif %}
+{% if top_cities %}<section class="band tight paper"><div class="wrap"><h3>By city</h3><p class="cities">{% for c, n in top_cities %}<a href="/singles/{{ c|lower|replace(' ', '-') }}">{{ c }} ({{ n }})</a>{% endfor %}</p></div></section>{% endif %}
 {% endblock %}
 {% block scripts %}
+<script id="city_points" type="application/json">{{ city_points|tojson }}</script>
 <script src="/static/vendor/leaflet/leaflet.js"></script>
 <script src="/static/js/map.js?v={{ asset_v }}"></script>
+<script src="/static/js/regions.js?v={{ asset_v }}"></script>
 {% endblock %}

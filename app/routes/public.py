@@ -5,13 +5,13 @@ import re
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse, RedirectResponse
 
-from .. import choices, geo
+from .. import choices, daily, geo, prefs, track
 from ..db import get_db
 from ..forms import parse_pin, parse_profile
 from ..models import IntroRequest, Partner, Plan, Profile, User, VasEnquiry, Vendor, now
 from ..security import current_user, hash_password
 from ..seed import ensure_plans
-from ..services import storage, whatsapp
+from ..services import rates, storage, whatsapp
 from ..tenancy import RESERVED, resolve_brand, slugify
 from ..ui import flash, render
 
@@ -45,13 +45,42 @@ def landing(request: Request, slug: str | None = None, ref: str = "", db=Depends
     brand = resolve_brand(request, db, slug, user)
     if ref:
         request.session["ref"] = ref.upper()[:8]
+    agent = (request.headers.get("user-agent") or "").lower()
+    if not any(word in agent for word in ("bot", "crawl", "spider", "preview", "monitor")):
+        track.hit(db, "visit")
     real = db.query(Profile).filter(Profile.is_demo.is_(False), Profile.status == "active")
     stats = {"members": real.count(),
              "verified": real.filter(Profile.income_status == "verified").count(),
              "intros": db.query(IntroRequest).filter(IntroRequest.status == "connected").count()}
     has_demo = db.query(Profile).filter(Profile.is_demo.is_(True)).count() > 0
+    key, text, options = daily.question()
     return render(request, "landing.html", brand=brand, plans=_plans(db, brand), stats=stats, has_demo=has_demo,
-                  top_cities=city_counts(db)[:12])
+                  top_cities=city_counts(db)[:12], poll=dict(text=text, options=options, votes=daily.votes(db, key)),
+                  city_points=geo.city_points(), max_regions=prefs.MAX_REGIONS, free_scroll=rates.get(db, "free_scroll"),
+                  per_friend=rates.get(db, "scroll_per_referral"), share=rates.get(db, "platform_share_pct"),
+                  price=rates.get(db, "unlock_price_inr"))
+
+
+@route("POST", "/poll")
+async def poll_hold(request: Request, slug: str | None = None, db=Depends(get_db), user=Depends(current_user)):
+    """A visitor taps an answer to today's question. Keep it, and take them into joining; the answer
+    is saved to their profile the moment it exists."""
+    brand = resolve_brand(request, db, slug, user)
+    key, _, options = daily.question()
+    choice = (await request.form()).get("choice") or ""
+    if choice in options:
+        request.session["poll"] = [key, choice]
+    return RedirectResponse(brand.base + "/start", status_code=303)
+
+
+@route("POST", "/regions/hold")
+async def regions_hold(request: Request, slug: str | None = None, db=Depends(get_db), user=Depends(current_user)):
+    """A visitor drew circles on the public map. Keep them for the profile they are about to make."""
+    brand = resolve_brand(request, db, slug, user)
+    circles = prefs.clean_regions((await request.form()).get("regions") or "")
+    if circles:
+        request.session["regions"] = circles
+    return RedirectResponse(brand.base + "/start", status_code=303)
 
 
 def city_counts(db):
@@ -213,9 +242,13 @@ async def services_enquire(request: Request, slug: str | None = None, db=Depends
                   body="We will message you on WhatsApp with options and prices.", note="")
 
 
+def partner_terms(db):
+    return dict(share=rates.get(db, "platform_share_pct"), price=rates.get(db, "unlock_price_inr"))
+
+
 @router.get("/partners", include_in_schema=False)
 def partners_page(request: Request, db=Depends(get_db)):
-    return render(request, "partners.html", brand=resolve_brand(request, db), errors={}, values={})
+    return render(request, "partners.html", brand=resolve_brand(request, db), errors={}, values={}, **partner_terms(db))
 
 
 @router.post("/partners", include_in_schema=False)
@@ -243,7 +276,7 @@ async def partners_apply(request: Request, db=Depends(get_db)):
     if len(password) < 10:
         errors["password"] = "Use at least 10 characters."
     if errors:
-        return render(request, "partners.html", status_code=422, brand=brand, errors=errors, values=values)
+        return render(request, "partners.html", status_code=422, brand=brand, errors=errors, values=values, **partner_terms(db))
     partner = Partner(slug=slug, brand_name=values["brand_name"][:80], contact_name=values["contact_name"][:80],
                       whatsapp=number, email=email, city=values["city"][:80], logo_text=values["brand_name"][:1].upper(),
                       credit_limit_inr=settings_credit())

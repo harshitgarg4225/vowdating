@@ -13,7 +13,7 @@ from sqlalchemy.exc import IntegrityError
 
 from .config import settings
 from .db import SessionLocal
-from .models import IncomeDocument, JobRun, now
+from .models import IncomeDocument, IntroRequest, JobRun, now
 
 log = logging.getLogger("vow.jobs")
 IST = timezone(timedelta(hours=5, minutes=30))
@@ -39,6 +39,20 @@ def _income(db):
     return f"{done} of {len(docs)} proofs summarised"
 
 
+def _intros(db):
+    from .services import whatsapp
+    cutoff = now() - timedelta(days=2)
+    stuck = db.query(IntroRequest).filter(IntroRequest.status.in_(("new", "approved")), IntroRequest.created_at < cutoff).count()
+    if stuck:
+        whatsapp.ops_alert(db, f"{stuck} introductions have waited over two days. Open Intro requests.")
+    return f"{stuck} introductions waiting over two days"
+
+
+def _growth(db):
+    from agents import growth
+    return growth.run(db)
+
+
 def _upkeep(name):
     def run(db):
         from agents import upkeep
@@ -48,6 +62,8 @@ def _upkeep(name):
 
 # key, name, time of day (IST), what it does, function
 JOBS = [
+    ("growth_agent", "Growth agent", time(8, 0), "Reads the funnel, every past experiment and the growth notes, then "
+     "proposes one new experiment a week. Never repeats one that lost.", _growth),
     ("daily_picks", "Daily picks", time(9, 0), f"Chooses {settings.picks_per_day} new profiles for every member from their "
      "top criteria and sends the WhatsApp link.", _picks),
     ("income_precheck", "Income pre-check", time(10, 0), "Claude reads new income proofs and writes a summary, so your "
@@ -58,6 +74,8 @@ JOBS = [
      "preferences or income proof.", _upkeep("nudges")),
     ("wallet_alerts", "Partner wallet alerts", time(11, 0), "Warns partners whose wallet cannot cover two more profiles.",
      _upkeep("wallets")),
+    ("intro_followup", "Intro follow-up", time(12, 0), "Tells you when an introduction has waited more than two days, so "
+     "nobody is left hanging.", _intros),
     ("freshness", "Freshness sweep", time(3, 0), "Pauses profiles that have not opened their picks in 45 days and asks "
      "if they are still looking.", _upkeep("freshness")),
 ]

@@ -6,7 +6,12 @@ Every morning each member gets PICKS_PER_DAY (5) profiles they have not seen bef
   - general fit from the matchmaker rules (age gap, city, diet, habits, timeline, language)
   - a boost for someone who already said they are interested in this member, which is how
     one person's "interested" turns into a two-sided match
+  - same answers to the question of the day, and how recently the person was around
   - small boosts for photos and a verified income
+Nobody outside the member's map regions is shown, and nobody whose WhatsApp number has gone dead.
+
+The free scroll (scroll_quota, scroll_more) uses the same ranking: FREE_SCROLL profiles to start,
+SCROLL_PER_REFERRAL more for each friend who joins through the member's link and adds a photo.
 
     python -m agents.recommender              # make today's picks for everyone and send the WhatsApp nudge
     python -m agents.recommender --quiet      # make picks, send nothing
@@ -15,11 +20,13 @@ import argparse
 import re
 from datetime import datetime, timedelta, timezone
 
-from app import prefs
+from sqlalchemy import func
+
+from app import daily, prefs
 from app.config import settings
 from app.db import SessionLocal
-from app.models import Pick, Profile
-from app.services import whatsapp
+from app.models import Pick, Profile, now
+from app.services import rates, whatsapp
 
 from . import llm, matchmaker
 
@@ -94,24 +101,63 @@ def rate(viewer, cand, liked_me, unique):
         why.append("Does not match: " + "; ".join(missed) + ".")
     if general:
         why.append("Also: " + "; ".join(general[:2]) + ".")
+    pts += min(12, 4 * len(daily.shared(viewer, cand)))      # same answers to the question of the day; the card shows which
+    seen = cand.last_seen_at or cand.created_at          # people who are around rank above people who went quiet
+    if seen:
+        quiet = (now() - seen).days
+        pts += 8 if quiet <= 3 else -12 if quiet > 14 else 0
     pts += 3 * min(len(cand.photos), 4) + (5 if cand.income_status == "verified" else 0)
     return pts, " ".join(why)
+
+
+def candidates(db, viewer) -> list:
+    """Everyone this member could be shown next: right gender both ways, inside their map regions,
+    reachable on WhatsApp, and not shown to them before."""
+    seen = {cid for (cid,) in db.query(Pick.candidate_id).filter(Pick.viewer_id == viewer.id)}
+    q = db.query(Profile).filter(Profile.status == "active", Profile.gender == matchmaker.WANTS.get(viewer.looking_for),
+                                 Profile.wa_unreachable.isnot(True))
+    return [c for c in q if c.id not in seen and fits(viewer, c) and prefs.in_regions(viewer, c) is not False]
+
+
+def ranked(db, viewer, use_llm=True) -> list:
+    """[((points, why), candidate)], best first."""
+    pool = candidates(db, viewer)
+    liked_me = {vid for (vid,) in db.query(Pick.viewer_id).filter(Pick.candidate_id == viewer.id, Pick.action == "interested")}
+    first_pass = sorted(pool, key=lambda c: -rate(viewer, c, liked_me, {})[0])
+    unique = unique_points(viewer, first_pass, use_llm)
+    return sorted(((rate(viewer, c, liked_me, unique), c) for c in first_pass), key=lambda t: -t[0][0])
+
+
+def scroll_quota(db, viewer):
+    """The free scroll. -> (allowed, used, friends who finished joining, friends who started).
+    Allowed = free_scroll + scroll_per_referral for each friend who joined AND added a photo."""
+    friends = db.query(Profile).filter(Profile.referred_by == viewer.code, Profile.is_demo.is_(False)).all()
+    finished = sum(1 for f in friends if f.photos)
+    used = db.query(Pick).filter(Pick.viewer_id == viewer.id, Pick.source == "scroll").count()
+    return rates.get(db, "free_scroll") + rates.get(db, "scroll_per_referral") * finished, used, finished, len(friends)
+
+
+def scroll_more(db, viewer, n=5) -> list:
+    """Reveal up to n more profiles in the scroll, as far as the quota allows."""
+    allowed, used, _, _ = scroll_quota(db, viewer)
+    take = min(n, allowed - used)
+    if take <= 0:
+        return []
+    rows = [Pick(viewer_id=viewer.id, candidate_id=c.id, day=today(), score=pts, reasons=why, source="scroll")
+            for (pts, why), c in ranked(db, viewer, use_llm=False)[:take]]
+    db.add_all(rows)
+    db.commit()
+    return rows
 
 
 def make_picks(db, viewer, n=None, use_llm=True):
     """Today's picks for one member. Safe to call twice: the second call returns the same rows."""
     day, n = today(), n or settings.picks_per_day
-    done = db.query(Pick).filter(Pick.viewer_id == viewer.id, Pick.day == day).all()
+    done = db.query(Pick).filter(Pick.viewer_id == viewer.id, Pick.day == day, func.coalesce(Pick.source, "pick") == "pick").all()
     if done:
         return done, False
-    seen = {cid for (cid,) in db.query(Pick.candidate_id).filter(Pick.viewer_id == viewer.id)}
-    pool = [c for c in db.query(Profile).filter(Profile.status == "active", Profile.gender == matchmaker.WANTS.get(viewer.looking_for))
-            if c.id not in seen and fits(viewer, c)]
-    liked_me = {vid for (vid,) in db.query(Pick.viewer_id).filter(Pick.candidate_id == viewer.id, Pick.action == "interested")}
-    first_pass = sorted(pool, key=lambda c: -rate(viewer, c, liked_me, {})[0])
-    unique = unique_points(viewer, first_pass, use_llm)
-    ranked = sorted(((rate(viewer, c, liked_me, unique), c) for c in first_pass), key=lambda t: -t[0][0])[:n]
-    picks = [Pick(viewer_id=viewer.id, candidate_id=c.id, day=day, score=pts, reasons=why) for (pts, why), c in ranked]
+    picks = [Pick(viewer_id=viewer.id, candidate_id=c.id, day=day, score=pts, reasons=why, source="pick")
+             for (pts, why), c in ranked(db, viewer, use_llm)[:n]]
     db.add_all(picks)
     db.commit()
     return picks, bool(picks)

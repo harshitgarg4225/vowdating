@@ -10,7 +10,7 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from . import models, seed  # noqa: F401  (models must be imported before create_all)
 from .config import settings
-from . import jobs
+from . import jobs, memory
 from .db import Base, SessionLocal, engine, ensure_columns
 from .routes import admin, auth, member, onboard, partner, public, webhooks
 from .tenancy import Brand
@@ -28,6 +28,7 @@ async def lifespan(app: FastAPI):
         db.commit()
         seed.ensure_plans(db)
         seed.ensure_partner_plans(db)
+        memory.seed(db)
         if settings.seed_demo:
             seed.seed_demo(db)
     task = asyncio.create_task(jobs.scheduler()) if settings.jobs_enabled else None

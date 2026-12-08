@@ -5,6 +5,7 @@ Each criterion is one small screen in onboarding and one check in the recommende
 """
 import json
 
+from . import geo
 from .choices import DIET, F, FAMILY_TYPE, MARITAL, RELIGION, WORK_FIELD
 
 MAX_CRITERIA = 3
@@ -141,3 +142,49 @@ def check(c, viewer, cand):
             return None
         return (cand.manglik == "No") if c.get("rule") == "Should not be manglik" else cand.manglik in ("Yes", "Anshik")
     return None
+
+
+# ---------------------------------------------------------------- where they should live: up to three circles on the map
+MAX_REGIONS = 3
+
+
+def regions(profile) -> list:
+    try:
+        items = json.loads(profile.pref_regions or "[]")
+    except ValueError:
+        return []
+    return [r for r in items if isinstance(r, dict) and {"lat", "lng", "km"} <= set(r)][:MAX_REGIONS]
+
+
+def clean_regions(raw: str) -> list:
+    """Whatever the map page sent, reduced to at most three sane circles inside India."""
+    try:
+        items = json.loads(raw or "[]")
+    except ValueError:
+        return []
+    out = []
+    for r in items if isinstance(items, list) else []:
+        try:
+            lat, lng, radius = float(r["lat"]), float(r["lng"]), float(r["km"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        if geo.in_india(lat, lng):
+            out.append({"lat": round(lat, 3), "lng": round(lng, 3), "km": int(min(500, max(5, radius)))})
+    return out[:MAX_REGIONS]
+
+
+def in_regions(viewer, cand):
+    """True or False when the member drew regions; None when they did not (so anywhere is fine)."""
+    circles = regions(viewer)
+    if not circles:
+        return None
+    if cand.lat is None or cand.lng is None:
+        return False
+    return any(geo.km(r["lat"], r["lng"], cand.lat, cand.lng) <= r["km"] for r in circles)
+
+
+def describe_region(r) -> str:
+    """One circle in plain words: "30 km around Patiala"."""
+    city = geo.nearest(r["lat"], r["lng"])
+    away = round(geo.km(r["lat"], r["lng"], *geo.CITIES[city.lower()]))
+    return f"{r['km']} km around {city}" if away <= 12 else f"{r['km']} km around a spot {away} km from {city}"

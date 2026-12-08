@@ -112,6 +112,10 @@ class Profile(Base):
     last_seen_at = Column(DateTime, nullable=True)
     last_nudge_at = Column(DateTime, nullable=True)
     wa_opt_out = Column(Boolean, default=False)           # replied STOP
+    wa_fails = Column(Integer, default=0)                 # sends in a row that failed
+    wa_unreachable = Column(Boolean, default=False)       # three failures: stop messaging and stop showing them
+    paused_from = S(10)                                   # status before a pause, so "still looking" restores it
+    pref_regions = Column(Text, default="")               # up to three circles on the map: [{"lat","lng","km"}]
 
     # map pin: stored already rounded, never the exact spot
     lat = Column(Float, nullable=True); lng = Column(Float, nullable=True)
@@ -125,6 +129,7 @@ class Profile(Base):
 
     partner = relationship("Partner")
     documents = relationship("IncomeDocument", back_populates="profile", cascade="all, delete-orphan")
+    answers = relationship("Answer", cascade="all, delete-orphan", order_by="Answer.id")
     photos = relationship("Photo", back_populates="profile", cascade="all, delete-orphan", order_by="Photo.position")
 
     @property
@@ -265,6 +270,7 @@ class Pick(Base):
     score = Column(Integer, default=0)
     reasons = Column(Text, default="")
     action = Column(String(12), default="")               # "" | interested | pass
+    source = Column(String(8), default="pick")            # pick (the daily five) | scroll (the free scroll)
     acted_at = Column(DateTime, nullable=True)
     viewer = relationship("Profile", foreign_keys=[viewer_id])
     candidate = relationship("Profile", foreign_keys=[candidate_id])
@@ -308,3 +314,54 @@ class JobRun(Base):
     finished_at = Column(DateTime, nullable=True)
     ok = Column(Boolean, default=True)
     result = Column(Text, default="")
+
+
+class Setting(Base):
+    """A number you can change from the dashboard (prices, shares, free limits)."""
+    __tablename__ = "settings"
+    key = Column(String(40), primary_key=True)
+    value = Column(String(200), nullable=False)
+
+
+class Answer(Base):
+    """A member's answer to one question of the day."""
+    __tablename__ = "answers"
+    __table_args__ = (UniqueConstraint("profile_id", "qkey"),)
+    id = Column(Integer, primary_key=True)
+    profile_id = Column(Integer, ForeignKey("profiles.id"), nullable=False, index=True)
+    qkey = Column(String(30), nullable=False, index=True)
+    choice = Column(String(80), nullable=False)
+    day = Column(Date, nullable=False)
+
+
+class Event(Base):
+    """How many times something happened on a day. The funnel on the Growth page is built from these."""
+    __tablename__ = "events"
+    __table_args__ = (UniqueConstraint("day", "name"),)
+    id = Column(Integer, primary_key=True)
+    day = Column(Date, nullable=False, index=True)
+    name = Column(String(40), nullable=False)
+    count = Column(Integer, default=0)
+
+
+class Experiment(Base):
+    """One growth idea and how it went. The growth agent reads all of these before proposing the next."""
+    __tablename__ = "experiments"
+    id = Column(Integer, primary_key=True)
+    name = Column(String(120), nullable=False)
+    hypothesis = Column(Text, default="")
+    metric = S(80)
+    status = Column(String(10), default="proposed")       # proposed | running | won | lost | dropped
+    result = Column(Text, default="")
+    source = Column(String(6), default="you")             # you | agent
+    created_at = Column(DateTime, default=now)
+
+
+class Note(Base):
+    """Shared memory, filed by department. Agents read their own department's notes before acting."""
+    __tablename__ = "notes"
+    id = Column(Integer, primary_key=True)
+    dept = Column(String(20), nullable=False, index=True)
+    kind = Column(String(10), default="rule")             # rule | lesson | mistake | decision
+    text = Column(Text, nullable=False)
+    created_at = Column(DateTime, default=now)

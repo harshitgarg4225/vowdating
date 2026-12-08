@@ -24,8 +24,12 @@ class Settings:
             self.secret_key = "dev-only-not-a-secret"
 
         self.base_domain = e("BASE_DOMAIN", "vowdating.ai").lower()
-        # reseller model: partners buy from VOW at a fixed cost and charge their clients whatever they like
+        # partners set their own prices; VOW takes a share of what they collect, plus a price per VOW profile opened
+        # starting values only: change them any time in the dashboard under Prices and limits
+        self.platform_share_pct = int(e("PLATFORM_SHARE_PCT", "40"))       # VOW's share of what a partner collects
         self.unlock_price_inr = int(e("PROFILE_UNLOCK_INR", "50"))         # what a partner pays VOW to open one VOW profile
+        self.free_scroll = int(e("FREE_SCROLL", "20"))                     # profiles a member may scroll for free
+        self.scroll_per_referral = int(e("SCROLL_PER_REFERRAL", "20"))     # more for each friend who joins
         self.partner_credit_limit_inr = int(e("PARTNER_CREDIT_LIMIT_INR", "0"))   # how far a new partner's wallet may go below zero
         self.picks_per_day = int(e("PICKS_PER_DAY", "5"))
         self.min_photo_px = int(e("MIN_PHOTO_PX", "1000"))                 # shorter side, so photos are high resolution
