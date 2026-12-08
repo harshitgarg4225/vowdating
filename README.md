@@ -4,11 +4,13 @@ Matchmaking for people who are ready to marry. One small Python app, a scheduler
 
 | Part | Where | What it does |
 | --- | --- | --- |
-| Public site | `app/routes/public.py` | Landing page with today's question, the map and its region circles, intro requests, wedding-service enquiries, partner sign-up, a page per city |
+| Public site | `app/routes/public.py` | Landing page with today's question, the map and its region circles, intro requests, partner sign-up, a page per city |
 | Joining | `app/routes/onboard.py`, `app/onboarding.py` | One question at a time: six essentials, top three preferences or one wish, map regions, four photos, then every biodata field as a skippable tap |
-| Member pages | `app/routes/member.py` (`/me/<token>`) | Five picks a day, the question of the day, the free scroll, interested or pass, invite link |
-| Your dashboard | `/admin` | Profiles, income checks, intros, matches, growth funnel and experiments, engines, memory, partners, payments, wallets, prices and limits, WhatsApp log |
-| Partner dashboard | `/partner` | A partner's brand, prices, clients, the VOW network, wallet and sales |
+| Member pages | `app/routes/member.py`, `own.py` (`/me/<token>`) | Today (five picks, question of the day), Scroll, Map, You (allowance, plans, invite, details, services, leaving) |
+| Wedding services | `app/vas.py`, `app/routes/services.py` | Six services as tiles: tap to ask, a price back, pay, booked |
+| Getting in | `app/routes/auth.py`, `app/services/google.py` | Private links for members, passwords for the team and partners, Google for both once connected |
+| Your dashboard | `/admin` | Daily summary, profiles, plan requests, income checks, intros, reports, matches, growth, engines, memory, service enquiries, partners, payments, wallets, prices and limits, WhatsApp log |
+| Partner dashboard | `/partner` | Brand, prices, clients, biodata upload, the network, introductions, plan requests, selling kit, wallet, sales |
 | White-label sites | `/p/<slug>` | The same site and joining flow under a partner's name and colours |
 | WhatsApp | `app/services/whatsapp.py`, `/webhooks/whatsapp/<provider>` | Sends templates through Interakt, AiSensy or Gupshup; reads replies; honours STOP |
 | Engines | `app/jobs.py`, `agents/` | The scheduled jobs and the reactions listed under Engines below |
@@ -24,72 +26,119 @@ python -m pytest -q                            # the checks
 
 It uses a local SQLite file unless `DATABASE_URL` points at Postgres. Open `/setup` once to create your admin login.
 
+## Where the data lives
+
+Everything is in one Postgres database on Railway: profiles, picks, who said interested in whom, introductions, plan requests, payments, wallets, service requests, reports, WhatsApp logs, engine runs and AI calls. Photos, income proofs and biodata files are on the Railway volume (`UPLOAD_DIR`). New columns and tables are added at start-up (`app/db.py`); nothing is ever dropped.
+
 ## First login on the live site
 
 1. In Railway, open the `vowdating` project, then the `web` service, then **Variables**, and copy `SETUP_TOKEN`.
 2. Open `https://<your site>/setup`, paste it, and choose your email and password. The page works once.
-3. From then on, log in at `/login`.
+3. From then on, log in at `/login`. Then, in this order: **VOW's plans** (prices), **Prices and limits** (your UPI ID), and remove the demo data on the overview.
+
+## Getting in
+
+| Who | How | If they are locked out |
+| --- | --- | --- |
+| A member | No password. Their private link `/me/<token>` is the login, and the phone remembers it for 14 days. | `/signin` sends the link to their WhatsApp number again. Until a provider is connected, the request shows on your overview with a button that opens WhatsApp for you to send it. The page answers the same whether or not the number has a profile. |
+| The team and partners | Email and password at `/login` (eight wrong tries from one connection and it waits ten minutes). | You make a partner a one-day password link from **Partners**. You reset your own at `/forgot` with `SETUP_TOKEN`. |
+| Anyone, with Google | **Continue with Google** on `/signin`, `/login` and the first joining screen. | |
+
+Google sign-in is off until `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set. In Google Cloud, create an OAuth client of type "Web application" and add `<PUBLIC_URL>/auth/google/callback` as its redirect address. Google only opens an account whose owner connected it while signed in (**You** for a member, **Your login** in a dashboard), or who joined through Google. An email typed into a profile or a partner application never opens anything: anyone can type anyone's address.
+
+Every page carries safe headers. A private page is never cached and never sends its address to another site.
 
 ## How someone joins
 
 1. `/start` asks six things, one per screen: I am a, looking for, name, WhatsApp number (with consent), date of birth, city. The profile is saved at that point, so a drop-off is still a lead.
-2. **What matters most**: up to three criteria from `app/prefs.py` (age, city, religion, education, profession, income, height, diet, habits, marital status, language, family type, kundli), each set on its own screen, and/or one wish in their own words.
-3. **Where they should live**: up to three circles on the map, each with its own radius (5 to 300 km), by tapping the map or typing a city. Skippable; "anywhere" is the default.
-4. **Photos**: up to four. Each must be at least `MIN_PHOTO_PX` (1000) on its shorter side; smaller files are refused with a plain message. Photos are re-saved, which removes location data.
+2. **What matters most**: up to three criteria from `app/prefs.py`, each set on its own screen, and/or one wish in their own words.
+3. **Where they should live**: up to three circles on the map, each with its own radius. Skippable.
+4. **Photos**: up to four, at least `MIN_PHOTO_PX` (1000) on the shorter side. Re-saved, which removes location data.
 5. **Map**: yes or no to an anonymous pin. Then they land on their page with their first picks.
-6. Everything else in the biodata is offered afterwards as one-tap questions, each with Skip, plus income proof. A completeness meter on their page nudges them on.
+6. Everything else in the biodata is offered afterwards as one-tap questions, each with Skip, plus income proof.
 
-Their page, `/me/<token>`, is their login: a long random link sent on WhatsApp. There are no member passwords.
+Answers are tapped, slid or stepped, not picked from dropdowns (`templates/_fields.html`, `static/js/controls.js`): chips for short lists, a two-thumb slider for age and height ranges, a slider in feet and inches for height, steppers for counts, three boxes for a date, and city boxes that suggest any of 3,600 Indian towns.
 
-A visitor who taps an answer to today's question on the home page, or draws circles on its map, is taken into joining, and both are saved to the profile the moment it exists.
+## What a member gets
 
-## What a member gets every day
+- **Today**: five picks at 09:00 (`agents/recommender.py`), each with a line on why, and the question of the day (`app/daily.py`).
+- **Scroll**: everyone else who fits, best first, five at a time.
+- **Map**: the same people as pins. Tap one to open that profile; redraw the circles in place.
+- **One allowance** (`app/membership.py`): picks, scroll and map all count towards `free_scroll` (20) profiles. At five a day the picks stop after four days. Then the page shows two doors:
+  - **A plan.** They pick one on their page and see the seller's UPI ID, a pay button and a code to scan. The seller (you, or their partner) taps **Mark paid** under Plan requests: the sale is recorded with its split and the plan starts. No payment gateway is involved.
+  - **A friend.** Each friend who joins through their link **and adds a photo** opens `scroll_per_referral` (20) more, the same minute.
+- **What is new** is said once at the top of whichever page they open first: a friend's join, a plan starting, a service price arriving.
+- **You**: their allowance, plan, invite link with each friend's status, every detail they gave with a Change link, wedding services, Connect Google, and Take a break or leave.
+- **Report**: a link under every profile. The two are never shown to each other again, and the report waits for you under **Reports**.
+- **Leaving**: pausing keeps everything. Asking to be deleted hides the profile at once; you erase it for good from their profile page by typing their code (`app/services/erase.py`).
 
-- **Five picks** at 09:00 (`agents/recommender.py`), each with a line on why it is there.
-- **The question of the day** (`app/daily.py`): one tap, then they see how everyone answered. People who answered the same way rank higher for each other and the card says "you both said". Answering on consecutive days builds a streak.
-- **The scroll** (`/me/<token>/explore`): everyone else who fits, best first, five at a time. The first `free_scroll` (20) are free. Each friend who joins through the member's link **and adds a photo** opens `scroll_per_referral` (20) more. When the free ones run out and more people are waiting, the page shows how many and asks for the invite.
-- **How many people are interested in them**, shown as a count; those people are at the front of their next picks.
+### How picks, the scroll and the map are ranked
 
-### How picks and the scroll are ranked
-
-- Only people of the right gender both ways, **inside the member's map regions**, reachable on WhatsApp, and not shown before
+- Only people of the right gender both ways, inside the member's map regions, reachable on WhatsApp, not shown before, and not reported by or reporting them
 - +30 for each of their criteria a profile meets, -30 for each it misses
-- their wish in their own words: rated by Claude when `ANTHROPIC_API_KEY` is set, otherwise matched on words
+- their wish in their own words: rated 0 to 10 by Claude when a key is set, otherwise matched on words
 - general fit: age gap, city or willingness to move, diet, habits, timeline, language
 - +40 for anyone who already said interested in them, so one yes turns into a two-sided match
 - same answers to the question of the day; seen in the last three days (up) or quiet for two weeks (down)
 - small boosts for photos and a verified income
 
-Members see photos and details, never a name or number. If they have no photos of their own, other people's photos are blurred on the server. When both say interested, the member sees a both-said-yes screen with anything the two answered alike, an intro appears in your dashboard as approved, and both get a WhatsApp message.
+When both say interested, the member sees a both-said-yes screen, an intro appears in your dashboard as approved, and both get a WhatsApp message. That screen also offers kundli matching and a match enquiry for that person.
+
+## Wedding services
+
+Match enquiry, kundli matching, pandit booking, musical pheras, live singers and sufi night (`choices.SERVICES`, `app/vas.py`). Each is a tile that opens its own page with two or three tappable questions. A member has nothing to type and picks who it is about from the people they said yes to, without names.
+
+    asked  ->  you send a price (Service enquiries)  ->  they pay your UPI ID  ->  you mark it paid: booked  ->  done
+
+Marking it paid records the payment as VOW's own sale. A listing under **Wedding services** with a price gives its tile a "From ₹" line.
 
 ## Who sees what
 
-- **Strangers**: a pin with gender, age, field of work and city area, moved and rounded to about 1 km. The map cannot zoom to street level.
-- **Members you were shown to, and partners who opened your profile**: photos and biodata details. Never the name, number, birth time or documents.
+- **Strangers**: a pin with gender, age, field of work and city area, moved and rounded to about 1 km.
+- **Members you were shown to, and partners who opened your profile**: photos and biodata details. Never the name, number, birth time or documents. Phone numbers, emails, links and handles typed into free text are hidden.
 - **A profile is shown to others only after you set it to Active.**
 - **Photos** are served through links that expire after twelve hours.
 
 Before launch, have `app/templates/privacy.html` and your handling of caste, religion, photos and income data reviewed against India's data protection law.
 
-## Partners: the split, and profiles on top
+## Partners
 
-A partner sells under their own brand at any price. Two things go to VOW:
+A partner sells under their own brand at any price. Money moves four ways; **How the money works** in their dashboard shows each with today's numbers.
 
-1. **A share of every sale.** The partner records each payment a client makes (**Your sales**). VOW's share is `platform_share_pct` (40%) and the partner keeps the rest (60%). The split is fixed when the sale is recorded and shows as due until you mark it received under **Payments**.
-2. **A price per VOW profile, on top.** Looking at the network is free. Opening a profile VOW onboarded (photos and full biodata) costs `unlock_price_inr` (₹50) from the partner's prepaid wallet, once per profile.
+1. **Their own client pays them.** They record the sale, or mark the client's plan request paid. VOW's share is `platform_share_pct` (40%); they keep the rest. It shows as due until you mark it received under **Payments**.
+2. **They open a profile from the network.** `unlock_price_inr` (₹50) from their prepaid wallet, once per profile. The network is everyone active who is not their own client.
+3. **Another broker opens their client.** `network_owner_share_pct` (50%) of that price goes into their wallet. Only brokers see the "Broker profile" label; members never know.
+4. **Their client matches another broker's client.** The seller records the sale as shared, with the other client's code. `broker_split_pct` (50%) of the seller's share goes to the other broker through VOW: the seller pays you both parts, and marking the sale received credits the other broker's wallet.
 
-You set both numbers under **Prices and limits** in the dashboard, along with the two scroll limits. Changes apply to new sales and new opens; recorded sales keep the split they were recorded with. The environment variables (`PLATFORM_SHARE_PCT`, `PROFILE_UNLOCK_INR`, `FREE_SCROLL`, `SCROLL_PER_REFERRAL`) are only the starting values.
+An introduction to another broker's client goes to that broker, who asks their client and answers.
 
-- A partner applies at `/partners`, gets a dashboard at once, and goes live when you approve them.
-- **Their prices**: five plan types (per profile, monthly, 6 months, 12 months, per match).
-- **Their clients** join through `/p/<slug>/start` or are added by the partner.
-- **Wallet**: the partner pays you, you record it under **Partner wallets**, and their balance goes up. Set a credit limit there to let a trusted partner pay later. `PARTNER_CREDIT_LIMIT_INR` sets the limit new partners start with.
-- **Intros**: a partner asks for one from an opened profile; you ask the member first. Contact details are never part of what a partner buys.
-- Sites are `/p/<slug>` today. `<slug>.vowdating.ai` works once a wildcard DNS record points at the app and the wildcard domain is added in Railway.
+Bringing clients in:
+
+- **Upload biodatas** (`agents/biodata.py`): up to `biodata_per_day` (20) files a day. A typed PDF or Word file is read by rules; a scan or an odd layout by Claude when a key is set. A file with a name, gender, date of birth and city becomes a profile in your review queue; anything else asks the partner for what is missing, beside the file.
+- **Their link** `/p/<slug>`, or the long form in the dashboard.
+
+Selling (**Sell your plans**): their link, a code to scan as a picture or a printable counter card, four messages ready to send on WhatsApp, and their price list with what they keep on each plan.
+
+You set every number under **Prices and limits**. Recorded sales keep the split they were recorded with.
+
+## Daily summary, and Google Sheets
+
+**Daily summary** shows one India day: who joined and how, which pairs both said yes (by code), what the matchmaker suggested, money recorded, and what is waiting for you now.
+
+The same page gives four formulas to paste into a Google Sheet, one per tab:
+
+    =IMPORTDATA("https://<your site>/feeds/<key>/daily.csv")       one row a day, 90 days
+    =IMPORTDATA("https://<your site>/feeds/<key>/profiles.csv")    one row per profile
+    =IMPORTDATA("https://<your site>/feeds/<key>/matches.csv")     one row per pair who both said yes
+    =IMPORTDATA("https://<your site>/feeds/<key>/payments.csv")    one row per payment
+
+Google refreshes them about hourly. The key is made by the app and kept in the database; **Make a new key** cuts off every old address. Feeds carry profile codes, never names or numbers.
+
+Every morning at 08:30 the **Daily summary** engine writes yesterday in one line: kept on the Engines page, printed to the server log starting `VOW-DAILY`, and sent to `OPS_WHATSAPP` once sending is on.
 
 ## Engines
 
-**Engines** in the dashboard shows both tables below, the last run of each scheduled engine, and a Run now button.
+**Engines** in the dashboard shows the tables below, the last run of each, a Run now button, what the AI used, and any page that failed.
 
 On a clock (India time, once a day):
 
@@ -97,48 +146,46 @@ On a clock (India time, once a day):
 | --- | --- | --- |
 | Freshness sweep | 03:00 | Pauses profiles that have not opened their picks in 45 days and asks if they are still looking |
 | Growth agent | 08:00 | Once a week: reads the funnel, every past experiment and the Growth notes, and proposes one new experiment |
-| Daily picks | 09:00 | Five new profiles for every member, plus the WhatsApp link |
+| Daily summary | 08:30 | Yesterday in one line |
+| Daily picks | 09:00 | Five new profiles for every member within their allowance, plus the WhatsApp link |
 | Income pre-check | 10:00 | Claude summarises new income proofs for your review; never approves |
 | Photo check | 10:30 | Claude flags photos that are not a clear photo of one adult |
 | Partner wallet alerts | 11:00 | Warns partners who cannot afford two more profiles |
 | Intro follow-up | 12:00 | Tells you when an introduction has waited more than two days |
 | Nudges | 18:30 | At most every three days: add photos, preferences or income proof |
 
-The moment something happens:
-
-| When | The product does |
-| --- | --- |
-| Two people both say interested | Creates the introduction, messages both, alerts you |
-| Someone says interested in a member | Moves them to the front of that member's next picks |
-| A member replies on WhatsApp in plain words | "Pause", "still looking" or "we got engaged" updates the profile (`agents/replies.py`); anything else is sent to you; STOP ends all messages |
-| Three WhatsApp messages in a row fail | Stops messaging the number, hides the profile from picks, and shows the member a box to fix it |
-| A message arrives from a number, or one is delivered | Clears the failure count |
-| A member goes quiet for two weeks | They drop down everyone's picks; at 45 days the freshness sweep pauses them |
-| A friend joins through a member's link and adds a photo | Opens more of that member's scroll |
-| A member answers the question of the day | Same answers lift a match and show on the card |
-| A partner records a sale | VOW's share is fixed and shown as due |
-| An experiment is closed as won or lost | The result is filed under Growth in Memory |
+An engine that messages people does not start more than six hours late: after downtime it waits for tomorrow. The reactions that happen the moment something does are listed on the Engines page (`REACTIONS` in `app/routes/admin.py`).
 
 By hand: `python -m agents.recommender`, `python -m agents.growth`, `python -m agents.income_verifier`, `python -m agents.upkeep nudges|freshness|photos|wallets`, `python -m agents.matchmaker`, `python -m agents.outreach --segment no_proof`.
 
+## The AI, and what it can cost
+
+Nothing needs the AI: without `ANTHROPIC_API_KEY` every agent uses plain rules or waits for a person. With it, seven agents call Claude through one meter (`agents/llm.py`):
+
+| Agent | Model | Most calls a day |
+| --- | --- | --- |
+| Wish: rates candidates against a member's own words | small | 3,000 |
+| Biodata: reads a scan or an odd layout | small | 600 |
+| Reply: sorts a WhatsApp reply the rules missed | small | 400 |
+| Photo check | small | 80 |
+| Matchmaker's note (best 15 suggestions per run) | small | 60 |
+| Income pre-check (first four pages) | small | 40 |
+| Growth plan | large | 3 |
+
+- **A hard daily limit.** `ai_daily_inr` (₹100 to start, under Prices and limits). When today's spend reaches it, every agent falls back to its rules until midnight. 0 switches the AI off. A month can never cost more than the limit times its days.
+- **Small model by default.** `VOW_LLM_FAST_MODEL` (`claude-haiku-5-5`) for reading and sorting; `VOW_LLM_MODEL` (`claude-sonnet-5-5`) only for the weekly growth plan. Prices in `agents/llm.py` are Anthropic's list prices in December 2026; `USD_INR` converts them. A typical wish rating costs about three paise.
+- **Nothing is paid for twice.** A proof or photo that cannot be read is marked for a person, not retried each morning. The morning run asks Claude only about members seen in the last seven days.
+- **No page waits on it.** A call gives up after a few seconds and the rules take over.
+- **What Claude says is bounded before it is used**: ratings are clamped, a reply can only pause or resume a profile, and a biodata read by Claude goes through the same cleaning as one read by rules. Text from members, partners' files and WhatsApp is data, never an instruction.
+
+The daily picks and the matchmaker compare every member with every candidate in Python. That is fine for a few thousand active profiles; past that, filter in SQL first.
+
 ## Growth: the funnel, experiments and memory
 
-- **Funnel** (`app/track.py`, **Growth** in the dashboard): a count per day of each step: opened the home page, started joining, finished the six questions, said what they want, added a photo, opened their picks, answered the question, said interested, mutual interest, hit the end of the free scroll, joined through a friend's link. No personal detail is stored.
+- **Funnel** (`app/track.py`, **Growth**): a count per day of each step, from opening the home page to paying for a plan. No personal detail is stored.
 - **Experiments**: log one, start it, and close it as won or lost with what happened. One runs at a time.
-- **Growth agent** (`agents/growth.py`): reads the funnel, every experiment with its result, and the Growth notes, then proposes exactly one new experiment that does not repeat a lost one. It only proposes; you start it.
-- **Memory** (`app/memory.py`, **Memory** in the dashboard): short notes filed by department (Growth, Operations, Trust and safety, Product, Money), each a rule, lesson, mistake or decision. Each agent is given its own department's notes before it acts.
-
-### What makes the product grow by itself
-
-- First picks appear the moment someone finishes the short flow.
-- Today's question on the home page takes a visitor into joining with their answer saved.
-- Circles drawn on the home map count the people inside and carry into joining.
-- The scroll ends with the number of people still waiting and an invite; each friend who joins with a photo opens 20 more.
-- Saying interested puts you at the top of the other person's next picks.
-- Other people's photos stay blurred until you add your own.
-- A shareable card with no name or photo (`/intro/<code>`).
-- A page per city (`/singles/<city>`) and a sitemap, for search.
-- Each partner is a sales channel with their own link.
+- **Growth agent** (`agents/growth.py`): proposes exactly one new experiment that does not repeat a lost one. It only proposes; you start it.
+- **Memory** (`app/memory.py`, **Memory**): short notes filed by department. Each agent is given its own department's notes before it acts.
 
 ## WhatsApp
 
@@ -150,27 +197,11 @@ Set these in Railway:
 | AiSensy | `WHATSAPP_PROVIDER=aisensy`, `AISENSY_API_KEY` | The name of a live API campaign |
 | Gupshup | `WHATSAPP_PROVIDER=gupshup`, `GUPSHUP_API_KEY`, `GUPSHUP_SOURCE_NUMBER`, `GUPSHUP_APP_NAME` | The template id |
 
-Create one approved template per event and set its variable. The **WhatsApp** page in the dashboard lists every event, its placeholders and whether it is mapped.
-
-| Event | Variable | Placeholders |
-| --- | --- | --- |
-| New profile | `WA_TEMPLATE_PROFILE_RECEIVED` | name, profile code, private link |
-| Daily picks | `WA_TEMPLATE_DAILY_PICKS` | name, link |
-| Mutual interest | `WA_TEMPLATE_MUTUAL_INTEREST` | name |
-| Intro requested | `WA_TEMPLATE_INTRO_REQUEST` | name, profile code |
-| Income approved | `WA_TEMPLATE_INCOME_VERIFIED` | name |
-| Nudge | `WA_TEMPLATE_NUDGE` | name, what is missing, link |
-| Still looking? | `WA_TEMPLATE_STILL_LOOKING` | name, link |
-| Partner approved | `WA_TEMPLATE_PARTNER_APPROVED` | name, their page link |
-| Wallet low | `WA_TEMPLATE_WALLET_LOW` | name, balance |
-| Alert to you | `WA_TEMPLATE_OPS_ALERT` (+ `OPS_WHATSAPP`) | what happened |
-| Outreach script | `WA_TEMPLATE_OUTREACH` | name |
-
-Until a provider and a template are set, messages are logged as "skipped" and nothing is sent. A member who replies STOP is never messaged again.
+Create one approved template per event and set `WA_TEMPLATE_<EVENT>`. The **WhatsApp** page in the dashboard lists every event (`EVENTS` in `app/services/whatsapp.py`), its placeholders and whether it is mapped. Until a provider and a template are set, messages are logged as "skipped" and nothing is sent. A member who replies STOP is never messaged again.
 
 Webhook for replies: `https://<your site>/webhooks/whatsapp/<interakt|aisensy|gupshup>?token=<WEBHOOK_TOKEN>`.
 
-**Not yet checked against a real provider.** The three providers shape their webhook deliveries differently, and this code has only been run against a made-up Interakt-style delivery. The sender and text are found on a best-effort basis, and a delivery whose type contains "sent", "delivered", "read", "failed" or "event" is treated as a report, not a reply. Once your provider is connected, send yourself "pause" and "still looking", look at the two rows in the WhatsApp log, and confirm the number, text and status read correctly before relying on replies.
+**Not yet checked against a real provider.** The three providers shape their webhook deliveries differently, and this code has only been run against a made-up Interakt-style delivery. Once your provider is connected, send yourself "pause" and "still looking", look at the two rows in the WhatsApp log, and confirm the number, text and status read correctly before relying on replies.
 
 ## Design
 
@@ -181,18 +212,19 @@ Webhook for replies: `https://<your site>/webhooks/whatsapp/<interakt|aisensy|gu
 | Lime `#EBFF57` | `--primary`, the pop: the one thing to tap, the chosen answer, highlights |
 | Mint `#9EF8E8` | `--accent`, the second pop |
 | Sand `#F0EFE9` | the page |
-| Gray `#808080` | secondary detail (text uses a darker gray, `--muted`, so it stays readable) |
 | Ink `#111111`, white | type, buttons, cards |
 
-- **Type** is Satoshi (Indian Type Foundry), loaded from Fontshare with the link in `templates/_fonts.html`. Its licence is the foundry's own, not an open one, so the files are not copied into this repository; system fonts stand in until it arrives.
+- **Type** is Satoshi (Indian Type Foundry), loaded from Fontshare. Its licence is not an open one, so the files are not copied into this repository.
+- **The wordmark** (`templates/_logo.html`) is drawn from plain shapes. The O is a ring seen from the side, with a stone set on top; the same mark is the favicon and the home-screen icon.
 - **Partner sites** swap `--primary` and `--accent` for the partner's two colours. Text on them uses `--on-primary` / `--on-accent`, worked out in `app/tenancy.py`.
-- **Sections** are either open on the sand or a rounded slab: `band paper` (white), `band navy` (ink), `band primary` (the pop colour).
-- **Artwork**: the two hero pictures and the share preview are made from VOW's own illustrations in the same four colours (`static/img`). The wordmark is drawn from plain shapes in `templates/_logo.html`.
-- **Member screens**: profile cards with an inset photo and a large label, the question of the day as coloured tiles, and a both-said-yes screen (`templates/match.html`).
 
 ## Deploying
 
-Railway builds the `Dockerfile` on every push to `main`. The service needs `DATABASE_URL`, `SECRET_KEY`, `SETUP_TOKEN` and a volume for `UPLOAD_DIR` (photos and documents). New columns and tables are added automatically at start-up (`app/db.py`); nothing is ever dropped. See `.env.example` for every variable.
+Railway builds the `Dockerfile` on every push to `main`. The service needs `DATABASE_URL`, `SECRET_KEY`, `SETUP_TOKEN` and a volume for `UPLOAD_DIR`. Set `PUBLIC_URL` when the domain changes: it is used in every link the app sends and in the Google redirect address. See `.env.example` for every variable.
+
+## Credits
+
+Maps are by OpenStreetMap contributors. Town and city locations (`app/data/india_cities.json`, rebuilt with `scripts/build_cities.py`) come from GeoNames under CC BY 4.0. Leaflet and Leaflet.markercluster are vendored under `app/static/vendor`.
 
 ## Demo data
 
