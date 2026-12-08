@@ -5,6 +5,7 @@ from the biodata, each on its own screen and each skippable, offered after the p
 already seen their first picks. Order here is the order people see.
 """
 from .choices import PROFILE_FIELDS
+from .text import discreet
 
 FIELD = {f["name"]: f for f in PROFILE_FIELDS}
 
@@ -101,5 +102,7 @@ def public_facts(profile) -> list:
             v = f"{inches // 12} ft {inches % 12} in"
         elif name == "annual_income_lpa":
             v = f"{v:g} LPA" + (" (verified)" if profile.income_status == "verified" else "")
+        elif isinstance(v, str):
+            v = discreet(v)                       # a number typed into "designation" is not a way around the introduction
         out.append((FIELD[name]["label"].replace(" (cm)", "").replace(" (LPA)", "").rstrip("?"), v))
     return out

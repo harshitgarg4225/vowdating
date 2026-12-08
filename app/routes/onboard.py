@@ -236,7 +236,7 @@ async def photos_save(request: Request, slug: str | None = None, db=Depends(get_
         friend = db.query(Profile).filter(Profile.code == m.referred_by).first() if m.referred_by else None
         if friend:          # the friend who invited them gets more profiles this minute, and is told
             whatsapp.send_event(db, "referral_unlocked", friend.whatsapp,
-                                [friend.full_name.split()[0], rates.get(db, "scroll_per_referral"),
+                                [friend.first_name, rates.get(db, "scroll_per_referral"),
                                  f"{settings.public_url}/me/{friend.token}"], name=friend.full_name)
     return photos_view(request, brand, m, errors, 422 if errors else 200)
 
@@ -322,7 +322,7 @@ def create_from_wiz(request, db, brand, wiz):
     if p.answers:
         track.hit(db, "answered")
     link = f"{settings.public_url}{brand.base}/me/{p.token}"
-    whatsapp.send_event(db, "profile_received", p.whatsapp, [p.full_name.split()[0], p.code, link], name=p.full_name)
+    whatsapp.send_event(db, "profile_received", p.whatsapp, [p.first_name, p.code, link], name=p.full_name)
     whatsapp.ops_alert(db, f"New profile {p.code} from {p.current_city}" + (f", invited by {ref}" if ref else ""))
     return p
 
@@ -418,7 +418,7 @@ async def step_save(request: Request, key: str, slug: str | None = None, db=Depe
     request.session.pop("wiz", None)
     if not profile:
         existing = db.query(Profile).filter(Profile.whatsapp == wiz["whatsapp"], Profile.is_demo.is_(False)).first()
-        whatsapp.send_event(db, "nudge", existing.whatsapp, [existing.full_name.split()[0], "your profile",
+        whatsapp.send_event(db, "nudge", existing.whatsapp, [existing.first_name, "your profile",
                                                              f"{settings.public_url}/me/{existing.token}"], name=existing.full_name)
         return render(request, "message.html", brand=brand, title="You already have a profile.",
                       body="That WhatsApp number is already with us. We have sent your private link to it; open that to carry on.",

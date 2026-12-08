@@ -140,10 +140,21 @@
   }
 
   // a city: suggestions appear as chips while typing
+  // a long list (every town in India) is fetched once, the first time a box that needs it is used
+  var fetched = {};
+  function longList(url, use) {
+    if (!url || !window.fetch) return;
+    fetched[url] = fetched[url] || fetch(url).then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; });
+    fetched[url].then(use);
+  }
+
   each('input[data-suggest]', function (input) {
     var options = list(input.dataset.suggest), top = list(input.dataset.top), box = input.parentNode.querySelector('.suggest');
     if (!box) return;
     input.removeAttribute('list');
+    function more() { longList(input.dataset.suggestUrl, function (names) { if (names.length) { options = names; draw(); } }); }
+    input.addEventListener('focus', more, { once: true });
+    if (input.value) more();
     function draw() {
       var typed = input.value.trim(), exact = options.some(function (o) { return o.toLowerCase() === typed.toLowerCase(); });
       chips(box, typed ? (exact ? [] : matches(options, typed, [])) : top, function (name) { input.value = name; draw(); changed(input); });
@@ -155,6 +166,8 @@
   // several short answers (cities, languages): chips with a box to add another
   each('.tags', function (box) {
     var store = box.querySelector('input'), options = list(box.dataset.options), top = list(box.dataset.top);
+    var wanted = false;
+    function more() { if (wanted) return; wanted = true; longList(box.dataset.optionsUrl, function (names) { if (names.length) { options = names; draw(); } }); }
     var items = store.value.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
     var row = el('div', 'tagrow'), add = el('input'), sug = el('div', 'quick suggest');
     add.type = 'text'; add.placeholder = store.placeholder || 'Type to add'; add.autocomplete = 'off';
@@ -184,7 +197,8 @@
       add.value = '';
       draw();
     }
-    add.addEventListener('input', function () { if (/,$/.test(add.value)) push(add.value); else draw(); });
+    add.addEventListener('focus', more);
+    add.addEventListener('input', function () { more(); if (/,$/.test(add.value)) push(add.value); else draw(); });
     add.addEventListener('keydown', function (e) {
       if (e.key === 'Enter' && add.value.trim()) { e.preventDefault(); push(add.value); }
       if (e.key === 'Backspace' && !add.value && items.length) { items.pop(); draw(); }

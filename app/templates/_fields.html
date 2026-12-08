@@ -6,7 +6,9 @@
 {% set fid = 'f-' ~ f.name %}
 {% set opts = f.options or [] %}
 {% set chips = f.type == 'select' and f.ui != 'cards' and opts|length <= 8 and not f.long %}
-{% set sugg = cities if f.suggest == 'cities' else (f.suggest or []) %}
+{# city names are many, so the page does not carry them: controls.js fetches the list once, when a city box is first used #}
+{% set sugg = [] if f.suggest == 'cities' else (f.suggest or []) %}
+{% set from_url = cities_url if f.suggest == 'cities' else '' %}
 {% if f.type == 'checkbox' %}
 <div class="field"{% if f.show_when %} data-show-when="{{ f.show_when }}"{% endif %}><label class="switch"><input type="checkbox" id="{{ fid }}" name="{{ f.name }}" value="1"{% if value %} checked{% endif %}><span class="knob" aria-hidden="true"></span><span>{{ f.label }}</span></label></div>
 {% else %}
@@ -48,11 +50,11 @@
 {% set shown = value[2:] if value and value|length == 12 and value[:2] == '91' else (value or '') %}
 <div class="amount lead"><span class="unit">+91</span><input id="{{ fid }}" name="{{ f.name }}" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="16" value="{{ shown }}" placeholder="98765 43210"{% if f.required %} required{% endif %}></div>
 {% elif f.ui == 'tags' %}
-<div class="tags" data-options='{{ sugg|tojson }}' data-top='{{ (f.top or [])|tojson }}' data-noun="{{ f.noun or 'one' }}">
+<div class="tags" data-options='{{ sugg|tojson }}'{% if from_url %} data-options-url="{{ from_url }}"{% endif %} data-top='{{ (f.top or [])|tojson }}' data-noun="{{ f.noun or 'one' }}">
 <input id="{{ fid }}" name="{{ f.name }}" type="text" value="{{ value or '' }}"{% if f.placeholder %} placeholder="{{ f.placeholder }}"{% endif %}{% if f.maxlength %} maxlength="{{ f.maxlength }}"{% endif %}>
 </div>
 {% else %}
-<input id="{{ fid }}" name="{{ f.name }}" type="{{ f.type }}" value="{{ value if value is not none else '' }}"{% if f.required %} required{% endif %}{% if f.placeholder %} placeholder="{{ f.placeholder }}"{% endif %}{% if f.maxlength %} maxlength="{{ f.maxlength }}"{% endif %}{% if f.min is defined %} min="{{ f.min }}"{% endif %}{% if f.max is defined %} max="{{ f.max }}"{% endif %}{% if f.step %} step="{{ f.step }}"{% endif %}{% if f.type == 'number' %} inputmode="{{ 'decimal' if f.step else 'numeric' }}"{% endif %}{% if f.type == 'tel' %} inputmode="tel" autocomplete="tel"{% endif %}{% if f.ui == 'city' %} autocomplete="address-level2" data-suggest='{{ sugg|tojson }}' data-top='{{ (f.top or [])|tojson }}'{% elif f.list %} list="{{ f.list }}"{% endif %}>
+<input id="{{ fid }}" name="{{ f.name }}" type="{{ f.type }}" value="{{ value if value is not none else '' }}"{% if f.required %} required{% endif %}{% if f.placeholder %} placeholder="{{ f.placeholder }}"{% endif %}{% if f.maxlength %} maxlength="{{ f.maxlength }}"{% endif %}{% if f.min is defined %} min="{{ f.min }}"{% endif %}{% if f.max is defined %} max="{{ f.max }}"{% endif %}{% if f.step %} step="{{ f.step }}"{% endif %}{% if f.type == 'number' %} inputmode="{{ 'decimal' if f.step else 'numeric' }}"{% endif %}{% if f.type == 'tel' %} inputmode="tel" autocomplete="tel"{% endif %}{% if f.ui == 'city' %} autocomplete="address-level2" data-suggest='{{ sugg|tojson }}'{% if from_url %} data-suggest-url="{{ from_url }}"{% endif %} data-top='{{ (f.top or [])|tojson }}'{% elif f.list %} list="{{ f.list }}"{% endif %}>
 {% if f.ui == 'city' %}<div class="quick suggest" role="group" aria-label="Cities to tap"></div>{% endif %}
 {% endif %}
 {% if f.quick %}<div class="quick" role="group" aria-label="Common answers">{% for qv in f.quick %}<button type="button" data-fill="{{ fid }}" data-value="{{ qv }}">{{ qv }}{{ f.quick_suffix or '' }}</button>{% endfor %}</div>{% endif %}

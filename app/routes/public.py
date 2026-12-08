@@ -166,7 +166,7 @@ async def create_profile(db, form, *, partner_id=None, user_id=None, source="web
         p.income_status = "pending"
     db.commit()
     from ..config import settings
-    whatsapp.send_event(db, "profile_received", p.whatsapp, [p.full_name.split()[0], p.code, f"{settings.public_url}/me/{p.token}"],
+    whatsapp.send_event(db, "profile_received", p.whatsapp, [p.first_name, p.code, f"{settings.public_url}/me/{p.token}"],
                         name=p.full_name)
     whatsapp.ops_alert(db, f"New profile {p.code} from {p.current_city} ({source})")
     return p, None
@@ -208,6 +208,13 @@ async def intro_submit(request: Request, code: str, slug: str | None = None, db=
     return render(request, "message.html", brand=brand, title="Request sent.",
                   body="We will ask them first. If they say yes, we connect you both on WhatsApp.",
                   note="We never share your number until both of you agree.")
+
+
+@router.get("/api/cities.json", include_in_schema=False)
+def cities():
+    """Every place name we can put on the map, for the suggestions under a city box. The same for everyone, so
+    browsers keep it for a day."""
+    return JSONResponse(geo.names(), headers={"Cache-Control": "public, max-age=86400"})
 
 
 def partner_terms(db):

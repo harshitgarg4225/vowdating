@@ -13,7 +13,7 @@ from sqlalchemy.exc import IntegrityError
 
 from .config import settings
 from .db import SessionLocal
-from .models import IncomeDocument, IntroRequest, JobRun, now
+from .models import IntroRequest, JobRun, now
 
 log = logging.getLogger("vow.jobs")
 IST = timezone(timedelta(hours=5, minutes=30))
@@ -28,15 +28,7 @@ def _income(db):
     from agents import income_verifier, llm
     if not llm.available():
         return "skipped: ANTHROPIC_API_KEY not set"
-    docs = db.query(IncomeDocument).filter(IncomeDocument.status == "pending", IncomeDocument.ai_summary == "").limit(20).all()
-    done = 0
-    for d in docs:
-        try:
-            income_verifier.check_document(db, d)
-            done += 1
-        except Exception:
-            continue
-    return f"{done} of {len(docs)} proofs summarised"
+    return income_verifier.precheck(db)
 
 
 def _intros(db):
@@ -92,6 +84,8 @@ JOBS = [
      "if they are still looking.", _upkeep("freshness")),
 ]
 BY_KEY = {j[0]: j for j in JOBS}
+MESSAGES_PEOPLE = {"daily_summary", "daily_picks", "nudges", "wallet_alerts"}
+LATE_MINUTES = 6 * 60
 
 
 def run_job(key: str, manual: bool = False) -> JobRun | None:
@@ -118,10 +112,26 @@ def run_job(key: str, manual: bool = False) -> JobRun | None:
         return run
 
 
-def due(db) -> list:
-    stamp = datetime.now(IST)
-    ran = {j for (j,) in db.query(JobRun.job).filter(JobRun.day == stamp.strftime("%Y-%m-%d"))}
-    return [key for key, _, at, _, _ in JOBS if stamp.time() >= at and key not in ran]
+def due(db, stamp=None) -> list:
+    """The engines to run now. One that messages people is never started hours late: if the app was down at its
+    time, today's run is recorded as skipped, so nobody gets a "your picks are ready" in the middle of the night."""
+    stamp = stamp or datetime.now(IST)
+    day = stamp.strftime("%Y-%m-%d")
+    ran = {j for (j,) in db.query(JobRun.job).filter(JobRun.day == day)}
+    todo = []
+    for key, _, at, _, _ in JOBS:
+        if stamp.time() < at or key in ran:
+            continue
+        late = (stamp.hour * 60 + stamp.minute) - (at.hour * 60 + at.minute)
+        if key in MESSAGES_PEOPLE and late > LATE_MINUTES:
+            db.add(JobRun(job=key, day=day, ok=True, finished_at=now(), result="skipped today: the app was not running at its time"))
+            try:
+                db.commit()
+            except IntegrityError:
+                db.rollback()
+            continue
+        todo.append(key)
+    return todo
 
 
 async def scheduler():

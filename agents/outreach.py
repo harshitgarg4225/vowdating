@@ -46,7 +46,7 @@ def main():
             raise SystemExit("WhatsApp provider is not configured. See README, section WhatsApp.")
         sent = 0
         for p in people:
-            m = whatsapp.send_event(db, "outreach", p.whatsapp, [p.full_name.split()[0]], name=p.full_name, template=args.template)
+            m = whatsapp.send_event(db, "outreach", p.whatsapp, [p.first_name], name=p.full_name, template=args.template)
             sent += m.status == "sent"
             time.sleep(0.3)          # stay well under provider rate limits
         print(f"Sent {sent} of {len(people)}. Details are in the dashboard under WhatsApp.")

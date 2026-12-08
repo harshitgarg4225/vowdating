@@ -206,5 +206,5 @@ def in_regions(viewer, cand):
 def describe_region(r) -> str:
     """One circle in plain words: "30 km around Patiala"."""
     city = geo.nearest(r["lat"], r["lng"])
-    away = round(geo.km(r["lat"], r["lng"], *geo.CITIES[city.lower()]))
+    away = round(geo.km(r["lat"], r["lng"], *geo.SPOT[city.lower()]))
     return f"{r['km']} km around {city}" if away <= 12 else f"{r['km']} km around a spot {away} km from {city}"

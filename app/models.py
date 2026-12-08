@@ -143,6 +143,11 @@ class Profile(Base):
     photos = relationship("Photo", back_populates="profile", cascade="all, delete-orphan", order_by="Photo.position")
 
     @property
+    def first_name(self):
+        """What to call them in a message. Never fails, whatever the name field holds."""
+        return ((self.full_name or "").split() or ["there"])[0]
+
+    @property
     def age(self):
         if not self.dob:
             return None
@@ -464,4 +469,18 @@ class ErrorLog(Base):
     __tablename__ = "error_logs"
     id = Column(Integer, primary_key=True)
     method = S(8); path = S(200); kind = S(80); detail = S(300)
+    created_at = Column(DateTime, default=now)
+
+
+class AiCall(Base):
+    """One call an agent made to the Claude API: who made it, what it used and what that cost (agents/llm.py)."""
+    __tablename__ = "ai_calls"
+    id = Column(Integer, primary_key=True)
+    day = Column(Date, nullable=False, index=True)        # India date, for the daily limit
+    job = Column(String(20), nullable=False, index=True)  # which agent: wish | photo | income | biodata | reply | match | growth
+    model = S(40)
+    tokens_in = Column(Integer, default=0); tokens_out = Column(Integer, default=0)
+    cost_inr = Column(Float, default=0)
+    ok = Column(Boolean, default=True)
+    note = S(120)
     created_at = Column(DateTime, default=now)

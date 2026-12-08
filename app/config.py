@@ -61,9 +61,12 @@ class Settings:
         self.google_client_id = e("GOOGLE_CLIENT_ID", "")
         self.google_client_secret = e("GOOGLE_CLIENT_SECRET", "")
 
-        # AI agents
+        # AI agents (agents/llm.py): a small fast model for reading and sorting, a larger one for the weekly growth plan
         self.anthropic_api_key = e("ANTHROPIC_API_KEY", "")
         self.llm_model = e("VOW_LLM_MODEL", "claude-sonnet-5-5")
+        self.llm_fast_model = e("VOW_LLM_FAST_MODEL", "claude-haiku-5-5")
+        self.ai_daily_inr = int(e("AI_DAILY_INR", "100"))                 # the most the agents may spend in a day; change it in the dashboard
+        self.usd_inr = float(e("USD_INR", "93"))                          # used only to show the spend in rupees
 
     def wa_template(self, key: str) -> str:
         """Template / campaign name on your provider for an app event, e.g. WA_TEMPLATE_PROFILE_RECEIVED."""

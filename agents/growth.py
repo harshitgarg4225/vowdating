@@ -38,7 +38,7 @@ def run(db, force: bool = False) -> str:
         "experiment for next week. It must attack the weakest step in the funnel, be buildable in a day, have ONE "
         "metric from the funnel, and must not repeat anything marked lost or dropped. Obey every rule in the notes. "
         'Reply with one JSON object only: {"name": "...", "hypothesis": "If we ..., then ... because ...", "metric": "..."}',
-        brief(db), max_tokens=400))
+        brief(db)[:12000], max_tokens=400, job="growth", fast=False, timeout=60))
     db.add(Experiment(name=str(r.get("name", "Untitled"))[:120], hypothesis=str(r.get("hypothesis", ""))[:1500],
                       metric=str(r.get("metric", ""))[:80], status="proposed", source="agent"))
     db.commit()

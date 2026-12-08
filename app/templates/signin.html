@@ -8,7 +8,7 @@
 <p class="lede">There is no password to remember. Your private link opens your profile, and we can send it to you again.</p>
 {% for kind, msg in flashes %}<p class="flash {{ 'bad' if kind == 'bad' else '' }}" role="status">{{ msg }}</p>{% endfor %}
 {% if error %}<p class="flash bad" role="alert">{{ error }}</p>{% endif %}
-{% if mine %}<a class="card go" href="{{ brand.base }}/me/{{ mine.token }}"><div><h3>Carry on as {{ mine.full_name.split()[0] }}.</h3><p>This phone already knows you.</p></div><span class="dotico"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>{% endif %}
+{% if mine %}<a class="card go" href="{{ brand.base }}/me/{{ mine.token }}"><div><h3>Carry on as {{ mine.first_name }}.</h3><p>This phone already knows you.</p></div><span class="dotico"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>{% endif %}
 {% if sent %}
 <div class="card stack"><h3>Check WhatsApp.</h3>
 <p>If that number has a profile, its link is on the way.{% if by_hand %} A person on our team sends it, so give it a little while.{% endif %}</p>

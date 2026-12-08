@@ -176,7 +176,7 @@ async def act(request: Request, token: str, pick_id: int, slug: str | None = Non
         db.commit()
         track.hit(db, "mutual")
         for person in (m, cand):
-            whatsapp.send_event(db, "mutual_interest", person.whatsapp, [person.full_name.split()[0]], name=person.full_name)
+            whatsapp.send_event(db, "mutual_interest", person.whatsapp, [person.first_name], name=person.full_name)
         whatsapp.ops_alert(db, f"Mutual interest: {m.code} and {cand.code}. Introduce them.")
     return up(request, "/pick/", f"/match/{pick.id}")
 

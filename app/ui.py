@@ -8,6 +8,7 @@ from markupsafe import Markup, escape
 
 from . import choices
 from .config import settings
+from .text import discreet
 
 templates = Jinja2Templates(directory=os.path.join(os.path.dirname(__file__), "templates"))
 
@@ -53,13 +54,13 @@ def lines(*parts):
     return Markup("<br>").join(escape(p) for p in parts if p not in (None, ""))
 
 
-templates.env.filters.update(inr=inr, dt=dt)
+templates.env.filters.update(inr=inr, dt=dt, discreet=discreet)
 def _globals():
     from . import geo
     from .onboarding import public_facts
     from .services.photos import photo_url
     return dict(choices=choices, settings=settings, asset_v=str(int(time.time())), badge=badge, photo_url=photo_url,
-                public_facts=public_facts, cities=sorted({c.title() for c in geo.CITIES}))
+                public_facts=public_facts, cities_url="/api/cities.json?n=" + str(len(geo.SPOT)))
 
 
 templates.env.globals.update(_globals())

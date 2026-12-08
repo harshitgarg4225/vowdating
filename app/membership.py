@@ -106,7 +106,7 @@ def mark_paid(db, req, user_id=None, method="UPI", link=""):
     start(db, req.profile, req.plan_kind, req.quantity or 1)
     track.hit(db, "paid")
     p = req.profile
-    whatsapp.send_event(db, "plan_active", p.whatsapp, [p.full_name.split()[0], choices.PLAN_LABEL.get(req.plan_kind, req.plan_kind), link],
+    whatsapp.send_event(db, "plan_active", p.whatsapp, [p.first_name, choices.PLAN_LABEL.get(req.plan_kind, req.plan_kind), link],
                         name=p.full_name)
     return payment
 

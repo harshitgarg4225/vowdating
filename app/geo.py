@@ -1,5 +1,12 @@
-"""City centres for map pins, plus the rounding that keeps pins anonymous."""
+"""City centres for map pins, plus the rounding that keeps pins anonymous.
+
+Two sources. CITIES is set by hand: the places we care most about, with the spellings people use. PLACES is every
+Indian town and city of more than 15,000 people, from GeoNames (CC BY 4.0), rebuilt with scripts/build_cities.py.
+A hand-set place wins over the list.
+"""
 import hashlib
+import json
+import os
 
 CITIES = {
     "delhi": (28.61, 77.21), "new delhi": (28.61, 77.21), "gurugram": (28.46, 77.03), "gurgaon": (28.46, 77.03),
@@ -17,7 +24,28 @@ CITIES = {
     "bhubaneswar": (20.30, 85.82), "guwahati": (26.14, 91.74), "kochi": (9.93, 76.27),
     "thiruvananthapuram": (8.52, 76.94), "coimbatore": (11.02, 76.96), "mysuru": (12.30, 76.64),
     "mangaluru": (12.91, 74.86), "visakhapatnam": (17.69, 83.22), "goa": (15.49, 73.83), "panaji": (15.49, 73.83),
+    "zirakpur": (30.64, 76.82), "yamunanagar": (30.13, 77.27), "vasai": (19.39, 72.84),
 }
+# other names people type for a place on the list
+ALIASES = {"bombay": "mumbai", "calcutta": "kolkata", "madras": "chennai", "allahabad": "prayagraj", "mysore": "mysuru",
+           "mangalore": "mangaluru", "trivandrum": "thiruvananthapuram", "cochin": "kochi", "pondicherry": "puducherry",
+           "vizag": "visakhapatnam", "baroda": "vadodara", "banaras": "varanasi", "benares": "varanasi", "kashi": "varanasi",
+           "kapurthala": "kapurthala town", "malerkotla": "maler kotla", "rupnagar": "ropar", "kurukshetra": "thanesar",
+           "darjeeling": "darjiling", "dombivli": "dombivali", "trichy": "tiruchirappalli", "ncr": "delhi"}
+
+
+def _load() -> list:
+    try:
+        with open(os.path.join(os.path.dirname(__file__), "data", "india_cities.json")) as fh:
+            return [(str(name), float(lat), float(lng)) for name, lat, lng in json.load(fh)]
+    except (OSError, ValueError):
+        return []                # without the file the hand-set places still work
+
+
+PLACES = _load()                                                    # [(name, lat, lng)], biggest first
+SPOT = {name.lower(): (lat, lng) for name, lat, lng in PLACES}      # every name we can place
+SPOT.update(CITIES)
+SHOWN = {name.lower(): name for name, _, _ in PLACES}               # how a name is written; hand-set ones are title-cased
 
 # rough box around India, so a stray click in the ocean is ignored
 LAT_RANGE, LNG_RANGE = (6.0, 37.5), (68.0, 97.5)
@@ -29,8 +57,8 @@ def in_india(lat, lng):
 
 def lookup(city: str):
     """First part of 'Patiala, Punjab' -> (lat, lng), or None when we do not know the city."""
-    key = (city or "").split(",")[0].strip().lower()
-    return CITIES.get(key)
+    key = " ".join((city or "").split(",")[0].lower().split())
+    return SPOT.get(ALIASES.get(key, key))
 
 
 def approx(lat: float, lng: float, salt: str = ""):
@@ -58,16 +86,32 @@ def km(lat1, lng1, lat2, lng2) -> float:
     return 6371 * 2 * math.asin(math.sqrt(a))
 
 
+def written(key: str) -> str:
+    return SHOWN.get(key) or key.title()
+
+
 def nearest(lat, lng) -> str:
-    """Name of the closest city we know, to describe a point in words."""
-    return min(CITIES, key=lambda c: km(lat, lng, *CITIES[c])).title()
+    """Name of the closest place we know, to describe a point in words."""
+    near = [k for k, (a, b) in SPOT.items() if abs(a - lat) < 1.5 and abs(b - lng) < 1.5] or list(CITIES)
+    return written(min(near, key=lambda k: km(lat, lng, *SPOT[k])))
 
 
-def city_points() -> list:
-    """[[name, lat, lng]], one name per place, for the region picker."""
+def names() -> list:
+    """Every place name, for suggestions as someone types: the ones set by hand, then the rest, biggest first."""
+    out, seen = [], set()
+    for key in list(CITIES) + [name.lower() for name, _, _ in PLACES]:
+        if key not in seen:
+            seen.add(key)
+            out.append(written(key))
+    return out
+
+
+def city_points(limit: int = 260) -> list:
+    """[[name, lat, lng]], one name per place, for the region picker: the hand-set places and the biggest of the rest."""
     seen, out = set(), []
-    for name, spot in CITIES.items():
+    for key in list(CITIES) + [name.lower() for name, _, _ in PLACES[:limit]]:
+        spot = SPOT[key]
         if spot not in seen:
             seen.add(spot)
-            out.append([name.title(), spot[0], spot[1]])
+            out.append([written(key), spot[0], spot[1]])
     return sorted(out)

@@ -3,6 +3,7 @@ the engines, the growth funnel with its experiments, and the shared memory."""
 import json
 import os
 import re
+from datetime import timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import FileResponse, RedirectResponse
@@ -12,7 +13,7 @@ from .. import choices, geo, membership, memory, seed, track, vas
 from ..config import settings
 from ..dash import F, act, as_int, form, page, row, table
 from ..db import get_db
-from ..models import (Biodata, ErrorLog, Experiment, IncomeDocument, IntroRequest, JobRun, Match, Note, Partner, Payment, Pick,
+from ..models import (AiCall, Biodata, ErrorLog, Experiment, IncomeDocument, IntroRequest, JobRun, Match, Note, Partner, Payment, Pick,
                       Plan, PlanRequest, Profile, Report, Unlock, User, VasEnquiry, Vendor, WalletEntry, WhatsAppMessage, now)
 from ..security import admin_required
 from ..services import ledger, rates, wallet, whatsapp
@@ -308,7 +309,7 @@ async def income_action(doc_id: int, request: Request, db=Depends(get_db), user=
         p.income_status = "verified" if "approved" in statuses else "pending" if "pending" in statuses else "rejected"
         db.commit()
         if action == "approve":
-            whatsapp.send_event(db, "income_verified", p.whatsapp, [p.full_name.split()[0]], name=p.full_name)
+            whatsapp.send_event(db, "income_verified", p.whatsapp, [p.first_name], name=p.full_name)
     return back(request, "/income", "Saved.")
 
 
@@ -691,6 +692,8 @@ RATE_FIELDS = [
     ("broker_split_pct", "The other broker's part of a shared sale (%)", "When two brokers' clients match and one records the "
      "sale as shared. Taken from the partner's share, never from yours."),
     ("biodata_per_day", "Biodata files a partner may upload a day", "Each file becomes a profile for you to review."),
+    ("ai_daily_inr", "AI spend a day (₹)", "The most the AI agents may use in a day at Anthropic's listed prices. When it is "
+     "reached they fall back to plain rules until midnight. 0 switches the AI off. The Engines page shows what was used."),
 ]
 UPI = re.compile(r"^[\w.\-]{2,}@[A-Za-z]\w+$")          # name@bank
 
@@ -840,15 +843,38 @@ def engines(request: Request, db=Depends(get_db), user=Depends(admin_required)):
                          lines(dt(last.started_at), last.result) if last else "Never",
                          badge("ok", "good") if last and last.ok else badge("failed", "bad") if last else ""],
                         [act("Run now", f"/admin/engines/{key}")]))
+    from agents import llm
+    day, limit = track.today(), rates.get(db, "ai_daily_inr")
+    since = day - timedelta(days=29)
+    cost = lambda *where: float(total(db, AiCall.cost_inr, *where) or 0)   # noqa: E731
+    ai = []
+    for key, (what, cap) in llm.JOBS.items():
+        q = db.query(AiCall).filter(AiCall.job == key, AiCall.day >= since)
+        if not q.count() and key == "other":
+            continue
+        ai.append(row([key.capitalize(), what, f"{q.filter(AiCall.day == day).count()} of {cap}", q.count(),
+                       f"{int(total(db, AiCall.tokens_in + AiCall.tokens_out, AiCall.job == key, AiCall.day >= since)):,}",
+                       f"₹{cost(AiCall.job == key, AiCall.day >= since):,.2f}", q.filter(AiCall.ok.is_(False)).count() or ""]))
+    failed = [row([dt(e.created_at), f"{e.method} {e.path}", f"{e.kind}: {e.detail}"[:200]])
+              for e in db.query(ErrorLog).filter(ErrorLog.created_at >= now() - timedelta(days=14)).order_by(ErrorLog.id.desc()).limit(30)]
+    ai_state = "Off: no key" if not settings.anthropic_api_key else "Off: limit is 0" if limit <= 0 else "On"
     tiles = [("Scheduler", "On" if settings.jobs_enabled else "Off", "#"), ("WhatsApp sending", "On" if whatsapp.configured() else "Off", "/admin/whatsapp"),
-             ("AI (Claude)", "On" if settings.anthropic_api_key else "Off", "#")]
+             ("AI (Claude)", ai_state, "/admin/rates"),
+             ("AI used today", f"₹{cost(AiCall.day == day):,.2f} of ₹{limit:,}", "/admin/rates"),
+             ("AI used this month", f"₹{cost(AiCall.day >= day.replace(day=1)):,.2f}", "#"),
+             ("Pages that failed, 14 days", len(failed), "#")]
     return page(request, user, "Engines", tiles=tiles,
                 intro="What runs without you. The first table runs on a clock. The second reacts the moment something "
                       "happens, and each reaction feeds the next: a dead number hides a profile, a reply brings it back, "
-                      "a friend joining opens more of the scroll.",
+                      "a friend joining opens more of the scroll. The AI can never spend more in a day than the limit "
+                      "you set under Prices and limits; past it, every agent falls back to plain rules.",
                 tables=[table("On a clock", ["Engine", "What it does", "When", "Last run", "State"], rows),
                         table("The moment something happens", ["When this happens", "The product does this"],
-                              [row(list(r)) for r in REACTIONS])])
+                              [row(list(r)) for r in REACTIONS]),
+                        table("What the AI does, and what it used in the last 30 days",
+                              ["Agent", "What it does", "Calls today, of its limit", "Calls", "Tokens", "Cost", "Failed"], ai),
+                        table("Pages that failed", ["When", "Page", "What went wrong"], failed,
+                              empty="No page has failed in the last 14 days.")])
 
 
 @router.post("/engines/{key}")

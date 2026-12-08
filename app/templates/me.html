@@ -8,7 +8,7 @@
 {% block content %}
 <section class="me">
 <header class="me-top">
-<p class="hello">{{ m.full_name.split()[0] }}, this page is only yours</p>
+<p class="hello">{{ m.first_name }}, this page is only yours</p>
 <h1>{% if welcome %}You are in.{% else %}Today's picks.{% endif %}</h1>
 <p class="lede">{{ settings.picks_per_day }} new people every morning, chosen around what you asked for. When you both say interested, we introduce you on WhatsApp.</p>
 <ul class="pills">

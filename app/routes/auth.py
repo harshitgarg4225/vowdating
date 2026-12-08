@@ -232,7 +232,7 @@ async def signin(request: Request, slug: str | None = None, db=Depends(get_db), 
                       mine=None, by_hand=not whatsapp.configured())
     m = db.query(Profile).filter(Profile.whatsapp == number, Profile.is_demo.is_(False)).order_by(Profile.id.desc()).first()
     if m and throttle.allow("link:" + number, 1, 300):
-        sent = whatsapp.send_event(db, "link_again", number, [m.full_name.split()[0], link_of(m)], name=m.full_name)
+        sent = whatsapp.send_event(db, "link_again", number, [m.first_name, link_of(m)], name=m.full_name)
         if sent.status != "sent":                               # no provider yet, or it failed: a person sends it instead
             m.link_asked_at = now()
             db.commit()

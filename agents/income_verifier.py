@@ -43,10 +43,30 @@ def check_document(db, doc: IncomeDocument) -> dict:
     content = [llm.file_block(doc.stored_path, doc.content_type),
                {"type": "text", "text": PROMPT.format(name=p.full_name, claim=p.annual_income_lpa or "an unstated amount",
                                                       kind=DOC_LABEL.get(doc.kind, doc.kind))}]
-    result = llm.parse_json(llm.ask(SYSTEM, content))
+    result = llm.parse_json(llm.ask(SYSTEM, content, max_tokens=500, job="income"))
     doc.ai_summary = json.dumps(result)
     db.commit()
     return result
+
+
+def precheck(db, limit: int = 20) -> str:
+    """The morning run. Each new proof is read once: one that cannot be read is marked for a person, so the same
+    file is never paid for again. Stops at once when the day's AI limit is reached."""
+    docs = db.query(IncomeDocument).filter(IncomeDocument.status == "pending", IncomeDocument.ai_summary == "") \
+        .order_by(IncomeDocument.id).limit(limit).all()
+    done = 0
+    for d in docs:
+        try:
+            check_document(db, d)
+            done += 1
+        except llm.BudgetSpent as stop:
+            return f"{done} of {len(docs)} proofs summarised; stopped because {stop}"
+        except Exception as exc:
+            db.rollback()
+            d.ai_summary = json.dumps({"matches_claim": "cannot tell", "red_flags": [],
+                                       "summary": f"Could not be read automatically ({type(exc).__name__}). Open the file yourself."})
+            db.commit()
+    return f"{done} of {len(docs)} proofs summarised"
 
 
 def main():

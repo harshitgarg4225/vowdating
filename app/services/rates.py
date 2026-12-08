@@ -7,6 +7,7 @@
   network_owner_share_pct  of the opening price, what goes to the broker whose client was opened
   broker_split_pct     of the partner's share of a sale shared between two brokers, what goes to the other broker
   biodata_per_day      biodata files a partner may upload in a day
+  ai_daily_inr         the most the AI agents may spend in a day (agents/llm.py); 0 switches them off
 
 and two pieces of text: upi_id and upi_name, where members pay VOW for a plan.
 
@@ -16,7 +17,7 @@ from ..config import settings
 from ..models import Setting
 
 LIMITS = {"platform_share_pct": (0, 100), "unlock_price_inr": (0, 100000), "free_scroll": (0, 1000), "scroll_per_referral": (0, 1000),
-          "network_owner_share_pct": (0, 100), "broker_split_pct": (0, 100), "biodata_per_day": (0, 500)}
+          "network_owner_share_pct": (0, 100), "broker_split_pct": (0, 100), "biodata_per_day": (0, 500), "ai_daily_inr": (0, 100000)}
 
 
 def get(db, key: str) -> int:
