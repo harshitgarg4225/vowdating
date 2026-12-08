@@ -10,11 +10,11 @@
 {% for e in errors %}<p class="flash bad">{{ e }}</p>{% endfor %}
 <div class="shots">
 {% for ph in m.photos %}<div class="shot"><img src="{{ photo_url(ph) }}" alt="Your photo {{ loop.index }}"><form method="post" action="{{ brand.base }}/start/photos"><button type="submit" name="remove" value="{{ ph.id }}" aria-label="Remove photo {{ loop.index }}">Remove</button></form></div>{% endfor %}
-{% for n in range(left) %}<div class="shot">Photo {{ m.photos|length + loop.index }}</div>{% endfor %}
+{% for n in range(left) %}<div class="shot empty">Photo {{ m.photos|length + loop.index }}</div>{% endfor %}
 </div>
 {% if left %}
 <form method="post" action="{{ brand.base }}/start/photos" enctype="multipart/form-data" class="stack" id="upform">
-<div class="field"><label for="photos">Choose up to {{ left }} photo{{ 's' if left != 1 }}</label><input id="photos" name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple required><small>JPG or PNG, up to {{ settings.max_photo_mb }} MB each.</small></div>
+<label class="drop" id="photodrop" for="photos"><b id="photosay">Choose {{ 'your photos' if left > 1 else 'a photo' }}</b><span id="photohint">{{ 'Up to ' ~ left ~ ' more' if m.photos else 'Up to ' ~ left }}, straight from your gallery or camera. JPG or PNG.</span><input id="photos" name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple required></label>
 <div><button class="btn" type="submit" id="upbtn">Upload</button></div>
 </form>
 {% endif %}
@@ -26,4 +26,58 @@
 </div>
 </section>
 {% endblock %}
-{% block scripts %}<script>(function(){var f=document.getElementById('upform');if(f)f.addEventListener('submit',function(){var b=document.getElementById('upbtn');b.textContent='Uploading...';b.disabled=true;});})();</script>{% endblock %}
+{% block scripts %}
+<script>
+// Choosing photos shows them at once and sends them without another tap. Each one is made smaller on the phone first
+// (never below what we need), so four camera photos take seconds, not a quarter of a minute. Without this script the
+// form still works: choose, then press Upload.
+(function () {
+  var form = document.getElementById('upform');
+  if (!form) return;
+  var input = document.getElementById('photos'), btn = document.getElementById('upbtn'), drop = document.getElementById('photodrop'),
+      say = document.getElementById('photosay'), hint = document.getElementById('photohint');
+  var slots = [].slice.call(document.querySelectorAll('.shot.empty')), LONGEST = 2400, SHORTEST = 1200;
+  btn.hidden = true;
+  function status(words, more) { say.textContent = words; hint.textContent = more || ''; drop.classList.add('busy'); }
+  function smaller(file) {
+    return new Promise(function (done) {
+      if (!window.createImageBitmap || !/^image\/(jpeg|png|webp)$/.test(file.type)) return done(file);
+      createImageBitmap(file, { imageOrientation: 'from-image' }).then(function (bmp) {
+        var long = Math.max(bmp.width, bmp.height), short = Math.min(bmp.width, bmp.height);
+        var scale = Math.min(1, Math.max(LONGEST / long, SHORTEST / short));
+        if (scale === 1 && file.size < 1500000) return done(file);
+        var c = document.createElement('canvas');
+        c.width = Math.round(bmp.width * scale); c.height = Math.round(bmp.height * scale);
+        c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+        c.toBlob(function (blob) {
+          done(blob && blob.size < file.size ? new File([blob], file.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' }) : file);
+        }, 'image/jpeg', 0.9);
+      }).catch(function () { done(file); });
+    });
+  }
+  input.addEventListener('change', function () {
+    var files = [].slice.call(input.files, 0, slots.length);
+    if (!files.length) return;
+    files.forEach(function (f, i) {
+      var im = new Image();
+      im.alt = 'Photo you chose, ' + (i + 1);
+      im.src = URL.createObjectURL(f);
+      slots[i].textContent = '';
+      slots[i].appendChild(im);
+      slots[i].classList.add('going');
+    });
+    status('Getting ' + (files.length === 1 ? 'your photo' : 'your ' + files.length + ' photos') + ' ready');
+    Promise.all(files.map(smaller)).then(function (small) {
+      try {
+        var box = new DataTransfer();
+        small.forEach(function (f) { box.items.add(f); });
+        input.files = box.files;
+      } catch (e) { /* an old browser sends the originals */ }
+      status('Uploading', 'Keep this page open. It takes a few seconds.');
+      form.submit();
+    });
+  });
+  form.addEventListener('submit', function () { status('Uploading', 'Keep this page open.'); });
+})();
+</script>
+{% endblock %}

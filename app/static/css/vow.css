@@ -302,7 +302,7 @@ fieldset{border:0;padding:0;margin:0 0 34px} legend{padding:0;margin-bottom:16px
 .shots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .shot{position:relative;display:grid;place-items:center;aspect-ratio:4/5;border-radius:var(--r-md);overflow:hidden;background:#fff;border:2px dashed #C9C6BA;color:var(--muted);font-size:.9rem}
 .shot:has(img){border:0}
-.shot img{width:100%;height:100%;object-fit:cover}
+.shot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}   /* fills the tile whatever the photo's shape */
 .shot button{position:absolute;right:6px;top:6px;min-height:32px;padding:0 12px;border:0;border-radius:99px;background:var(--ink);color:#fff;font:700 .82rem var(--sans);cursor:pointer}
 
 /* a member's own pages */
@@ -504,6 +504,9 @@ tr:last-child td{border-bottom:0} td form{display:inline} td .btn{min-height:36p
 .drop span{color:var(--muted);font-weight:500;font-size:.96rem}
 .drop input{position:absolute;opacity:0;width:1px;height:1px;min-height:0}
 .drop:has(input:focus-visible){outline:3px solid var(--ink);outline-offset:3px}
+.drop.busy{pointer-events:none;border-style:solid;border-color:var(--ink);background:var(--primary);color:var(--on-primary)} .drop.busy span{color:inherit}
+.wiz .drop{background:#fff} .wiz .drop.busy{background:var(--primary)}
+.shot.going img{animation:pulse 1.1s ease-in-out infinite alternate} @keyframes pulse{from{opacity:.55}to{opacity:1}}
 .filelist{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px} .filelist:empty{display:none}
 .filelist li{padding:5px 12px;border-radius:99px;background:var(--sand);font-size:.9rem;font-weight:500}
 .filelist li.over{background:#FFD9D4;color:#8A1A10}
