@@ -1,5 +1,6 @@
 """End-to-end checks through the real routes, in the order a new deployment is used."""
 import base64
+import csv
 import io
 import json
 import re
@@ -1160,6 +1161,49 @@ def test_own_details_reports_leaving_and_failures(client, db, monkeypatch):
     assert "a lot of applications" in v.post("/partners", data=apply).text
     assert db.query(Partner).filter(Partner.slug == "hammer-matches").count() == 0
     throttle.HITS.clear()
+    client.post("/logout")
+
+
+def test_daily_summary_and_sheet_feeds(client, db):
+    """The owner sees a day on one page. A Google Sheet reads the same facts with a key in the address, and never a name."""
+    from app import jobs, summary
+    asha = db.query(Profile).filter(Profile.full_name == "Asha Verma").one()
+    rohan = db.query(Profile).filter(Profile.full_name == "Rohan Mehta").one()
+    today = track.today()
+    s = summary.day(db, today)
+    pairs = [(a.code, b.code) for _, a, b, _ in s["matched"]]
+    assert (rohan.code, asha.code) in pairs and s["n"]["matched"] == len(pairs)          # he said yes first, she second: one pair, once
+    assert s["n"]["new"] >= 6 and s["n"]["via_partners"] >= 3 and s["n"]["collected"] >= 1100
+    line = summary.digest(db, today)
+    assert f"{rohan.code}+{asha.code}" in line and "new profiles" in line and "matched: " in line and "Asha" not in line and "Rohan" not in line
+    assert summary.day(db, today - timedelta(days=3))["n"]["new"] == 0 and summary.day(db, today - timedelta(days=3))["matched"] == []
+
+    assert client.get("/admin/summary", follow_redirects=False).status_code == 303           # the team only
+    client.post("/login", data=ADMIN)
+    page = client.get("/admin/summary").text
+    assert "Matched: both said yes" in page and rohan.code in page and asha.code in page and "Waiting for you now" in page
+    assert "Nobody joined on this day" in client.get(f"/admin/summary?day={today - timedelta(days=3)}").text
+    key = summary.feed_key(db)
+    assert f"/feeds/{key}/daily.csv" in page and "IMPORTDATA" in page and len(key) >= 30
+
+    anon = TestClient(app)                                                                   # Google, fetching without a login
+    assert anon.get("/feeds/wrong-key/daily.csv").status_code == 404 and anon.get(f"/feeds/{key}/secrets.csv").status_code == 404
+    daily = anon.get(f"/feeds/{key}/daily.csv")
+    rows = list(csv.reader(io.StringIO(daily.text)))
+    assert daily.headers["content-type"].startswith("text/csv") and rows[0][:2] == ["Day", "New profiles"] and len(rows) == 91
+    assert rows[1][0] == today.isoformat() and int(rows[1][1]) == s["n"]["new"] and int(rows[1][4]) == len(pairs)
+    people = anon.get(f"/feeds/{key}/profiles.csv").text
+    assert asha.code in people and "Asha" not in people and "9876543210" not in people and "Deleted member" not in people
+    matched = list(csv.reader(io.StringIO(anon.get(f"/feeds/{key}/matches.csv").text)))
+    assert matched[0][:4] == ["When", "Code A", "A", "Code B"] and [rohan.code, asha.code] in [[r[1], r[3]] for r in matched[1:]]
+    assert "Wedding service" in anon.get(f"/feeds/{key}/payments.csv").text
+    assert summary.safe("=HYPERLINK(1)") == "'=HYPERLINK(1)" and summary.safe("Mohali") == "Mohali"   # a cell is never a formula
+    client.post("/admin/summary/key")                                                        # a leaked address is cut off
+    db.expire_all()
+    assert anon.get(f"/feeds/{key}/daily.csv").status_code == 404 and summary.feed_key(db) != key
+
+    run = jobs.run_job("daily_summary", manual=True)                                         # the morning line, for the day before
+    assert run.ok and "new profiles" in run.result and f"{today - timedelta(days=1):%d %b %Y}" in run.result
     client.post("/logout")
 
 

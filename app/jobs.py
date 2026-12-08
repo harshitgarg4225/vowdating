@@ -48,6 +48,16 @@ def _intros(db):
     return f"{stuck} introductions waiting over two days"
 
 
+def _summary(db):
+    """Yesterday in one line: kept here, printed to the server log, and sent to the owner's WhatsApp when that is on."""
+    from . import summary, track
+    from .services import whatsapp
+    line = summary.digest(db, track.today() - timedelta(days=1))
+    print("VOW-DAILY " + line, flush=True)
+    whatsapp.ops_alert(db, line)
+    return line
+
+
 def _growth(db):
     from agents import growth
     return growth.run(db)
@@ -64,6 +74,8 @@ def _upkeep(name):
 JOBS = [
     ("growth_agent", "Growth agent", time(8, 0), "Reads the funnel, every past experiment and the growth notes, then "
      "proposes one new experiment a week. Never repeats one that lost.", _growth),
+    ("daily_summary", "Daily summary", time(8, 30), "Adds up yesterday in one line: new profiles, who matched whom (by "
+     "code), money and what is waiting for you. The full page is Daily summary.", _summary),
     ("daily_picks", "Daily picks", time(9, 0), f"Chooses {settings.picks_per_day} new profiles for every member from their "
      "top criteria and sends the WhatsApp link.", _picks),
     ("income_precheck", "Income pre-check", time(10, 0), "Claude reads new income proofs and writes a summary, so your "

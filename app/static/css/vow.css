@@ -507,6 +507,9 @@ tr:last-child td{border-bottom:0} td form{display:inline} td .btn{min-height:36p
 .filelist{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px} .filelist:empty{display:none}
 .filelist li{padding:5px 12px;border-radius:99px;background:var(--sand);font-size:.9rem;font-weight:500}
 .filelist li.over{background:#FFD9D4;color:#8A1A10}
+.feeds{display:grid;gap:10px}
+.feed{display:grid;grid-template-columns:minmax(150px,.5fr) minmax(0,1.5fr) auto;gap:14px;align-items:center;padding:14px 0;border-top:1.5px solid var(--sand)}
+.feed b{display:block} .feed span{color:var(--muted);font-size:.92rem} .feed .copy{font-size:.86rem;padding:10px 12px}
 .flash.warn{margin-top:16px;background:#FBEBC8;color:#5E3D00}
 details.danger{margin:14px 0 0;padding:0 20px;border-radius:20px;background:#fff;max-width:760px}
 details.danger summary{padding:14px 44px 14px 0;font-size:1rem} details.danger form{padding-bottom:18px}
@@ -561,7 +564,7 @@ details.danger summary{padding:14px 44px 14px 0;font-size:1rem} details.danger f
   .mapbox{height:440px}
   .site-head nav a:not(.btn){display:none}
   .dash{grid-template-columns:1fr}
-  .cases,.brandgrid,.sellgrid,.pitches{grid-template-columns:1fr} .preview{position:static}
+  .cases,.brandgrid,.sellgrid,.pitches,.feed{grid-template-columns:1fr} .preview{position:static}
   .svcs{grid-template-columns:repeat(2,minmax(0,1fr))}
   .side{position:static;flex-direction:row;flex-wrap:wrap;align-items:center;height:auto;margin:10px;padding:12px}
   .side .logo{margin:0 10px 0 6px} .side form{margin:0 0 0 auto;padding:0} .side small{display:none}

@@ -1,0 +1,16 @@
+{# One dashboard table: a title, columns, rows, and one-click buttons at the end of a row. See app/dash.py. #}
+{% macro show_table(t) %}
+{% if t.title %}<h2>{{ t.title }}</h2>{% else %}<div style="height:22px"></div>{% endif %}
+<div class="table-wrap">
+{% if t.rows %}
+<table>
+<thead><tr>{% for c in t.columns %}<th scope="col">{{ c }}</th>{% endfor %}{% if t.rows|selectattr('actions')|list %}<th scope="col">Do</th>{% endif %}</tr></thead>
+<tbody>
+{% for r in t.rows %}<tr>{% for c in r.cells %}<td>{{ c if c is not none else '' }}</td>{% endfor %}
+{% if t.rows|selectattr('actions')|list %}<td>{% for a in r.actions %}<form method="post" action="{{ a.url }}">{% for k, v in a.fields.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}<button class="btn {{ a.tone or 'plain' }}" type="submit">{{ a.label }}</button></form>{% endfor %}</td>{% endif %}</tr>
+{% endfor %}
+</tbody>
+</table>
+{% else %}<p class="empty">{{ t.empty }}</p>{% endif %}
+</div>
+{% endmacro %}
