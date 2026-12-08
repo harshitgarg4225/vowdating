@@ -202,6 +202,9 @@ class IntroRequest(Base):
     requester_name = S(120); requester_whatsapp = S(20); requester_code = S(8)
     message = Column(Text, default="")
     status = Column(String(12), default="new")            # new | approved | declined | connected
+    # partner_id above is the partner who looks after the person asked for (NULL = VOW). When one broker asks
+    # on behalf of a client, this is the broker who asked.
+    from_partner_id = Column(Integer, ForeignKey("partners.id"), nullable=True, index=True)
     created_at = Column(DateTime, default=now)
     profile = relationship("Profile")
 
@@ -234,8 +237,13 @@ class Payment(Base):
     method = S(20); reference = S(80); note = S(200)
     recorded_by = Column(Integer, ForeignKey("users.id"), nullable=True)
     settled = Column(Boolean, default=False)              # VOW's share received from the partner
+    # a sale shared with another broker (their client was the other side): their part comes out of the
+    # partner's share, is paid to VOW along with VOW's share, and VOW credits it to their wallet
+    co_partner_id = Column(Integer, ForeignKey("partners.id"), nullable=True)
+    co_share_inr = Column(Integer, default=0)
     created_at = Column(DateTime, default=now)
-    partner = relationship("Partner")
+    partner = relationship("Partner", foreign_keys=[partner_id])
+    co_partner = relationship("Partner", foreign_keys=[co_partner_id])
     profile = relationship("Profile")
 
 
@@ -303,13 +311,16 @@ class PlanRequest(Base):
 
 
 class Unlock(Base):
-    """A partner paid to open one VOW-onboarded profile."""
+    """A partner paid to open one profile from the network. When the profile is another broker's client,
+    part of the price went to that broker's wallet."""
     __tablename__ = "unlocks"
     __table_args__ = (UniqueConstraint("partner_id", "profile_id"),)
     id = Column(Integer, primary_key=True)
     partner_id = Column(Integer, ForeignKey("partners.id"), nullable=False, index=True)
     profile_id = Column(Integer, ForeignKey("profiles.id"), nullable=False)
     price_inr = Column(Integer, nullable=False)
+    owner_partner_id = Column(Integer, ForeignKey("partners.id"), nullable=True)      # the client's own broker, if any
+    owner_share_inr = Column(Integer, default=0)
     created_at = Column(DateTime, default=now)
     profile = relationship("Profile")
 
@@ -319,7 +330,7 @@ class WalletEntry(Base):
     __tablename__ = "wallet_entries"
     id = Column(Integer, primary_key=True)
     partner_id = Column(Integer, ForeignKey("partners.id"), nullable=False, index=True)
-    kind = Column(String(10), nullable=False)             # topup | unlock | adjust
+    kind = Column(String(10), nullable=False)             # topup | unlock | adjust | earn (from another broker) | payout
     amount_inr = Column(Integer, nullable=False)
     profile_id = Column(Integer, ForeignKey("profiles.id"), nullable=True)
     note = S(200)

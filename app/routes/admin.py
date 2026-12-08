@@ -40,11 +40,12 @@ def money_in(db):
 
 
 def due(db, partner_id=None):
-    """VOW's share of partner sales that has not been received yet."""
+    """What partners still owe on their sales: VOW's share, plus any part that belongs to another broker and
+    passes through VOW."""
     where = [Payment.partner_id.isnot(None), Payment.settled.is_(False)]
     if partner_id:
         where.append(Payment.partner_id == partner_id)
-    return total(db, Payment.platform_share_inr, *where)
+    return total(db, Payment.platform_share_inr + func.coalesce(Payment.co_share_inr, 0), *where)
 
 
 def who(p):
@@ -198,13 +199,17 @@ def doc_file(doc_id: int, db=Depends(get_db), user=Depends(admin_required)):
 # ---------------------------------------------------------------- intros, enquiries, vendors
 @router.get("/intros")
 def intros(request: Request, db=Depends(get_db), user=Depends(admin_required)):
+    brands = {p.id: p.brand_name for p in db.query(Partner)}
     rows = [row([dt(r.created_at), who(r.profile), lines(r.requester_name, "+" + r.requester_whatsapp),
-                 r.requester_code or "Not a member", r.message, badge(r.status)],
+                 r.requester_code or "Not a member",
+                 lines(brands.get(r.partner_id, "VOW"), f"asked by {brands[r.from_partner_id]}" if r.from_partner_id in brands else ""),
+                 r.message, badge(r.status)],
                 [act(s.capitalize(), f"/admin/intros/{r.id}", status=s) for s in ("approved", "declined", "connected") if s != r.status])
             for r in db.query(IntroRequest).order_by(IntroRequest.id.desc()).limit(300)]
     return page(request, user, "Intro requests",
-                intro="Ask the person on the pin first. Mark it connected once both have said yes and you have introduced them.",
-                tables=[table("", ["When", "For", "From", "Their code", "Note", "Status"], rows)])
+                intro="Ask the person on the pin first. Mark it connected once both have said yes and you have introduced them. "
+                      "When the person is a broker's client, that broker also sees the request and asks their client.",
+                tables=[table("", ["When", "For", "From", "Their code", "Looked after by", "Note", "Status"], rows)])
 
 
 @router.post("/intros/{rid}")
@@ -290,7 +295,7 @@ def partners(request: Request, db=Depends(get_db), user=Depends(admin_required))
     share, price = rates.get(db, "platform_share_pct"), rates.get(db, "unlock_price_inr")
     return page(request, user, "Partners",
                 intro=f"Matchmakers who run VOW under their own brand and set their own prices. Of what they collect, "
-                      f"{share}% is yours and {100 - share}% is theirs. On top of that, each VOW profile they open costs "
+                      f"{share}% is yours and {100 - share}% is theirs. On top of that, each network profile they open costs "
                       f"them {inr(price)} from their wallet. Send them to /partners to apply.",
                 links=[("Partner wallets", "/admin/wallets"), ("Change prices and shares", "/admin/rates")],
                 tables=[table("", ["Brand", "Contact", "City", "Clients", "Their sales", "Due to you", "Profiles opened", "Wallet", "Status"],
@@ -410,8 +415,16 @@ async def read_sale(request, db, partner_id):
         profile = db.query(Profile).filter(Profile.code == code).first()
         if not profile or (partner_id and profile.partner_id != partner_id):
             return None, "No profile with that code" + (" among your clients." if partner_id else ".")
+    co = None
+    shared = (f.get("shared_code") or "").strip().upper()
+    if shared and partner_id:        # the match was with another broker's client: part of the partner's share is theirs
+        other = db.query(Profile).filter(Profile.code == shared).first()
+        if not other or not other.partner_id or other.partner_id == partner_id or other.partner.status != "active":
+            return None, "That code is not another broker's client. Leave the box empty unless the match was with one."
+        co = other.partner_id
     return dict(partner_id=partner_id, profile_id=profile.id if profile else None, plan_kind=f.get("plan_kind"),
-                amount_inr=amount, method=f.get("method") or "", reference=f.get("reference") or "", note=f.get("note") or ""), None
+                amount_inr=amount, method=f.get("method") or "", reference=f.get("reference") or "", note=f.get("note") or "",
+                co_partner_id=co), None
 
 
 def start_from_sale(db, payment) -> str:
@@ -431,10 +444,12 @@ def split_rows(q, mine=False):
     rows = []
     for p in q.order_by(Payment.id.desc()).limit(300):
         pct = p.share_pct or 0
+        co = p.co_share_inr or 0
+        keeps = f"{inr(p.partner_share_inr)} ({100 - pct}%)" if not co else \
+            lines(inr(p.partner_share_inr), f"and {inr(co)} to {p.co_partner.brand_name if p.co_partner else 'the other broker'}")
         cells = [dt(p.created_at)] + ([] if mine else [p.partner.brand_name if p.partner else ""]) + [
             p.profile.code if p.profile else "", choices.PLAN_LABEL.get(p.plan_kind, p.plan_kind), inr(p.amount_inr),
-            f"{inr(p.partner_share_inr)} ({100 - pct}%)", f"{inr(p.platform_share_inr)} ({pct}%)",
-            lines(p.method, p.reference), badge("settled" if p.settled else "due")]
+            keeps, f"{inr(p.platform_share_inr)} ({pct}%)", lines(p.method, p.reference), badge("settled" if p.settled else "due")]
         acts = [act("Mark received", f"/admin/payments/{p.id}/settle", "good")] if not mine and not p.settled else []
         rows.append(row(cells, acts))
     return rows
@@ -467,9 +482,8 @@ def payments(request: Request, db=Depends(get_db), user=Depends(admin_required))
 @router.post("/payments/{pid}/settle")
 def payment_settle(pid: int, request: Request, db=Depends(get_db), user=Depends(admin_required)):
     p = db.get(Payment, pid)
-    if p and p.partner_id:
-        p.settled = True
-        db.commit()
+    if p and ledger.settle(db, p, user.id) and p.co_share_inr:
+        return back(request, "/payments", f"Marked as received. {inr(p.co_share_inr)} went into {p.co_partner.brand_name}'s wallet.")
     return back(request, "/payments", "Marked as received.")
 
 
@@ -480,6 +494,11 @@ RATE_FIELDS = [
     ("free_scroll", "Free profiles for a new member", "In all: morning picks, scroll and map count together. After this "
      "they need a plan or a friend."),
     ("scroll_per_referral", "More profiles per friend who joins", "Unlocked when a friend joins through their link and adds a photo."),
+    ("network_owner_share_pct", "A broker's share when their client is opened (%)", "Of the opening price, credited to the wallet "
+     "of the broker whose client it is. You keep the rest. Profiles VOW onboarded: all of it is yours."),
+    ("broker_split_pct", "The other broker's part of a shared sale (%)", "When two brokers' clients match and one records the "
+     "sale as shared. Taken from the partner's share, never from yours."),
+    ("biodata_per_day", "Biodata files a partner may upload a day", "Each file becomes a profile for you to review."),
 ]
 UPI = re.compile(r"^[\w.\-]{2,}@[A-Za-z]\w+$")          # name@bank
 
@@ -517,8 +536,8 @@ async def rates_upi(request: Request, db=Depends(get_db), user=Depends(admin_req
 @router.post("/rates")
 async def rates_save(request: Request, db=Depends(get_db), user=Depends(admin_required)):
     f = await request.form()
-    new = {key: as_int(f.get(key), *rates.LIMITS[key]) for key, _, _ in RATE_FIELDS}
-    if any(v is None for v in new.values()):
+    new = {key: as_int(f.get(key), *rates.LIMITS[key]) for key, _, _ in RATE_FIELDS if key in f}
+    if not new or any(v is None for v in new.values()):
         return back(request, "/rates", "Every box needs a whole number in its range (the share is 0 to 100).", "bad")
     for key, value in new.items():
         rates.put(db, key, value)
@@ -540,14 +559,19 @@ def wallets(request: Request, db=Depends(get_db), user=Depends(admin_required)):
     options = [(str(p.id), p.brand_name) for p in partners_]
     rows = [row([p.brand_name, inr(wallet.balance(db, p.id)), inr(p.credit_limit_inr or 0),
                  db.query(Unlock).filter(Unlock.partner_id == p.id).count(), badge(p.status)]) for p in partners_]
-    entries = [row([dt(e.created_at), e.partner.brand_name, {"topup": "Money added", "unlock": "Profile opened", "adjust": "Adjustment"}.get(e.kind, e.kind),
+    entries = [row([dt(e.created_at), e.partner.brand_name, wallet.KINDS.get(e.kind, e.kind),
                     e.note, inr(e.amount_inr)]) for e in db.query(WalletEntry).order_by(WalletEntry.id.desc()).limit(200)]
-    add = form("Record money from a partner", "/admin/wallets", [
-        F("partner_id", "Partner", "select", options=options, required=True),
-        F("amount_inr", "Amount (₹)", "number", min=-1000000, max=10000000, required=True, help="Use a minus sign to correct a mistake."),
-        F("note", "Reference or note", placeholder="UPI ref")], "Add to wallet",
-        intro=f"A partner pays you, you record it here, and their wallet goes up. Each VOW profile they open takes "
-              f"{inr(rates.get(db, 'unlock_price_inr'))} off. Their share of sales is separate: see Payments.")
+    add = form("Record money with a partner", "/admin/wallets", [
+        F("partner_id", "Partner", "select", options=options, required=True, long=True),
+        F("kind", "What happened", "select", options=[("topup", "They paid you"), ("payout", "You paid out their earnings"),
+                                                      ("adjust", "A correction")], required=True),
+        F("amount_inr", "Amount (₹)", "number", min=-1000000, max=10000000, required=True,
+          help="For a correction, use a minus sign to take money off."),
+        F("note", "Reference or note", placeholder="UPI ref")], "Record", {"kind": "topup"},
+        intro=f"A partner pays you, you record it here, and their wallet goes up. Each network profile they open takes "
+              f"{inr(rates.get(db, 'unlock_price_inr'))} off. A wallet also fills when another broker opens their client, or "
+              "shares a sale with them; pay that out whenever they ask and record the payout. Their own sales are "
+              "separate: see Payments.")
     limit = form("Let a partner run a tab", "/admin/wallets/limit", [
         F("partner_id", "Partner", "select", options=options, required=True),
         F("credit_limit_inr", "May go below zero by (₹)", "number", min=0, max=1000000, required=True)], "Save limit",
@@ -563,7 +587,14 @@ async def wallet_add(request: Request, db=Depends(get_db), user=Depends(admin_re
     partner, amount = db.get(Partner, as_int(f.get("partner_id")) or 0), as_int(f.get("amount_inr"))
     if not partner or not amount:
         return back(request, "/wallets", "Pick a partner and enter an amount.", "bad")
-    wallet.add_entry(db, partner.id, "topup" if amount > 0 else "adjust", amount, f.get("note") or "", user.id)
+    kind = f.get("kind") if f.get("kind") in ("topup", "payout", "adjust") else ("topup" if amount > 0 else "adjust")
+    if kind == "topup" and amount < 0:
+        kind = "adjust"
+    if kind == "payout":
+        amount = -abs(amount)
+        if wallet.balance(db, partner.id) + amount < 0:
+            return back(request, "/wallets", f"{partner.brand_name}'s wallet only holds {inr(wallet.balance(db, partner.id))}.", "bad")
+    wallet.add_entry(db, partner.id, kind, amount, f.get("note") or "", user.id)
     return back(request, "/wallets", f"{partner.brand_name}'s wallet is now {inr(wallet.balance(db, partner.id))}.")
 
 
@@ -594,7 +625,11 @@ REACTIONS = [
     ("A member answers the question of the day", "Shared answers lift a match and show on the card as \"you both said\"."),
     ("A member draws regions on the map", "Picks and the scroll only show people inside those circles."),
     ("A partner records a sale", "Your share is fixed at that moment and shows as due until you mark it received."),
-    ("A partner opens a VOW profile", "Their wallet is charged the price you set; no balance, no open."),
+    ("A partner opens a profile from the network", "Their wallet is charged the price you set; no balance, no open. If it "
+     "is another broker's client, that broker's wallet gets its share the same second."),
+    ("A partner asks for an introduction to another broker's client", "The request goes to that broker, who asks their "
+     "client and answers. Each broker then sees the other's contact."),
+    ("You mark a shared sale as received", "The other broker's part goes into their wallet."),
 ]
 
 @router.get("/engines")

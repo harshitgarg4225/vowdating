@@ -30,6 +30,9 @@ class Settings:
         self.unlock_price_inr = int(e("PROFILE_UNLOCK_INR", "50"))         # what a partner pays VOW to open one VOW profile
         self.free_scroll = int(e("FREE_SCROLL", "20"))                     # profiles a member may scroll for free
         self.scroll_per_referral = int(e("SCROLL_PER_REFERRAL", "20"))     # more for each friend who joins
+        self.network_owner_share_pct = int(e("NETWORK_OWNER_SHARE_PCT", "50"))   # of the opening price, to the broker whose client it is
+        self.broker_split_pct = int(e("BROKER_SPLIT_PCT", "50"))              # of the partner's share of a shared sale, to the other broker
+        self.biodata_per_day = int(e("BIODATA_PER_DAY", "20"))                # biodata files a partner may upload in a day
         self.partner_credit_limit_inr = int(e("PARTNER_CREDIT_LIMIT_INR", "0"))   # how far a new partner's wallet may go below zero
         self.picks_per_day = int(e("PICKS_PER_DAY", "5"))
         self.min_photo_px = int(e("MIN_PHOTO_PX", "1000"))                 # shorter side, so photos are high resolution

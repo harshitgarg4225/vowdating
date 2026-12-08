@@ -1,0 +1,59 @@
+{% extends "dash_base.html" %}
+{% from "_fields.html" import field %}
+{% block content %}
+<h1>Your brand</h1>
+<p class="lede">This is what your clients see. Tap a pair of colours or pick your own, and watch the preview change.</p>
+<div class="brandgrid">
+<form method="post" action="/partner/brand" class="card stack" id="brandform">
+<div class="form-grid">
+{% for f in fields if f.name in ('brand_name', 'tagline', 'logo_text') %}{{ field(f, values.get(f.name)) }}{% endfor %}
+</div>
+<div class="field"><span class="label" id="l-palette">Colours</span>
+<div class="palettes" role="group" aria-labelledby="l-palette">
+{% for name, main, accent in palettes %}<button type="button" class="palette" data-main="{{ main }}" data-accent="{{ accent }}" aria-pressed="{{ 'true' if main|lower == values.color_primary|lower and accent|lower == values.color_accent|lower else 'false' }}"><span style="background:{{ main }}"></span><span style="background:{{ accent }}"></span><b>{{ name }}</b></button>{% endfor %}
+</div></div>
+<div class="form-grid">
+{% for f in fields if f.name in ('color_primary', 'color_accent') %}{{ field(f, values.get(f.name)) }}{% endfor %}
+{% for f in fields if f.name not in ('brand_name', 'tagline', 'logo_text', 'color_primary', 'color_accent') %}{{ field(f, values.get(f.name)) }}{% endfor %}
+</div>
+<div class="row"><button class="btn small" type="submit">Save brand</button><a class="btn small plain" href="/p/{{ p.slug }}" target="_blank" rel="noopener">Open your page</a></div>
+</form>
+<div class="preview" id="preview" aria-label="Preview of your page" style="--primary:{{ values.color_primary }};--accent:{{ values.color_accent }};--on-primary:{{ on(values.color_primary) }};--on-accent:{{ on(values.color_accent) }}">
+<div class="phone">
+<div class="phead"><span class="mono" id="pv_logo">{{ values.logo_text or values.brand_name[:1] }}</span><b id="pv_name">{{ values.brand_name }}</b><span class="pbtn">Create profile</span></div>
+<p class="ptitle" id="pv_tag">{{ values.tagline or 'Meet someone you would say your vows with.' }}</p>
+<div class="ptiles"><span>Five picks every morning</span><span>Incomes checked</span></div>
+<span class="pcta">Create your profile<i></i></span>
+</div>
+<p class="fine">A sketch, not the real page. Save, then open your page to see it properly.</p>
+</div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  var form = document.getElementById('brandform'), pv = document.getElementById('preview');
+  var main = form.querySelector('[name=color_primary]'), accent = form.querySelector('[name=color_accent]');
+  function readable(hex) {      // the same rule the server uses (tenancy.readable_on): ink on light colours, white on dark ones
+    var c = [1, 3, 5].map(function (i) { var v = parseInt(hex.substr(i, 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2] < 0.30 ? '#FFFFFF' : '#111111';
+  }
+  function paint() {
+    pv.style.setProperty('--primary', main.value); pv.style.setProperty('--on-primary', readable(main.value));
+    pv.style.setProperty('--accent', accent.value); pv.style.setProperty('--on-accent', readable(accent.value));
+    var name = form.querySelector('[name=brand_name]').value || 'Your brand';
+    document.getElementById('pv_name').textContent = name;
+    document.getElementById('pv_logo').textContent = (form.querySelector('[name=logo_text]').value || name.charAt(0)).toUpperCase().slice(0, 4);
+    document.getElementById('pv_tag').textContent = form.querySelector('[name=tagline]').value || 'Meet someone you would say your vows with.';
+    [].forEach.call(document.querySelectorAll('.palette'), function (b) {
+      b.setAttribute('aria-pressed', b.dataset.main.toLowerCase() === main.value.toLowerCase() && b.dataset.accent.toLowerCase() === accent.value.toLowerCase() ? 'true' : 'false');
+    });
+  }
+  [].forEach.call(document.querySelectorAll('.palette'), function (b) {
+    b.addEventListener('click', function () { main.value = b.dataset.main; accent.value = b.dataset.accent; paint(); });
+  });
+  form.addEventListener('input', paint);
+  paint();
+})();
+</script>
+{% endblock %}

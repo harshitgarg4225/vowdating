@@ -1,13 +1,27 @@
 """The reseller model, GoHighLevel style.
 
-On top of the revenue share (services/ledger.py), a partner pays VOW a price you set
-(Prices and limits in the dashboard) each time they open a profile that VOW onboarded. The charge
-comes out of the partner's prepaid wallet; you record a top-up when they pay you.
+On top of the revenue share (services/ledger.py), a partner pays a price you set (Prices and limits in
+the dashboard) each time they open a profile from the network. The charge comes out of the partner's
+prepaid wallet; you record a top-up when they pay you.
+
+The network is everyone who is active: people VOW onboarded and other brokers' clients. When the profile
+opened is another broker's client, that broker earns network_owner_share_pct of the price, straight into
+their own wallet. They can spend it opening profiles, or you pay it out and record a payout.
 """
 from sqlalchemy import func
 
 from ..models import Unlock, WalletEntry
 from . import rates
+
+
+KINDS = {"topup": "Money added", "unlock": "Profile opened", "adjust": "Correction", "earn": "Earned from another broker",
+         "payout": "Earnings paid out"}
+
+
+def earned(db, partner_id: int) -> int:
+    """Everything other brokers' activity has put into this wallet so far."""
+    return db.query(func.coalesce(func.sum(WalletEntry.amount_inr), 0)).filter(WalletEntry.partner_id == partner_id,
+                                                                               WalletEntry.kind == "earn").scalar()
 
 
 def balance(db, partner_id: int) -> int:
@@ -33,15 +47,20 @@ def unlocked_ids(db, partner_id: int) -> set:
 def unlock(db, partner, profile, user_id=None):
     """Charge the partner once for this profile. Opening it again later is free.
     Raises ValueError with a message for the partner when they cannot afford it."""
-    if profile.partner_id is not None:
-        raise ValueError("Only profiles onboarded by VOW can be opened.")
+    if profile.partner_id == partner.id:
+        raise ValueError("This is your own client.")
     done = db.query(Unlock).filter(Unlock.partner_id == partner.id, Unlock.profile_id == profile.id).first()
     if done:
         return done
     price = rates.get(db, "unlock_price_inr")
     if spendable(db, partner) < price:
         raise ValueError(f"Your wallet is short. Opening a profile costs ₹{price}; add money to your wallet first.")
-    u = Unlock(partner_id=partner.id, profile_id=profile.id, price_inr=price)
+    owner = profile.partner if profile.partner_id else None
+    share = (price * rates.get(db, "network_owner_share_pct") + 50) // 100 if owner else 0
+    u = Unlock(partner_id=partner.id, profile_id=profile.id, price_inr=price, owner_partner_id=owner.id if owner else None,
+               owner_share_inr=share)
     db.add(u)
     add_entry(db, partner.id, "unlock", -price, f"Opened profile {profile.code}", user_id, profile.id)
+    if share:
+        add_entry(db, owner.id, "earn", share, f"{partner.brand_name} opened your client {profile.code}", user_id, profile.id)
     return u

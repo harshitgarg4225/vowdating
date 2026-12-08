@@ -1,0 +1,40 @@
+{% extends "dash_base.html" %}
+{# The whole arrangement, with today's numbers worked through. The same macro is used on the public /partners page. #}
+{% macro money(x) %}
+<div class="cases">
+<div class="card case"><p class="eyebrow">Your own client pays you</p>
+<h3>You collect {{ x.sale|inr }}</h3>
+<ul class="sum"><li><span>You keep ({{ x.keep }}%)</span><b>{{ x.sale_yours|inr }}</b></li><li><span>VOW's share ({{ x.share }}%)</span><b>{{ x.sale_vow|inr }}</b></li></ul>
+<p class="fine">You set the price and collect it yourself. Record the sale and your client's plan starts; VOW's share shows as due until you pay it.</p></div>
+<div class="card case"><p class="eyebrow">You open a profile from the network</p>
+<h3>{{ x.price|inr }} from your wallet</h3>
+<ul class="sum"><li><span>A member VOW onboarded</span><b>{{ x.price|inr }} to VOW</b></li><li><span>Another broker's client</span><b>{{ x.owner_gets|inr }} to that broker</b></li></ul>
+<p class="fine">Looking is free. Opening shows photos and the full biodata, once, for good. Charge your client what you like for the search.</p></div>
+<div class="card case"><p class="eyebrow">Another broker opens your client</p>
+<h3>{{ x.owner_gets|inr }} into your wallet</h3>
+<ul class="sum"><li><span>Each time, without lifting a finger</span><b>{{ x.owner_pct }}% of the price</b></li></ul>
+<p class="fine">Spend it opening profiles, or ask VOW to pay it out. Your client's name and number stay with you until you say yes to an introduction.</p></div>
+<div class="card case"><p class="eyebrow">Your client matches another broker's client</p>
+<h3>You collect {{ x.big|inr }} and share it</h3>
+<ul class="sum"><li><span>VOW's share ({{ x.share }}%)</span><b>{{ x.big_vow|inr }}</b></li><li><span>You keep</span><b>{{ x.big_yours|inr }}</b></li><li><span>The other broker ({{ x.split_pct }}% of your part)</span><b>{{ x.big_other|inr }}</b></li></ul>
+<p class="fine">Record the sale with their client's code. You pay VOW its share and theirs together, and VOW puts their part in their wallet, so neither of you chases the other. If each of you charges your own family instead, record nothing as shared.</p></div>
+</div>
+{% endmacro %}
+{% block content %}
+<h1>How the money works</h1>
+<p class="lede">Four things can happen. Here is each one with today's numbers.</p>
+{{ money(x) }}
+<h2>Who sees what</h2>
+<div class="card"><ul class="plain">
+<li><b>Your clients' names and numbers</b> stay with you. Another broker sees a card with photos and details, never who it is.</li>
+<li><b>"Broker profile"</b> is a label only brokers see. Members never know whether someone came through a broker or joined on their own.</li>
+<li><b>Which broker</b> a profile belongs to shows only after you open it, so you know who you are asking.</li>
+<li><b>Each other's WhatsApp</b> shows once the other broker says yes to an introduction.</li>
+</ul></div>
+<h2>Getting clients in</h2>
+<div class="card"><ul class="plain">
+<li><b>Upload biodatas</b>: up to {{ x.per_day }} files a day. Each becomes a profile; you check it and it goes to VOW for review.</li>
+<li><b>Send your link</b>: clients answer one question at a time on their phone and land in your list.</li>
+<li><b>Fill the form</b> yourself for someone who prefers that.</li>
+</ul></div>
+{% endblock %}

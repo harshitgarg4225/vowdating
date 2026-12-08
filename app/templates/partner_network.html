@@ -1,26 +1,27 @@
 {% extends "dash_base.html" %}
 {% block content %}
 <h1>Find profiles</h1>
-<p class="lede">People VOW has onboarded and verified. Looking is free. Opening one shows the photos and the full biodata and costs {{ price|inr }} from your wallet; charge your client what you like.</p>
+<p class="lede">Everyone in the network who is not your own client: people VOW onboarded, and other brokers' clients. Looking is free. Opening one shows the photos and the full biodata and costs {{ price|inr }} from your wallet; charge your client what you like.</p>
 <div class="tiles">
 <a class="tile" href="/partner/wallet"><b>{{ balance|inr }}</b><span>Wallet balance</span></a>
-<div class="tile"><b>{{ (spendable // price) if spendable > 0 else 0 }}</b><span>Profiles you can open now</span></div>
+<div class="tile"><b>{{ (spendable // price) if spendable > 0 and price else 0 }}</b><span>Profiles you can open now</span></div>
 <div class="tile"><b>{{ opened|length }}</b><span>Opened so far</span></div>
 </div>
 <form method="get" action="/partner/network" class="card form-grid">
 <div class="field"><label for="client">Rank for one of your clients</label><select id="client" name="client"><option value="0">No, just browse</option>{% for c in mine %}<option value="{{ c.id }}"{% if for_client and for_client.id == c.id %} selected{% endif %}>{{ c.full_name }} ({{ c.code }})</option>{% endfor %}</select><small>Sorts the network by how well each person fits what that client asked for.</small></div>
-<div class="field"><label for="looking">Or show only</label><select id="looking" name="looking"><option value="">Everyone</option>{% for g in choices.GENDER %}<option value="{{ g }}"{% if g == looking %} selected{% endif %}>{{ g }}</option>{% endfor %}</select></div>
+<div class="field"><span class="label" id="l-looking">Or show only</span><div class="seg" role="radiogroup" aria-labelledby="l-looking">{% for value, label in [('', 'Everyone'), ('Woman', 'Women'), ('Man', 'Men')] %}<label><input type="radio" name="looking" value="{{ value }}"{% if value == looking %} checked{% endif %}><span>{{ label }}</span></label>{% endfor %}</div></div>
 <div class="field"><label for="city">City</label><input id="city" name="city" value="{{ city }}" placeholder="Any"></div>
 <div class="field" style="justify-content:flex-end"><button class="btn small" type="submit">Show</button></div>
 </form>
 {% if for_client %}<h2>Best fits for {{ for_client.full_name }}</h2>{% else %}<h2>{{ cards|length }} profile{{ '' if cards|length == 1 else 's' }}</h2>{% endif %}
+<p class="fine">Only brokers see which profiles belong to another broker. When you open one of those, {{ owner_gets|inr }} of the {{ price|inr }} goes to their broker, and it works the same way when someone opens yours.</p>
 {% if cards %}
 <div class="teasers">
 {% for p, pts, why in cards %}
 <div class="card stack" style="gap:10px">
 <h3>{{ p.gender }}, {{ p.age }} · {{ p.current_city.split(',')[0] }}</h3>
 <p>{{ [p.work_field, p.education_degree, p.marital_status]|select|join(' · ') }}</p>
-<p>{{ badge('Income verified', 'good') if p.income_status == 'verified' else badge('Income not verified') }} {{ badge(p.photos|length ~ ' photos') }}</p>
+<p>{{ badge('Broker profile', 'warn') if p.partner_id else badge('VOW profile') }} {{ badge('Income verified', 'good') if p.income_status == 'verified' else badge('Income not verified') }} {{ badge(p.photos|length ~ ' photos') }}</p>
 {% if why %}<p class="fine">{{ why }}</p>{% endif %}
 {% if p.id in opened %}<div><a class="btn small ghost" href="/partner/network/{{ p.id }}">View profile</a></div>
 {% else %}<form method="post" action="/partner/network/{{ p.id }}/open"><button class="btn small" type="submit">Open for {{ price|inr }}</button></form>{% endif %}

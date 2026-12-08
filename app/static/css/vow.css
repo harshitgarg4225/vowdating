@@ -451,6 +451,38 @@ tr:last-child td{border-bottom:0} td form{display:inline} td .btn{min-height:36p
 .badge.good{background:var(--accent);color:var(--on-accent)} .badge.warn{background:var(--primary);color:var(--on-primary)} .badge.bad{background:#FFD9D4;color:#8A1A10}
 .badge.muted{color:var(--muted)}
 .empty{padding:24px;color:var(--muted)}
+.todo{list-style:none;margin:22px 0 0;padding:0;display:grid;gap:8px;max-width:760px}
+.todo a{display:flex;align-items:center;gap:14px;padding:14px 18px;border-radius:20px;background:#fff;color:var(--muted);font-size:.96rem;text-decoration:none}
+.todo a:hover{box-shadow:inset 0 0 0 2px var(--ink)}
+.todo b{display:block;color:var(--ink);font-size:1.05rem}
+.todo .tick{flex:none;width:26px;height:26px;border-radius:50%;box-shadow:inset 0 0 0 2.5px var(--ink)}
+.todo .done .tick{background:var(--ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/16px no-repeat}
+.todo .state{margin-left:auto;flex:none;padding:3px 11px;border-radius:99px;background:var(--primary);color:var(--on-primary);font-weight:700;font-size:.84rem}
+.todo .done .state{background:var(--sand);color:var(--muted)} .todo .done b{font-weight:500}
+.cases{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:24px}
+.case h3{margin:14px 0 12px;font-weight:900;font-size:1.6rem;letter-spacing:-.04em}
+.case .eyebrow{background:var(--sand)}
+.sum{list-style:none;margin:0 0 12px;padding:0}
+.sum li{display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-top:1.5px solid var(--sand)}
+.sum b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.plain{margin:0;padding:0;list-style:none;display:grid;gap:12px;color:var(--muted)} .plain b{color:var(--ink)}
+.brandgrid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(260px,.7fr);gap:20px;align-items:start;margin-top:22px}
+.palettes{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.palette{display:grid;grid-template-columns:1fr 1fr;gap:0;padding:6px;border:0;border-radius:18px;background:var(--sand);cursor:pointer;text-align:left}
+.palette span{height:34px} .palette span:first-child{border-radius:12px 0 0 12px} .palette span:nth-child(2){border-radius:0 12px 12px 0}
+.palette b{grid-column:1/-1;padding:6px 4px 2px;font:700 .86rem var(--sans);color:var(--ink)}
+.palette[aria-pressed=true]{box-shadow:inset 0 0 0 2.5px var(--ink)}
+.preview{position:sticky;top:20px}
+.phone{padding:16px;border-radius:34px;background:var(--sand);box-shadow:inset 0 0 0 6px #fff,0 0 0 1.5px var(--line);display:grid;gap:14px;margin-bottom:10px}
+.phead{display:flex;align-items:center;gap:8px} .phead b{font-weight:900;letter-spacing:-.03em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.phead .mono{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:50%;background:var(--primary);color:var(--on-primary);font:900 .74rem var(--sans)}
+.pbtn{margin-left:auto;flex:none;padding:6px 11px;border-radius:99px;background:var(--ink);color:#fff;font-weight:700;font-size:.74rem}
+.ptitle{font-weight:900;font-size:1.7rem;line-height:1;letter-spacing:-.04em;color:var(--ink)}
+.ptiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ptiles span{padding:12px 12px 26px;border-radius:18px;background:var(--primary);color:var(--on-primary);font-weight:900;font-size:.9rem;line-height:1.1;letter-spacing:-.02em}
+.ptiles span + span{background:var(--accent);color:var(--on-accent)}
+.pcta{display:inline-flex;align-items:center;gap:8px;width:fit-content;padding:5px 5px 5px 14px;border-radius:99px;background:var(--ink);color:#fff;font-weight:700;font-size:.84rem}
+.pcta i{width:26px;height:26px;border-radius:50%;background:var(--primary)}
 
 @media (max-width:860px){
   .hero .wrap,.grid3,.grid2,.form-grid,.facts,.cancelled li,.poll{grid-template-columns:1fr}
@@ -465,6 +497,7 @@ tr:last-child td{border-bottom:0} td form{display:inline} td .btn{min-height:36p
   .mapbox{height:440px}
   .site-head nav a:not(.btn){display:none}
   .dash{grid-template-columns:1fr}
+  .cases,.brandgrid{grid-template-columns:1fr} .preview{position:static}
   .side{position:static;flex-direction:row;flex-wrap:wrap;align-items:center;height:auto;margin:10px;padding:12px}
   .side .logo{margin:0 10px 0 6px} .side form{margin:0 0 0 auto;padding:0} .side small{display:none}
 }

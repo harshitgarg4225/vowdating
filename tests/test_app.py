@@ -585,7 +585,8 @@ def test_partner_split_wallet_and_opening_profiles(client, db):
     assert wallet.balance(db, partner.id) == 150 and db.query(Unlock).count() == 1
     r = client.post(f"/partner/network/{asha.id}/intro", data={"client_id": str(karan.id)}, follow_redirects=True)
     assert "Request sent" in r.text
-    assert db.query(IntroRequest).filter(IntroRequest.partner_id == partner.id, IntroRequest.requester_code == karan.code).count() == 1
+    asked = db.query(IntroRequest).filter(IntroRequest.from_partner_id == partner.id, IntroRequest.requester_code == karan.code).one()
+    assert asked.partner_id is None and asked.profile_id == asha.id                  # Asha joined VOW directly, so VOW asks her
 
     # the partner's sale is shared 60/40, on top of what they paid to open the profile
     client.post("/partner/sales", data={"profile_code": karan.code, "plan_kind": "monthly", "amount_inr": "3000", "method": "UPI"})
@@ -616,6 +617,103 @@ def test_partner_split_wallet_and_opening_profiles(client, db):
     client.post("/logout")
     for key, value in (("platform_share_pct", 40), ("unlock_price_inr", 50)):
         rates.put(db, key, value)
+
+
+def test_brokers_share_the_network_and_the_commission(client, db):
+    """A second broker joins. Each can open the other's clients, ask for introductions and share a sale;
+    only brokers ever see that a profile came through a broker."""
+    sharma_p = db.query(Partner).filter(Partner.slug == "sharma-matches").one()
+    karan = db.query(Profile).filter(Profile.full_name == "Karan Sharma").one()
+    asha = db.query(Profile).filter(Profile.full_name == "Asha Verma").one()
+    karan.status = "active"
+    db.commit()
+    sharma, gupta = TestClient(app), TestClient(app)
+    sharma.post("/login", data={"email": "sharma@example.com", "password": "partner-password"})
+    r = gupta.post("/partners", data={"brand_name": "Gupta Rishtey", "contact_name": "S Gupta", "whatsapp": "9855555555",
+                                      "email": "gupta@example.com", "city": "Jalandhar", "password": "another-password"})
+    gupta_p = db.query(Partner).filter(Partner.slug == "gupta-rishtey").one()
+    page = gupta.get("/partner").text                                   # a new partner is walked through setting up
+    assert page.count("To do") == 6 and "Make the page yours" in page and "Get approved" in page
+    how = gupta.get("/partner/how").text
+    assert "₹3,000" in how and "₹2,000" in how and "₹25 to that broker" in how and "₹6,000" in how
+    brand = gupta.get("/partner/brand").text
+    assert 'class="palette"' in brand and "Marigold and rose" in brand and 'id="preview"' in brand
+    assert "does not look like a UPI ID" in gupta.post("/partner/brand", data={"brand_name": "Gupta Rishtey", "upi_id": "nope"},
+                                                        follow_redirects=True).text
+    gupta.post("/partner/brand", data={"brand_name": "Gupta Rishtey", "tagline": "Rishte, dil se.", "upi_id": "gupta@okbank",
+                                       "color_primary": "#FFC53D", "color_accent": "#FFB3C7"})
+    assert gupta.get("/partner").text.count("To do") == 4
+    data = {**ASHA, "full_name": "Simran Gupta", "whatsapp": "9844444444", "consent": "1"}
+    assert gupta.post("/partner/clients/new", data=data, follow_redirects=False).status_code == 303
+    simran = db.query(Profile).filter(Profile.full_name == "Simran Gupta").one()
+    assert f"/partner/network/{simran.id}/open" not in sharma.get("/partner/network").text    # not reviewed, and her broker is not live
+    client.post("/login", data=ADMIN)
+    client.post(f"/admin/partners/{gupta_p.id}", data={"status": "active"})
+    client.post(f"/admin/profiles/{simran.id}", data={"status": "active", "income_status": "unverified", "show_on_map": "1"})
+    client.post("/admin/wallets", data={"partner_id": str(sharma_p.id), "kind": "topup", "amount_inr": "500", "note": "UPI 77"})
+    client.post("/logout")
+
+    # the network holds the other broker's client; only a broker sees that label, and never a name
+    page = sharma.get("/partner/network").text
+    assert "Broker profile" in page and "VOW profile" in page and "Simran" not in page and "Gupta" not in page
+    assert f"/partner/network/{karan.id}/open" not in page                              # never their own client
+    assert f"/partner/network/{karan.id}/open" in gupta.get("/partner/network").text
+    before = wallet.balance(db, sharma_p.id)
+    r = sharma.post(f"/partner/network/{simran.id}/open", follow_redirects=True)
+    assert "A client of <b>Gupta Rishtey</b>" in r.text and "Simran" not in r.text and "9855555555" not in r.text
+    assert wallet.balance(db, sharma_p.id) == before - 50 and wallet.balance(db, gupta_p.id) == 25 and wallet.earned(db, gupta_p.id) == 25
+    opened = db.query(Unlock).filter(Unlock.partner_id == sharma_p.id, Unlock.profile_id == simran.id).one()
+    assert (opened.price_inr, opened.owner_partner_id, opened.owner_share_inr) == (50, gupta_p.id, 25)
+    assert "Sharma Matches opened your client" in gupta.get("/partner/wallet").text
+
+    # an introduction to a broker's client goes to that broker, who answers; then each sees the other's WhatsApp
+    r = sharma.post(f"/partner/network/{simran.id}/intro", data={"client_id": str(karan.id), "message": "Both families are in Punjab."},
+                    follow_redirects=True)
+    assert "Request sent to Gupta Rishtey" in r.text
+    ask = db.query(IntroRequest).filter(IntroRequest.profile_id == simran.id).one()
+    assert (ask.partner_id, ask.from_partner_id, ask.requester_code, ask.status) == (gupta_p.id, sharma_p.id, karan.code, "new")
+    page = gupta.get("/partner/intros").text
+    assert "Sharma Matches" in page and "My client says yes" in page and "Karan" not in page and "9811111111" not in page
+    card = gupta.get(f"/partner/intros/{ask.id}").text
+    assert "They want to meet " + simran.code in card and "Man, " in card and "Karan" not in card and "9822222222" not in card
+    assert sharma.get(f"/partner/intros/{ask.id}").status_code == 404                   # not his to answer
+    assert sharma.post(f"/partner/intros/{ask.id}", data={"status": "approved"}).status_code == 404
+    r = gupta.post(f"/partner/intros/{ask.id}", data={"status": "approved"}, follow_redirects=True)
+    assert "can now see each other" in r.text and "+919811111111" in r.text              # Sharma's business WhatsApp
+    assert "+919855555555" in sharma.get("/partner/intros").text and "+919855555555" in sharma.get(f"/partner/network/{simran.id}").text
+    assert "already moved on" in gupta.post(f"/partner/intros/{ask.id}", data={"status": "declined"}, follow_redirects=True).text
+    gupta.post(f"/partner/intros/{ask.id}", data={"status": "connected"})
+
+    # the match closes: Sharma collects the fee and records it as shared with Simran's broker
+    bad = sharma.post("/partner/sales", data={"plan_kind": "per_match", "amount_inr": "20000", "shared_code": asha.code}, follow_redirects=True)
+    assert "not another broker" in bad.text
+    sharma.post("/partner/sales", data={"profile_code": karan.code, "plan_kind": "per_match", "amount_inr": "20000", "method": "UPI",
+                                        "shared_code": simran.code})
+    sale = db.query(Payment).filter(Payment.co_partner_id == gupta_p.id).one()
+    assert (sale.platform_share_inr, sale.partner_share_inr, sale.co_share_inr, sale.settled) == (8000, 6000, 6000, False)
+    from app.services import ledger
+    assert ledger.owed(sale) == 14000 and "₹6,000 to Gupta Rishtey" in sharma.get("/partner/sales").text
+    assert wallet.balance(db, gupta_p.id) == 25                                           # nothing until VOW has the money
+    client.post("/login", data=ADMIN)
+    r = client.post(f"/admin/payments/{sale.id}/settle", follow_redirects=True)
+    assert "₹6,000 went into Gupta Rishtey" in r.text and wallet.balance(db, gupta_p.id) == 6025
+    client.post(f"/admin/payments/{sale.id}/settle")                                      # a second click pays nothing twice
+    assert wallet.balance(db, gupta_p.id) == 6025
+    r = client.post("/admin/wallets", data={"partner_id": str(gupta_p.id), "kind": "payout", "amount_inr": "9000"}, follow_redirects=True)
+    assert "only holds ₹6,025" in r.text
+    client.post("/admin/wallets", data={"partner_id": str(gupta_p.id), "kind": "payout", "amount_inr": "6000", "note": "UPI 88"})
+    assert wallet.balance(db, gupta_p.id) == 25 and wallet.earned(db, gupta_p.id) == 6025
+    assert "Gupta Rishtey" in client.get("/admin/intros").text
+    client.post("/logout")
+
+    # a member never learns who came through a broker
+    for path in (f"/me/{asha.token}", f"/me/{asha.token}/explore", f"/me/{asha.token}/map", "/api/pins", "/"):
+        text = client.get(path).text
+        assert "Broker profile" not in text and "Gupta Rishtey" not in text, path
+    for c in (sharma, gupta):
+        c.post("/logout")
+    karan.status, simran.status = "new", "paused"
+    db.commit()
 
 
 def test_engines_run_once_a_day(db):

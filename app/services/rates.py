@@ -4,6 +4,9 @@
   unlock_price_inr     what a partner pays VOW, on top, to open one profile VOW onboarded
   free_scroll          profiles a member is shown for free, in all (daily picks, scroll and map together)
   scroll_per_referral  more profiles for each friend who joins through them
+  network_owner_share_pct  of the opening price, what goes to the broker whose client was opened
+  broker_split_pct     of the partner's share of a sale shared between two brokers, what goes to the other broker
+  biodata_per_day      biodata files a partner may upload in a day
 
 and two pieces of text: upi_id and upi_name, where members pay VOW for a plan.
 
@@ -12,7 +15,8 @@ Environment variables give the starting values; a value saved in the dashboard w
 from ..config import settings
 from ..models import Setting
 
-LIMITS = {"platform_share_pct": (0, 100), "unlock_price_inr": (0, 100000), "free_scroll": (0, 1000), "scroll_per_referral": (0, 1000)}
+LIMITS = {"platform_share_pct": (0, 100), "unlock_price_inr": (0, 100000), "free_scroll": (0, 1000), "scroll_per_referral": (0, 1000),
+          "network_owner_share_pct": (0, 100), "broker_split_pct": (0, 100), "biodata_per_day": (0, 500)}
 
 
 def get(db, key: str) -> int:
