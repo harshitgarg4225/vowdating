@@ -211,9 +211,22 @@ class VasEnquiry(Base):
     partner_id = Column(Integer, ForeignKey("partners.id"), nullable=True)
     name = S(120); whatsapp = S(20); city = S(80); event_date = S(20)
     details = Column(Text, default="")
-    status = Column(String(12), default="new")            # new | contacted | closed
+    status = Column(String(12), default="new")            # new | contacted | quoted | booked | done | closed (app/vas.py)
     created_at = Column(DateTime, default=now)
+    # who asked, when it was a member; who it is about; what they tapped; and the price the team sent back
+    profile_id = Column(Integer, ForeignKey("profiles.id"), nullable=True, index=True)
+    about_id = Column(Integer, ForeignKey("profiles.id"), nullable=True)
+    options = Column(Text, default="")                    # JSON {question: answer}
+    event_when = S(30)                                    # "In 1 to 3 months" and the like, when there is no exact date
+    quote_inr = Column(Integer, nullable=True)
+    quote_note = S(300)
+    reference = S(80)                                     # the payer's UPI reference, typed by them
+    payment_id = Column(Integer, ForeignKey("payments.id"), nullable=True)
+    told = S(12)                                          # the last status the member was told about on their page
+    decided_at = Column(DateTime, nullable=True)
     vendor = relationship("Vendor")
+    profile = relationship("Profile", foreign_keys=[profile_id])
+    about = relationship("Profile", foreign_keys=[about_id])
 
 
 class IntroRequest(Base):

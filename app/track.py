@@ -12,7 +12,8 @@ STEPS = [("visit", "Opened the home page"), ("start", "Started joining"), ("join
          ("prefs", "Said what they want"), ("photo", "Added a photo"), ("open", "Opened their picks"),
          ("answered", "Answered the daily question"), ("interested", "Said interested"), ("mutual", "Mutual interest"),
          ("gate", "Used up their free profiles"), ("upgrade", "Asked for a plan"), ("paid", "Plan paid and started"),
-         ("referred", "Joined through a friend's link")]
+         ("referred", "Joined through a friend's link"), ("service", "Asked for a wedding service"),
+         ("service_paid", "Paid for a wedding service")]
 
 
 def today():

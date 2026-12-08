@@ -8,7 +8,7 @@ from fastapi.responses import JSONResponse, RedirectResponse
 from .. import choices, daily, geo, prefs, track
 from ..db import get_db
 from ..forms import parse_pin, parse_profile
-from ..models import IntroRequest, Partner, Plan, Profile, User, VasEnquiry, Vendor, now
+from ..models import IntroRequest, Partner, Plan, Profile, User, Vendor, now
 from ..security import current_user, hash_password
 from ..seed import ensure_plans
 from ..services import rates, storage, whatsapp
@@ -206,40 +206,6 @@ async def intro_submit(request: Request, code: str, slug: str | None = None, db=
     return render(request, "message.html", brand=brand, title="Request sent.",
                   body="We will ask them first. If they say yes, we connect you both on WhatsApp.",
                   note="We never share your number until both of you agree.")
-
-
-@route("GET", "/services")
-def services(request: Request, slug: str | None = None, vendor: int | None = None, db=Depends(get_db),
-             user=Depends(current_user)):
-    brand = resolve_brand(request, db, slug, user)
-    v = db.get(Vendor, vendor) if vendor else None
-    return render(request, "services.html", brand=brand, vendor=v if v and v.active else None, errors={}, values={})
-
-
-@route("POST", "/services")
-async def services_enquire(request: Request, slug: str | None = None, db=Depends(get_db), user=Depends(current_user)):
-    brand = resolve_brand(request, db, slug, user)
-    form = await request.form()
-    values = {k: (form.get(k) or "").strip() for k in ("service", "name", "whatsapp", "city", "event_date", "details", "vendor_id")}
-    errors = {}
-    number = whatsapp.normalise(values["whatsapp"])
-    if values["service"] not in choices.SERVICE_LABEL:
-        errors["service"] = "Pick a service."
-    if len(values["name"]) < 2:
-        errors["name"] = "Tell us your name."
-    if not number:
-        errors["whatsapp"] = "Enter a 10-digit Indian mobile number."
-    vendor = db.get(Vendor, int(values["vendor_id"])) if values["vendor_id"].isdigit() else None
-    if errors:
-        return render(request, "services.html", status_code=422, brand=brand, vendor=vendor, errors=errors, values=values)
-    db.add(VasEnquiry(service=values["service"], vendor_id=vendor.id if vendor else None,
-                      partner_id=brand.partner.id if brand.partner else None, name=values["name"][:120],
-                      whatsapp=number, city=values["city"][:80], event_date=values["event_date"][:20],
-                      details=values["details"][:2000]))
-    db.commit()
-    whatsapp.ops_alert(db, f"Service enquiry: {choices.SERVICE_LABEL[values['service']]} from {values['name']}")
-    return render(request, "message.html", brand=brand, title="Enquiry received.",
-                  body="We will message you on WhatsApp with options and prices.", note="")
 
 
 def partner_terms(db):

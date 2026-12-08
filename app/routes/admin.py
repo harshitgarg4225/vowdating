@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import FileResponse, RedirectResponse
 from sqlalchemy import func
 
-from .. import choices, geo, membership, memory, seed, track
+from .. import choices, geo, membership, memory, seed, track, vas
 from ..config import settings
 from ..dash import F, act, as_int, form, page, row, table
 from ..db import get_db
@@ -61,7 +61,8 @@ def overview(request: Request, db=Depends(get_db), user=Depends(admin_required))
         ("New intro requests", db.query(IntroRequest).filter(IntroRequest.status == "new").count(), "/admin/intros"),
         ("Plan requests to confirm", db.query(PlanRequest).filter(PlanRequest.status == "new", PlanRequest.partner_id.is_(None)).count(),
          "/admin/requests"),
-        ("New service enquiries", db.query(VasEnquiry).filter(VasEnquiry.status == "new").count(), "/admin/enquiries"),
+        ("Service requests to price", db.query(VasEnquiry).filter(VasEnquiry.status.in_(("new", "contacted"))).count(),
+         "/admin/enquiries"),
         ("Partners awaiting approval", db.query(Partner).filter(Partner.status == "pending").count(), "/admin/partners"),
         ("Picks sent today", db.query(Pick).filter(Pick.day == now().date()).count(), "/admin/engines"),
         ("Money in", inr(money_in(db)), "/admin/payments"),
@@ -270,23 +271,80 @@ async def intro_update(rid: int, request: Request, db=Depends(get_db), user=Depe
     return back(request, "/intros", "Saved.")
 
 
+SERVICE_TONE = {"new": "warn", "contacted": "warn", "quoted": "", "booked": "good", "done": "muted", "closed": "muted"}
+
+
+def asked_by(e):
+    return lines(link(f"/admin/profiles/{e.profile_id}", e.profile.code), e.name) if e.profile else lines(e.name, "+" + (e.whatsapp or ""))
+
+
 @router.get("/enquiries")
 def enquiries(request: Request, db=Depends(get_db), user=Depends(admin_required)):
-    rows = [row([dt(e.created_at), choices.SERVICE_LABEL.get(e.service, e.service), e.vendor.name if e.vendor else "",
-                 lines(e.name, "+" + e.whatsapp), lines(e.city, e.event_date), e.details, badge(e.status)],
-                [act(s.capitalize(), f"/admin/enquiries/{e.id}", status=s) for s in ("contacted", "closed") if s != e.status])
-            for e in db.query(VasEnquiry).order_by(VasEnquiry.id.desc()).limit(300)]
+    """Requests for wedding services (app/vas.py): answer each with a price, then mark it paid when the money is in."""
+    rows = []
+    for e in db.query(VasEnquiry).order_by(VasEnquiry.id.desc()).limit(300):
+        price = lines(inr(e.quote_inr), f"Says paid: {e.reference}" if e.reference and e.status == "quoted" else "") if e.quote_inr else ""
+        rows.append(row([dt(e.created_at), link(f"/admin/enquiries/{e.id}", choices.SERVICE_LABEL.get(e.service, e.service)), asked_by(e),
+                         lines(vas.summary(e), e.vendor.name if e.vendor else "", (e.details or "")[:160]), price,
+                         badge(vas.WORDS.get(e.status, e.status), SERVICE_TONE.get(e.status, ""))]))
+    waiting = db.query(VasEnquiry).filter(VasEnquiry.status.in_(("new", "contacted"))).count()
+    to_check = db.query(VasEnquiry).filter(VasEnquiry.status == "quoted", VasEnquiry.reference != "", VasEnquiry.reference.isnot(None)).count()
     return page(request, user, "Service enquiries",
-                tables=[table("", ["When", "Service", "Vendor", "From", "City and date", "Details", "Status"], rows)])
+                intro="Open a request, send a price, and mark it paid when the money reaches you. A member watches each step on their page.",
+                tiles=[("Waiting for a price", waiting, "#"), ("Say they have paid", to_check, "#"),
+                       ("Booked", db.query(VasEnquiry).filter(VasEnquiry.status == "booked").count(), "#")],
+                tables=[table("", ["When", "Service", "From", "What they asked for", "Price", "Where it stands"], rows,
+                              empty="No requests yet. They arrive from the Wedding services pages.")])
+
+
+@router.get("/enquiries/{eid}")
+def enquiry_view(eid: int, request: Request, db=Depends(get_db), user=Depends(admin_required)):
+    e = db.get(VasEnquiry, eid)
+    if not e:
+        raise HTTPException(404)
+    title = choices.SERVICE_LABEL.get(e.service, e.service)
+    about = f"About {e.about.code} ({e.about.gender}, {e.about.age}, {e.about.current_city})" if e.about else ""
+    facts = [row([asked_by(e), lines(about, *[f"{q} {a}" for q, a in vas.answers(e).items()], vas.summary(e) if e.service in vas.EVENT else "",
+                                     f"About the listing: {e.vendor.name}" if e.vendor else ""),
+                  e.details or "", lines(inr(e.quote_inr), e.quote_note, f"Says paid, reference {e.reference}" if e.reference else "")
+                  if e.quote_inr else "Not sent yet", badge(vas.WORDS.get(e.status, e.status), SERVICE_TONE.get(e.status, ""))],
+                 ([act("Mark paid and booked", f"/admin/enquiries/{e.id}", "good", status="booked")] if e.status == "quoted" else [])
+                 + ([act("In touch", f"/admin/enquiries/{e.id}", status="contacted")] if e.status == "new" else [])
+                 + ([act("Mark done", f"/admin/enquiries/{e.id}", status="done")] if e.status == "booked" else [])
+                 + ([act("Close", f"/admin/enquiries/{e.id}", status="closed")] if e.status in vas.OPEN else []))]
+    forms = []
+    if e.status in ("new", "contacted", "quoted"):
+        forms.append(form("Change the price" if e.status == "quoted" else "Send a price", f"/admin/enquiries/{e.id}", [
+            F("quote_inr", "Price (₹)", "number", min=1, required=True),
+            F("quote_note", "What it covers", "textarea", maxlength=300,
+              help="Who will come, what is included, anything they should know. They read this with the price.")],
+            "Send the price", {"quote_inr": e.quote_inr or "", "quote_note": e.quote_note or ""},
+            intro="They get it on WhatsApp. A member also sees it on their page, with a button to pay "
+                  + (f"{rates.text(db, 'upi_id')} by UPI." if rates.text(db, "upi_id") else
+                     "you by UPI once you add your UPI ID under Prices and limits.")))
+    return page(request, user, f"{title}, asked {dt(e.created_at)}", links=[("All service enquiries", "/admin/enquiries")],
+                top_tables=[table("", ["From", "What they asked for", "In their words", "Price", "Where it stands"], facts)], forms=forms)
 
 
 @router.post("/enquiries/{eid}")
 async def enquiry_update(eid: int, request: Request, db=Depends(get_db), user=Depends(admin_required)):
-    e, status = db.get(VasEnquiry, eid), (await request.form()).get("status")
-    if e and status in ("new", "contacted", "closed"):
-        e.status = status
+    e, f = db.get(VasEnquiry, eid), await request.form()
+    if not e:
+        raise HTTPException(404)
+    status, here = f.get("status"), f"/enquiries/{eid}"
+    if status is None:                                              # the price form
+        amount = as_int(f.get("quote_inr"), 1, 10_000_000)
+        if amount is None or not vas.quote(db, e, amount, f.get("quote_note") or "", vas.link_for(e)):
+            return back(request, here, "Enter a price in whole rupees.", "bad")
+        return back(request, here, f"Price sent: {inr(amount)}.")
+    if status == "booked":
+        if not vas.book(db, e, user.id):
+            return back(request, here, "Send a price first.", "bad")
+        return back(request, here, f"Recorded {inr(e.quote_inr)} under Payments and marked it booked. They have been told.")
+    if status in ("contacted", "done", "closed"):
+        e.status, e.decided_at = status, now()
         db.commit()
-    return back(request, "/enquiries", "Saved.")
+    return back(request, here, "Saved.")
 
 
 @router.get("/vendors")
@@ -448,7 +506,7 @@ SALE_COLUMNS = ["When", "Profile", "Plan", "Amount", "How", "Note"]
 
 
 def sale_rows(q):
-    return [row([dt(p.created_at), p.profile.code if p.profile else "", choices.PLAN_LABEL.get(p.plan_kind, p.plan_kind),
+    return [row([dt(p.created_at), p.profile.code if p.profile else "", choices.SALE_LABEL.get(p.plan_kind, p.plan_kind),
                  inr(p.amount_inr), lines(p.method, p.reference), p.note]) for p in q.order_by(Payment.id.desc()).limit(300)]
 
 
@@ -497,7 +555,7 @@ def split_rows(q, mine=False):
         keeps = f"{inr(p.partner_share_inr)} ({100 - pct}%)" if not co else \
             lines(inr(p.partner_share_inr), f"and {inr(co)} to {p.co_partner.brand_name if p.co_partner else 'the other broker'}")
         cells = [dt(p.created_at)] + ([] if mine else [p.partner.brand_name if p.partner else ""]) + [
-            p.profile.code if p.profile else "", choices.PLAN_LABEL.get(p.plan_kind, p.plan_kind), inr(p.amount_inr),
+            p.profile.code if p.profile else "", choices.SALE_LABEL.get(p.plan_kind, p.plan_kind), inr(p.amount_inr),
             keeps, f"{inr(p.platform_share_inr)} ({pct}%)", lines(p.method, p.reference), badge("settled" if p.settled else "due")]
         acts = [act("Mark received", f"/admin/payments/{p.id}/settle", "good")] if not mine and not p.settled else []
         rows.append(row(cells, acts))
@@ -671,6 +729,8 @@ REACTIONS = [
     ("A member uses up their free profiles", "The picks stop. Their page shows two doors: a plan, or invite a friend."),
     ("A member asks for a plan", "They see where to pay. You, or their partner, get the request; marking it paid records "
      "the sale with its split and switches the plan on."),
+    ("Someone asks for a wedding service", "You are alerted. Send a price from Service enquiries; a member sees it on "
+     "their page with a pay button. Marking it paid records the payment and shows it as booked."),
     ("A member answers the question of the day", "Shared answers lift a match and show on the card as \"you both said\"."),
     ("A member draws regions on the map", "Picks and the scroll only show people inside those circles."),
     ("A partner records a sale", "Your share is fixed at that moment and shows as due until you mark it received."),

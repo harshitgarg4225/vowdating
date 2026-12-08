@@ -29,6 +29,8 @@ EVENTS = {
     "broker_intro": "To a partner when another broker asks to meet their client: {{1}} name, {{2}} client code, {{3}} the other brand",
     "broker_intro_answer": "To the broker who asked: {{1}} name, {{2}} profile code, {{3}} yes or no",
     "plan_active": "To a member when their payment is confirmed: {{1}} name, {{2}} plan, {{3}} link",
+    "service_quote": "To someone who asked for a wedding service, with the price: {{1}} name, {{2}} service, {{3}} price, {{4}} link",
+    "service_booked": "To the same person once they have paid: {{1}} name, {{2}} service",
     "ops_alert": "To you (OPS_WHATSAPP): {{1}} what happened",
     "outreach": "Used by agents/outreach.py: {{1}} name",
 }

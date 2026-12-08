@@ -14,13 +14,14 @@ two doors: a plan, or a friend.
 import json
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
+from fastapi.responses import FileResponse, RedirectResponse, Response
+from markupsafe import Markup
 from sqlalchemy import func
 
 from .. import choices, daily, geo, membership, prefs, track
 from ..config import settings
 from ..db import get_db
-from ..models import IntroRequest, Pick, PlanRequest, Profile, now
+from ..models import IntroRequest, Pick, PlanRequest, Profile, VasEnquiry, now
 from ..onboarding import completeness, next_more
 from ..security import current_user
 from ..services import photos as photo_store
@@ -82,7 +83,8 @@ def shared_map(m, picks) -> dict:
 
 
 def news(db, m, a) -> list:
-    """Things that changed since they last looked, each said once: a friend's join opened more, or a plan started."""
+    """Things that changed since they last looked, each said once: a friend's join opened more, a plan started,
+    or a wedding service they asked for has a price or is booked."""
     out = []
     told = m.friends_seen or 0
     if a["friends"] > told:
@@ -94,6 +96,13 @@ def news(db, m, a) -> list:
         out.append(f"Payment received. {req.quantity} more profiles are open for you." if req.plan_kind == "per_profile"
                    else f"Payment received. Your {label.lower()} plan is on until {m.plan_until:%d %b %Y}.")
         req.told = True
+    here = ("/p/" + m.partner.slug if m.partner and m.partner.status == "active" else "") + "/me/" + m.token
+    for e in db.query(VasEnquiry).filter(VasEnquiry.profile_id == m.id, VasEnquiry.status.in_(("quoted", "booked"))):
+        if (e.told or "") != e.status:                           # a wedding service they asked for has moved on
+            words = "the price is in" if e.status == "quoted" else "payment received, and it is booked"
+            out.append(Markup('%s: %s. <a href="%s/services#r%d">See it</a>') % (choices.SERVICE_LABEL.get(e.service, "Your request"),
+                                                                                   words, here, e.id))
+            e.told = e.status
     if out:
         db.commit()
     return out
@@ -185,7 +194,7 @@ def match(request: Request, token: str, pick_id: int, slug: str | None = None, d
     if not both:
         return up(request, "/match/")
     place = {"scroll": ("/explore", "Back to my scroll"), "map": ("/map", "Back to the map")}.get(pick.source, ("", "Back to my picks"))
-    return render(request, "match.html", brand=brand_for(request, db, slug, m, user), bare=True, m=m, cand=cand,
+    return render(request, "match.html", brand=brand_for(request, db, slug, m, user), bare=True, m=m, cand=cand, pick_id=pick.id,
                   same=daily.shared(m, cand)[:3], back=request.url.path.rsplit("/match/", 1)[0] + place[0], back_label=place[1])
 
 
@@ -310,6 +319,8 @@ def you(request: Request, token: str, slug: str | None = None, db=Depends(get_db
                   wants=[prefs.describe(c) for c in prefs.load(m) if prefs.is_set(c)],
                   regions=[prefs.describe_region(r) for r in prefs.regions(m)], has_plans=bool(membership.plans_for(db, m)),
                   open_request=db.query(PlanRequest).filter(PlanRequest.profile_id == m.id, PlanRequest.status == "new").first(),
+                  requests=db.query(VasEnquiry).filter(VasEnquiry.profile_id == m.id,
+                                                       VasEnquiry.status.in_(("new", "contacted", "quoted", "booked"))).count(),
                   tab="you")
 
 

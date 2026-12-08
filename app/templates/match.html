@@ -19,6 +19,11 @@
 {% else %}
 <div class="agree"><h3>Not sure how to start?</h3><p class="fine" style="margin-top:8px">Answer the question of the day. When the two of you pick the same thing, it shows up here and on their card.</p></div>
 {% endif %}
+<div class="agree next"><h3>When you are ready for the next step</h3>
+<div class="rows">
+<a href="{{ here }}/services/kundli_matching?about={{ pick_id }}"><span><b>Match your kundlis</b>An astrologer prepares the report for the two of you</span>{{ icon('arrow', 18) }}</a>
+<a href="{{ here }}/services/match_enquiry?about={{ pick_id }}"><span><b>Check what they told you</b>Work, education and family, confirmed with their consent</span>{{ icon('arrow', 18) }}</a>
+</div></div>
 <div class="row"><a class="btn big" href="{{ back }}">{{ back_label }}<span class="dotico end">{{ icon('arrow', 20) }}</span></a></div>
 </section>
 {% endblock %}

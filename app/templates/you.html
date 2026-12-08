@@ -44,7 +44,7 @@
 <h2 class="sub">More.</h2>
 <div class="rows">
 <a href="{{ here }}/invite"><span><b>Invite a friend</b>{{ a.friends }} joined so far{% if a.waiting %}, {{ a.waiting }} yet to add a photo{% endif %}</span>{{ icon('arrow', 18) }}</a>
-<a href="{{ brand.base }}/services"><span><b>Wedding services</b>Kundli matching, pandits, music and more</span>{{ icon('arrow', 18) }}</a>
+<a href="{{ here }}/services"><span><b>Wedding services</b>{% if requests %}{{ requests }} {{ 'request' if requests == 1 else 'requests' }} in progress{% else %}Kundli matching, pandits, music and more{% endif %}</span>{{ icon('arrow', 18) }}</a>
 <a href="{{ brand.base }}/intro/{{ m.code }}"><span><b>How others see me</b>The card with no name, photo or number, safe to show family</span>{{ icon('arrow', 18) }}</a>
 <a href="{{ brand.base }}/privacy"><span><b>How we handle your details</b></span>{{ icon('arrow', 18) }}</a>
 </div>

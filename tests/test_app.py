@@ -8,11 +8,11 @@ import httpx
 from fastapi.testclient import TestClient
 from PIL import Image
 
-from app import daily, geo, membership, memory, prefs, track
+from app import daily, geo, membership, memory, prefs, track, vas
 from app.config import settings
 from app.main import app
 from app.models import (Answer, Biodata, Event, Experiment, IncomeDocument, IntroRequest, Note, Partner, Payment, Photo, Pick,
-                        PlanRequest, Profile, Unlock, WhatsAppMessage, now)
+                        PlanRequest, Profile, Unlock, VasEnquiry, Vendor, WhatsAppMessage, now)
 from app.services import rates, wallet, whatsapp
 
 PDF = b"%PDF-1.4\n% a tiny stand-in for a salary slip\n"
@@ -285,7 +285,6 @@ def test_admin_setup_review_and_public_pin(client, db):
     assert "1 person in Patiala" in client.get("/singles/patiala").text and client.get("/singles/nowhere").status_code == 404
     r = client.post(f"/intro/{p.code}", data={"name": "Kabir", "whatsapp": "9812345678"})
     assert r.status_code == 200 and "Request sent" in r.text
-    assert client.post("/services", data={"service": "pandit_booking", "name": "Meera", "whatsapp": "9812345670"}).status_code == 200
     client.post("/admin/vendors", data={"name": "Test Pandit", "category": "pandit", "city": "Chandigarh"})
     assert any(x["t"] == "service" and x["name"] == "Test Pandit" for x in client.get("/api/pins").json()["pins"])
     r = client.post("/admin/engines/nudges", follow_redirects=True)
@@ -857,6 +856,88 @@ def test_biodatas_become_profiles(db, monkeypatch):
     assert code.headers["content-type"] == "image/png" and code.content[:8] == b"\x89PNG\r\n\x1a\n" and "attachment" in code.headers["content-disposition"]
     assert TestClient(app).get("/partner/sell", follow_redirects=False).status_code in (302, 303, 401)
     g.post("/logout")
+
+
+def test_wedding_services_from_a_tap_to_booked(client, db):
+    """A visitor or a member asks in a few taps. The team sends a price, the member pays, and it shows as booked."""
+    visitor = TestClient(app)
+    page = visitor.get("/services").text
+    assert all(f'href="/services/{key}"' in page for key in vas.ASK) and "<select" not in page
+    ask = visitor.get("/services/pandit_booking").text
+    assert "Which ceremony?" in ask and 'type="radio"' in ask and "<select" not in ask and 'name="whatsapp"' in ask
+    r = visitor.post("/services/pandit_booking", data={"name": "Meera", "whatsapp": "9812345670"})
+    assert r.status_code == 422 and "Tap one." in r.text and "Tell us the city" in r.text and 'value="Meera"' in r.text
+    r = visitor.post("/services/pandit_booking", data={"name": "Meera", "whatsapp": "9812345670", "ceremony": "Wedding", "language": "Hindi",
+                                                       "when": "In 1 to 3 months", "city": "Ludhiana"})
+    assert r.status_code == 200 and "Request sent" in r.text
+    e = db.query(VasEnquiry).filter(VasEnquiry.name == "Meera").one()
+    assert vas.summary(e) == "Wedding; Hindi; In 1 to 3 months; Ludhiana" and e.profile_id is None and (e.status, e.whatsapp) == ("new", "919812345670")
+    soon = track.today() + timedelta(days=40)
+    day = {"event_date_d": str(soon.day), "event_date_m": str(soon.month), "event_date_y": str(soon.year)}
+    typed = {"name": "Meera", "whatsapp": "9812345670", "guests": "100 to 300", "city": "Ludhiana"}
+    assert "That day has passed" in visitor.post("/services/musical_pheras", data={**typed, **day, "event_date_y": "2020"}).text
+    assert visitor.post("/services/musical_pheras", data={**typed, **day}).status_code == 200            # an exact day instead of a chip
+    assert soon.strftime("%d %b %Y") in vas.summary(db.query(VasEnquiry).filter(VasEnquiry.service == "musical_pheras").one())
+    assert visitor.get("/services/nothing").status_code == 404
+    v = db.query(Vendor).filter(Vendor.name == "Test Pandit").one()                     # a pin on the map leads straight to asking
+    r = visitor.get(f"/services?vendor={v.id}", follow_redirects=False)
+    assert r.headers["location"] == f"/services/pandit_booking?vendor={v.id}" and "Test Pandit" in visitor.get(r.headers["location"]).text
+
+    # a member has nothing to type, and the people they said yes to are there to tap, without names
+    asha = db.query(Profile).filter(Profile.full_name == "Asha Verma").one()
+    rohan = db.query(Profile).filter(Profile.full_name == "Rohan Mehta").one()
+    mine = db.query(Pick).filter(Pick.viewer_id == asha.id, Pick.candidate_id == rohan.id).one()
+    c = TestClient(app)
+    page = c.get(f"/me/{asha.token}/services/kundli_matching?about={mine.id}").text
+    assert 'name="whatsapp"' not in page and 'name="name"' not in page and "Man, " in page and "Rohan" not in page
+    assert f'value="{mine.id}" checked' in page
+    assert c.get("/services", follow_redirects=False).headers["location"] == f"/me/{asha.token}/services"    # her own version from now on
+    r = c.post(f"/me/{asha.token}/services/kundli_matching", data={"times": "Yes, both"})
+    assert r.status_code == 422 and "Tap who it is about" in r.text
+    his = db.query(Pick).filter(Pick.viewer_id == rohan.id).first()                     # somebody else's pick is not hers to name
+    assert c.post(f"/me/{asha.token}/services/kundli_matching", data={"times": "Yes, both", "about": str(his.id)}).status_code == 422
+    r = c.post(f"/me/{asha.token}/services/kundli_matching", data={"times": "Yes, both", "about": str(mine.id)}, follow_redirects=True)
+    e = db.query(VasEnquiry).filter(VasEnquiry.profile_id == asha.id).one()
+    assert e.about_id == rohan.id and "Sent." in r.text and f'id="r{e.id}"' in r.text and "About Man, " in r.text
+    assert "1 request in progress" in c.get(f"/me/{asha.token}/you").text
+    assert "/services/kundli_matching?about=" in c.get(f"/me/{asha.token}/match/{mine.id}").text      # offered right after a mutual yes
+
+    # the team sends a price. She is told once, on whichever page she opens first, and sees how to pay
+    client.post("/login", data=ADMIN)
+    assert "Kundli matching" in client.get("/admin/enquiries").text
+    detail = client.get(f"/admin/enquiries/{e.id}").text
+    assert asha.code in detail and rohan.code in detail and "Do you know both birth times? Yes, both" in detail
+    assert "whole rupees" in client.post(f"/admin/enquiries/{e.id}", data={"quote_inr": "0"}, follow_redirects=True).text
+    assert "Send a price first" in client.post(f"/admin/enquiries/{e.id}", data={"status": "booked"}, follow_redirects=True).text
+    client.post(f"/admin/enquiries/{e.id}", data={"quote_inr": "1100", "quote_note": "Report in two days, with a call."})
+    home = c.get(f"/me/{asha.token}").text
+    assert "Kundli matching: the price is in" in home and f"/me/{asha.token}/services#r{e.id}" in home
+    assert "the price is in" not in c.get(f"/me/{asha.token}").text
+    page = c.get(f"/me/{asha.token}/services").text
+    assert "₹1,100" in page and "Report in two days" in page and "upi://pay?pa=vow%40okbank" in page and "am=1100" in page
+    c.post(f"/me/{asha.token}/services/r/{e.id}", data={"reference": "412345678901"})
+    assert "Says paid: 412345678901" in client.get("/admin/enquiries").text
+    before = db.query(Payment).count()
+    assert "marked it booked" in client.post(f"/admin/enquiries/{e.id}", data={"status": "booked"}, follow_redirects=True).text
+    db.refresh(e)
+    paid = db.get(Payment, e.payment_id)
+    assert e.status == "booked" and db.query(Payment).count() == before + 1
+    assert (paid.plan_kind, paid.amount_inr, paid.partner_id, paid.platform_share_inr, paid.profile_id) == ("service", 1100, None, 1100, asha.id)
+    assert "Wedding service" in client.get("/admin/payments").text
+    assert "payment received, and it is booked" in c.get(f"/me/{asha.token}/you").text
+    page = c.get(f"/me/{asha.token}/services").text
+    assert "Booked for ₹1,100" in page and "upi://" not in page
+    assert c.post(f"/me/{asha.token}/services/r/{e.id}", data={"cancel": "1"}).status_code == 404     # too late to drop it
+    assert counted(db, "service") == 3 and counted(db, "service_paid") == 1
+
+    # a request can be dropped while it waits, by the person who made it and nobody else
+    c.post(f"/me/{asha.token}/services/sufi", data={"occasion": "Sangeet", "when": "Not fixed yet", "city": "Patiala"})
+    other = db.query(VasEnquiry).filter(VasEnquiry.service == "sufi").one()
+    assert c.post(f"/me/{rohan.token}/services/r/{other.id}", data={"cancel": "1"}).status_code == 404
+    c.post(f"/me/{asha.token}/services/r/{other.id}", data={"cancel": "1"})
+    db.refresh(other)
+    assert other.status == "closed" and "Sufi night" not in c.get(f"/me/{asha.token}/services").text.split("Ask for something else")[0]
+    client.post("/logout")
 
 
 def test_engines_run_once_a_day(db):

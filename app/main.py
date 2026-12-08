@@ -12,7 +12,7 @@ from . import models, seed  # noqa: F401  (models must be imported before create
 from .config import settings
 from . import jobs, memory
 from .db import Base, SessionLocal, engine, ensure_columns
-from .routes import admin, auth, biodata, member, onboard, partner, public, webhooks
+from .routes import admin, auth, biodata, member, onboard, partner, public, services, webhooks
 from .tenancy import Brand
 from .ui import render
 
@@ -45,7 +45,7 @@ app = FastAPI(title="VOW", lifespan=lifespan, docs_url=None, redoc_url=None, ope
 app.add_middleware(SessionMiddleware, secret_key=settings.secret_key, session_cookie="vow_session",
                    max_age=60 * 60 * 24 * 14, same_site="lax", https_only=settings.production)
 app.mount("/static", StaticFiles(directory=os.path.join(os.path.dirname(__file__), "static")), name="static")
-for module in (public, onboard, member, auth, admin, biodata, partner, webhooks):
+for module in (public, services, onboard, member, auth, admin, biodata, partner, webhooks):
     app.include_router(module.router)
 
 

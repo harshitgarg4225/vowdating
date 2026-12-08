@@ -425,6 +425,39 @@ fieldset{border:0;padding:0;margin:0 0 34px} legend{padding:0;margin-bottom:16px
 .match .agree .same{margin-top:12px} .match .agree .same li{border-radius:18px}
 .match .row{justify-content:center;margin-top:28px}
 
+/* wedding services: tiles on a wide page, rows on a phone and in a member's pages */
+.svcs{list-style:none;margin:28px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.svc{display:flex;flex-direction:column;gap:16px;height:100%;min-height:214px;padding:22px;border-radius:var(--r-lg);background:#fff;color:var(--muted);text-decoration:none;transition:transform .12s ease}
+.svc:hover{transform:translateY(-3px);color:var(--muted)}
+.disc{display:grid;place-items:center;flex:none;width:52px;height:52px;border-radius:50%;background:var(--primary);color:var(--on-primary)}
+.svcs li:nth-child(even) .disc{background:var(--accent);color:var(--on-accent)}
+.svc .words{display:block;font-size:.98rem;line-height:1.4}
+.svc b{display:block;margin-bottom:5px;color:var(--ink);font-weight:900;font-size:1.45rem;letter-spacing:-.035em;line-height:1.1}
+.svc em{display:block;margin-top:8px;font-style:normal;font-weight:700;color:var(--ink)}
+.svc .go{display:grid;place-items:center;flex:none;align-self:flex-end;margin-top:auto;width:40px;height:40px;border-radius:50%;background:var(--ink);color:#fff}
+.me .svcs{grid-template-columns:1fr;gap:8px;margin-top:0}
+.me .svc{flex-direction:row;align-items:center;gap:14px;min-height:0;padding:14px 14px 14px 16px;border-radius:24px}
+.me .svc b{font-size:1.2rem} .me .svc .go{align-self:center;margin:0 0 0 auto;width:36px;height:36px}
+.sub.first{margin-top:26px}
+.req{margin-bottom:12px;scroll-margin-top:16px}
+.reqhead{display:flex;align-items:center;gap:12px} .reqhead .disc{width:44px;height:44px;background:var(--sand);color:var(--ink)}
+.reqhead h3{font-weight:900;font-size:1.45rem;letter-spacing:-.035em}
+.req.pop .disc{background:var(--on-primary);color:var(--primary)} .req.pop .fine{color:inherit;opacity:.75}
+.req.pop .btn.plain{background:transparent;color:inherit;box-shadow:inset 0 0 0 1.5px currentColor}
+.stage{list-style:none;margin:2px 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;font-size:.84rem;font-weight:500}
+.stage li{position:relative;padding-top:12px;opacity:.4}
+.stage li::before{content:"";position:absolute;left:0;right:0;top:0;height:5px;border-radius:5px;background:currentColor}
+.stage li.done{opacity:1} .stage li.now{opacity:1;font-weight:900}
+.asktop{margin-bottom:22px} .asktop h1{margin:6px 0 12px}
+.askform{gap:26px;margin-top:8px}
+.askform fieldset{margin:0} .askform legend{margin-bottom:12px;font-size:1.25rem;letter-spacing:-.03em}
+.askform .optc span{min-height:58px;background:var(--sand);font-size:1.05rem}
+.askform .optc input:checked + span{background:var(--ink)}
+.askform details{margin:12px 0 0;padding:0;background:none}
+.askform summary{display:inline-block;padding:6px 0;font-size:.98rem;text-decoration:underline;text-underline-offset:3px} .askform summary::after{display:none}
+.askform details .dob{margin-top:10px}
+.match .next{text-align:left} .match .next .rows{margin-top:12px}
+
 /* dashboard */
 .dash{display:grid;grid-template-columns:262px minmax(0,1fr);min-height:100vh}
 .side{position:sticky;top:14px;display:flex;flex-direction:column;gap:2px;height:calc(100vh - 28px);margin:14px 0 14px 14px;padding:22px 12px;border-radius:var(--r-lg);background:var(--ink);color:#fff;overflow-y:auto}
@@ -512,6 +545,7 @@ tr:last-child td{border-bottom:0} td form{display:inline} td .btn{min-height:36p
   .site-head nav a:not(.btn){display:none}
   .dash{grid-template-columns:1fr}
   .cases,.brandgrid,.sellgrid,.pitches{grid-template-columns:1fr} .preview{position:static}
+  .svcs{grid-template-columns:repeat(2,minmax(0,1fr))}
   .side{position:static;flex-direction:row;flex-wrap:wrap;align-items:center;height:auto;margin:10px;padding:12px}
   .side .logo{margin:0 10px 0 6px} .side form{margin:0 0 0 auto;padding:0} .side small{display:none}
 }
@@ -523,6 +557,9 @@ tr:last-child td{border-bottom:0} td form{display:inline} td .btn{min-height:36p
   .circles input[type=range]{grid-column:1/3;grid-row:2} .circles output{grid-column:3;grid-row:2}
   .card.go h3{font-size:1.35rem}
   .doors{grid-template-columns:1fr} .card.plan{flex-direction:column;align-items:stretch} .planbuy{flex-direction:row;align-items:center;justify-content:space-between}
+  .svcs{grid-template-columns:1fr;gap:8px}
+  .svc{flex-direction:row;align-items:center;gap:14px;min-height:0;padding:14px 14px 14px 16px;border-radius:24px}
+  .svc b{font-size:1.2rem} .svc .go{align-self:center;margin:0 0 0 auto;width:36px;height:36px}
 }
 @media (max-width:340px){
   .choice{--pad:14px;font-size:1rem} .choice .pct{font-size:1.5rem}

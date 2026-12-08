@@ -25,6 +25,7 @@ LANGUAGES = ["Hindi", "English", "Punjabi", "Marathi", "Gujarati", "Bengali", "T
 PLAN_KINDS = [("per_profile", "Per profile"), ("monthly", "Monthly"), ("half_yearly", "6 months"),
               ("yearly", "12 months"), ("per_match", "Per match")]
 PLAN_LABEL = dict(PLAN_KINDS)
+SALE_LABEL = dict(PLAN_LABEL, service="Wedding service")     # everything a payment can be for
 PAY_METHODS = ["UPI", "Cash", "Bank transfer", "Card", "Other"]
 
 DOC_KINDS = [("offer_letter", "Offer letter"), ("salary_slip", "Salary slip"), ("itr", "ITR")]
