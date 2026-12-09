@@ -12,7 +12,9 @@
 </ol>
 {% endif %}
 {% if links %}<div class="row" style="margin-top:16px">{% for label, href in links %}<a class="btn small {{ '' if loop.first else 'ghost' }}" href="{{ href }}">{{ label|t }}</a>{% endfor %}</div>{% endif %}
+{# owner #}
 {% if demo %}<form method="post" action="/admin/demo/clear" class="card row" style="margin-top:18px;justify-content:space-between"><span>{% trans %}{{ demo }} demo rows are on the map so you can see how it looks. Remove them before you launch.{% endtrans %}</span><button class="btn small bad" type="submit">{{ _('Remove demo data') }}</button></form>{% endif %}
+{# /owner #}
 {% if tiles %}<div class="tiles">{% for label, value, href in tiles %}{% if href == '#' %}<div class="tile"><b>{{ value }}</b><span>{{ label|t }}</span></div>{% else %}<a class="tile" href="{{ href }}"><b>{{ value }}</b><span>{{ label|t }}</span></a>{% endif %}{% endfor %}</div>{% endif %}
 {% for t in top_tables or [] %}{{ show_table(t) }}{% endfor %}
 {% for fm in forms or [] %}

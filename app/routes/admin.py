@@ -11,7 +11,7 @@ from sqlalchemy import func
 
 from .. import choices, geo, i18n, membership, memory, seed, track, vas
 from ..config import settings
-from ..dash import F, act, as_int, form, page, row, table
+from ..dash import F, act, as_int, form, page, row, table, theirs
 from ..db import get_db
 from ..models import (AiCall, Biodata, ErrorLog, Experiment, IncomeDocument, IntroRequest, JobRun, Match, Note, Partner, Payment, Pick,
                       Plan, PlanRequest, Profile, Report, Unlock, User, VasEnquiry, Vendor, WalletEntry, WalletTopup, WhatsAppMessage, now)
@@ -131,7 +131,7 @@ def profile_view(pid: int, request: Request, db=Depends(get_db), user=Depends(ad
 
 # the whole biodata as one form, for the team or the client's own partner to correct. A number is not
 # demanded here: a profile made from a biodata may not have one yet.
-EDIT_FIELDS = [{**f, "required": False} if f["name"] == "whatsapp" else f for f in choices.PROFILE_FIELDS]
+EDIT_FIELDS = [theirs({**f, "required": False} if f["name"] == "whatsapp" else f) for f in choices.PROFILE_FIELDS]
 
 
 def edit_page(request, user, p, base):

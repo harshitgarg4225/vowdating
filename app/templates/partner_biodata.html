@@ -11,7 +11,7 @@
 {% for f in fields %}{{ field(f, values.get(f.name), errors.get(f.name)) }}{% endfor %}
 {% if also %}
 <div><span class="label">{{ _('Also read from the file') }}</span>
-<ul class="facts" style="margin-top:8px">{% for label, value in also %}<li><b>{{ label|t }}:</b> {{ value|t }}</li>{% endfor %}</ul>
+<ul class="facts" style="margin-top:8px">{% for label, value in also %}<li><b>{% trans label=label|t %}{{ label }}:{% endtrans %}</b> {{ value|t }}</li>{% endfor %}</ul>
 <p class="fine" style="margin-top:8px">{{ _("These are saved with the profile. You can correct them on the client's page afterwards.") }}</p></div>
 {% endif %}
 <div class="row"><button class="btn" type="submit">{{ _('Create the profile') }}</button></div>

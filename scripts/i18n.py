@@ -30,16 +30,19 @@ PARTS = ["journey", "member", "partner", "owner"]
 JOURNEY_T = {"base.html", "_lang.html", "_fields.html", "_card.html", "landing.html", "join.html", "wiz_step.html", "wiz_prefs.html",
              "wiz_photos.html", "wiz_proof.html", "wiz_regions.html", "me.html", "match.html", "explore.html", "member_map.html",
              "you.html", "invite.html", "upgrade.html", "signin.html", "message.html", "details.html", "leave.html", "_services.html"}
-PARTNER_T = {"partners.html", "dash.html", "_table.html", "dash_base.html", "dash_profile.html", "dash_client_new.html", "account.html",
+PARTNER_T = {"partners.html", "forgot.html", "dash.html", "_table.html", "dash_base.html", "dash_profile.html", "dash_client_new.html", "account.html",
              "login.html", "reset.html", "_profile_form.html"}
-OWNER_T = {"setup.html", "forgot.html", "summary.html"}
+OWNER_T = {"setup.html", "summary.html"}
 JOURNEY_PY = {"app/onboarding.py", "app/prefs.py", "app/why.py", "app/routes/onboard.py", "app/routes/member.py", "app/routes/own.py",
               "app/membership.py", "app/text.py", "app/ui.py", "app/i18n.py"}
 PARTNER_PY = {"app/routes/partner.py", "app/routes/biodata.py", "app/dash.py", "app/tenancy.py", "app/services/wallet.py",
               "app/services/ledger.py", "agents/biodata.py"}
+# functions only the owner reaches, in a file other people use too
+OWNER_FUNCS = {"app/routes/auth.py": {"setup_page", "setup", "forgot_page", "forgot"}}
 # functions in the owner's dashboard that the matchmaker's dashboard uses too: their sentences are the partner's
 SHARED = {"app/routes/admin.py": {"edit_page", "edit_save", "plan_fields", "save_plans", "request_rows", "decide_request", "read_sale",
-                                  "start_from_sale", "split_rows"}}
+                                  "start_from_sale", "split_rows"},
+          "app/routes/public.py": {"create_profile"}}
 OWNER_PY = {"app/routes/admin.py", "app/routes/reports.py", "app/summary.py", "app/jobs.py", "app/track.py", "app/memory.py", "app/seed.py",
             "app/config.py", "app/db.py", "app/main.py", "app/services/rates.py", "app/services/erase.py", "app/services/sheets.py"}
 # module -> the names whose text is stored in English and shown through the `t` filter
@@ -109,11 +112,16 @@ def from_templates(found):
     from app.ui import templates
     env = templates.env
     for f in sorted((ROOT / "app" / "templates").glob("*.html")):
-        part = part_of_template(f.name)
-        for line, func, msg in env.extract_translations(f.read_text(encoding="utf-8")):
+        part, source = part_of_template(f.name), f.read_text(encoding="utf-8")
+        owner, inside = set(), False                 # lines between {# owner #} and {# /owner #}: only the owner sees them
+        for n, text in enumerate(source.split("\n"), 1):
+            inside = (inside or "{# owner #}" in text) and "{# /owner #}" not in text
+            if inside:
+                owner.add(n)
+        for line, func, msg in env.extract_translations(source):
             for one in (msg if isinstance(msg, tuple) else (msg,)):
                 if isinstance(one, str):
-                    found.add(one, part, True, f"{f.name}:{line}")
+                    found.add(one, "owner" if line in owner else part, True, f"{f.name}:{line}")
 
 
 def consts(node, loose=False):
@@ -158,8 +166,10 @@ def from_python(found):
         tree = ast.parse(f.read_text(encoding="utf-8"))
         shared = {id(n) for fn in tree.body if isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)) and fn.name in SHARED.get(rel, ())
                   for n in ast.walk(fn)}
+        owners = {id(n) for fn in tree.body if isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)) and fn.name in OWNER_FUNCS.get(rel, ())
+                  for n in ast.walk(fn)}
         for node in ast.walk(tree):
-            part = "partner" if id(node) in shared else part_of_python(rel)
+            part = "partner" if id(node) in shared else "owner" if id(node) in owners else part_of_python(rel)
             at = f"{rel}:{getattr(node, 'lineno', 0)}"
             if isinstance(node, ast.Call):
                 name = call_name(node)

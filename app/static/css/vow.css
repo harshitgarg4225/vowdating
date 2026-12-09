@@ -533,7 +533,7 @@ html:not([lang=en]) .tabbar a{padding:0 clamp(9px,3vw,18px);font-size:.9rem;whit
 
 /* dashboard */
 .dash{display:grid;grid-template-columns:262px minmax(0,1fr);min-height:100vh}
-.side{position:sticky;top:14px;display:flex;flex-direction:column;gap:2px;height:calc(100vh - 28px);margin:14px 0 14px 14px;padding:22px 12px;border-radius:var(--r-lg);background:var(--ink);color:#fff;overflow-y:auto}
+.side{position:sticky;top:14px;display:flex;flex-direction:column;gap:2px;height:calc(100vh - 28px);margin:14px;margin-inline-end:0;padding:22px 12px;border-radius:var(--r-lg);background:var(--ink);color:#fff;overflow-y:auto}
 .side .logo{margin:2px 14px 16px;color:#fff}
 .side a.nav{padding:7px 16px;border-radius:999px;color:var(--on-ink-soft);text-decoration:none;font-weight:500}
 .side a.nav:hover{background:rgba(255,255,255,.1);color:#fff}
@@ -555,7 +555,22 @@ a.tile{transition:transform .15s ease} a.tile:hover{transform:translateY(-3px)}
 table{border-collapse:collapse;width:100%;font-size:.98rem;font-variant-numeric:tabular-nums}
 th,td{text-align:start;padding:13px 16px;border-bottom:1.5px solid var(--sand);vertical-align:top}
 th{font-size:.88rem;color:var(--muted);font-weight:700;white-space:nowrap}
-tr:last-child td{border-bottom:0} td form{display:inline} td .btn{min-height:36px;padding:0 14px;font-size:.9rem;margin:2px 4px 2px 0}
+tr:last-child td{border-bottom:0} td form{display:inline} td .btn{min-height:36px;padding:0 14px;font-size:.9rem;margin-block:2px;margin-inline:0 4px}
+/* A table wider than its card scrolls sideways inside it; its words stay whole. (Letting them break anywhere, as the rest
+   of a page in another language may, cut "09 दिसंबर 2026" and "₹1,000" into single letters down a narrow column.) */
+@media (min-width:701px){html:not([lang=en]) :is(th,td),html:not([lang=en]) :is(th,td) *{overflow-wrap:break-word}}
+/* On a phone a table is a list: each row a block, each value beside the name of its column, which the cell carries in
+   data-label. Nothing to scroll sideways, and an amount or a date is never cut. */
+@media (max-width:700px){
+  .table-wrap table,.table-wrap tbody,.table-wrap tr{display:block}
+  .table-wrap thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .table-wrap tr{padding:11px 18px;border-bottom:1.5px solid var(--sand)} .table-wrap tr:last-child{border-bottom:0}
+  .table-wrap td{display:grid;grid-template-columns:minmax(0,34%) minmax(0,1fr);gap:2px 14px;padding:5px 0;border:0}
+  .table-wrap td::before{content:attr(data-label);color:var(--muted);font-size:.88rem;font-weight:700;line-height:1.6}
+  .table-wrap td > div{min-width:0;overflow-wrap:anywhere} .table-wrap .badge{white-space:normal}
+  .table-wrap td:has(> div:empty){display:none}
+  .table-wrap td.acts{display:block;padding-top:9px} .table-wrap td.acts::before{content:none} .table-wrap td.acts:empty{display:none}
+}
 .badge{display:inline-block;padding:3px 11px;border-radius:99px;background:var(--sand);color:var(--ink);font-size:.84rem;font-weight:700;white-space:nowrap}
 .badge.good{background:var(--accent);color:var(--on-accent)} .badge.warn{background:var(--signal);color:var(--on-signal)} .badge.bad{background:var(--bad-soft);color:var(--on-bad-soft)}
 .badge.muted{color:var(--muted)}
@@ -596,7 +611,7 @@ details.danger summary{padding:14px 0;padding-inline-end:44px;font-size:1rem} de
 .brandgrid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(260px,.7fr);gap:20px;align-items:start;margin-top:22px}
 .palettes{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 .palette{display:grid;grid-template-columns:1fr 1fr;gap:0;padding:6px;border:0;border-radius:18px;background:var(--sand);cursor:pointer;text-align:start}
-.palette span{height:34px} .palette span:first-child{border-radius:12px 0 0 12px} .palette span:nth-child(2){border-radius:0 12px 12px 0}
+.palette span{height:34px} .palette span:first-child{border-start-start-radius:12px;border-end-start-radius:12px} .palette span:nth-child(2){border-start-end-radius:12px;border-end-end-radius:12px}
 .palette b{grid-column:1/-1;padding:6px 4px 2px;font:700 .86rem var(--sans);color:var(--ink)}
 .palette[aria-pressed=true]{box-shadow:inset 0 0 0 2.5px var(--ink)}
 .preview{position:sticky;top:20px}
@@ -608,12 +623,12 @@ details.danger summary{padding:14px 0;padding-inline-end:44px;font-size:1rem} de
 .ptiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .ptiles span{padding:12px 12px 26px;border-radius:18px;background:var(--primary-soft);color:var(--ink);font-weight:900;font-size:.9rem;line-height:1.1;letter-spacing:-.02em}
 .ptiles span + span{background:var(--accent-soft);color:var(--ink)}
-.pcta{display:inline-flex;align-items:center;gap:8px;width:fit-content;padding:5px 5px 5px 14px;border-radius:99px;background:var(--ink);color:#fff;font-weight:700;font-size:.84rem}
+.pcta{display:inline-flex;align-items:center;gap:8px;width:fit-content;padding:5px;padding-inline-start:14px;border-radius:99px;background:var(--ink);color:#fff;font-weight:700;font-size:.84rem}
 .pcta i{width:26px;height:26px;border-radius:50%;background:var(--signal)}
 .sellgrid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(250px,.6fr);gap:14px;align-items:start;margin-top:22px}
 .pitches{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .pitch{display:flex;flex-direction:column;gap:12px} .pitch .row{margin-top:auto}
-.say{padding:14px 16px;border-radius:18px 18px 18px 4px;background:var(--sand);white-space:pre-line;overflow-wrap:anywhere;font-size:.98rem}
+.say{padding:14px 16px;border-radius:18px;border-end-start-radius:4px;background:var(--sand);white-space:pre-line;overflow-wrap:anywhere;font-size:.98rem}
 .print{display:none}
 
 @media (max-width:860px){
@@ -632,7 +647,7 @@ details.danger summary{padding:14px 0;padding-inline-end:44px;font-size:1rem} de
   .cases,.brandgrid,.sellgrid,.pitches,.feed{grid-template-columns:1fr} .preview{position:static}
   .svcs{grid-template-columns:repeat(2,minmax(0,1fr))}
   .side{position:static;flex-direction:row;flex-wrap:wrap;align-items:center;height:auto;margin:10px;padding:12px}
-  .side .logo{margin:0 10px 0 6px} .side form{margin:0;margin-inline-start:auto;padding:0} .side small{display:none}
+  .side .logo{margin:0;margin-inline:6px 10px} .side form{margin:0;margin-inline-start:auto;padding:0} .side small{display:none}
   .side.fold .menu-btn{display:inline-flex;align-items:center;order:3;margin-inline-start:auto;min-height:40px;padding:0 18px;border:0;border-radius:999px;background:#fff;color:var(--ink);font:700 .95rem var(--sans);cursor:pointer}
   .side.fold:not(.open) a.nav:not([aria-current=page]),.side.fold:not(.open) form,.side.fold:not(.open) .navhead{display:none}
   .side.fold.open .navhead{flex:1 1 100%;order:4;padding:10px 16px 2px}

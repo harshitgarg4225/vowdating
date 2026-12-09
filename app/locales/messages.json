@@ -109,7 +109,7 @@
 "fmt": true,
 "at": [
 "_card.html:8",
-"dash_profile.html:42"
+"dash_profile.html:48"
 ]
 },
 "Sample profile": {
@@ -152,7 +152,7 @@
 "fmt": true,
 "at": [
 "_card.html:57",
-"dash_base.html:16",
+"dash_base.html:17",
 "summary.html:8",
 "app/routes/admin.py:1002"
 ]
@@ -176,7 +176,7 @@
 "fmt": true,
 "at": [
 "_card.html:60",
-"dash_base.html:27",
+"dash_base.html:29",
 "match.html:10"
 ]
 },
@@ -2773,14 +2773,32 @@
 "app/daily.py:11"
 ]
 },
+"Lives with parents": {
+"part": "journey",
+"fmt": false,
+"at": [
+"app/dash.py:25",
+"app/onboarding.py:104",
+"app/onboarding.py:99"
+]
+},
+"Manglik": {
+"part": "journey",
+"fmt": false,
+"at": [
+"app/dash.py:25",
+"app/onboarding.py:107",
+"app/onboarding.py:99"
+]
+},
 "Enter a 10-digit Indian mobile number.": {
 "part": "journey",
 "fmt": false,
 "at": [
 "app/forms.py:70",
 "app/routes/member.py:448",
-"app/routes/public.py:197",
-"app/routes/public.py:248"
+"app/routes/public.py:198",
+"app/routes/public.py:249"
 ]
 },
 "Apr": {
@@ -3126,27 +3144,11 @@
 "app/onboarding.py:33"
 ]
 },
-"Lives with parents": {
-"part": "journey",
-"fmt": false,
-"at": [
-"app/onboarding.py:104",
-"app/onboarding.py:99"
-]
-},
 "Made-up profile, here so you can see how the map and dashboard look.": {
 "part": "journey",
 "fmt": false,
 "at": [
 "app/onboarding.py:95"
-]
-},
-"Manglik": {
-"part": "journey",
-"fmt": false,
-"at": [
-"app/onboarding.py:107",
-"app/onboarding.py:99"
 ]
 },
 "Mother's work": {
@@ -4518,7 +4520,7 @@
 "fmt": true,
 "at": [
 "base.html:29",
-"dash_base.html:19",
+"dash_base.html:20",
 "landing.html:57",
 "privacy.html:34"
 ]
@@ -4545,7 +4547,7 @@
 "part": "journey",
 "fmt": true,
 "at": [
-"dash_base.html:33",
+"dash_base.html:35",
 "js/controls.js"
 ]
 },
@@ -4553,7 +4555,7 @@
 "part": "journey",
 "fmt": true,
 "at": [
-"dash_profile.html:38",
+"dash_profile.html:43",
 "details.html:26"
 ]
 },
@@ -4561,7 +4563,7 @@
 "part": "journey",
 "fmt": true,
 "at": [
-"dash_profile.html:50",
+"dash_profile.html:56",
 "you.html:41"
 ]
 },
@@ -4578,7 +4580,7 @@
 "part": "journey",
 "fmt": true,
 "at": [
-"dash_profile.html:28",
+"dash_profile.html:31",
 "app/prefs.py:17",
 "app/routes/admin.py:82",
 "app/routes/admin.py:117"
@@ -4588,7 +4590,7 @@
 "part": "journey",
 "fmt": true,
 "at": [
-"dash_profile.html:52",
+"dash_profile.html:59",
 "app/daily.py:11",
 "app/routes/admin.py:868"
 ]
@@ -4597,10 +4599,10 @@
 "part": "journey",
 "fmt": true,
 "at": [
-"dash_profile.html:27",
-"dash_profile.html:65",
-"app/prefs.py:40",
-"app/prefs.py:17"
+"dash_profile.html:30",
+"dash_profile.html:73",
+"dash_profile.html:74",
+"app/prefs.py:40"
 ]
 },
 "%(title)s.": {
@@ -5874,7 +5876,7 @@
 "part": "journey",
 "fmt": true,
 "at": [
-"login.html:17",
+"login.html:19",
 "signin.html:23"
 ]
 },
@@ -5882,7 +5884,7 @@
 "part": "journey",
 "fmt": true,
 "at": [
-"login.html:11",
+"login.html:13",
 "app/choices.py:75",
 "app/choices.py:69"
 ]
@@ -5891,7 +5893,7 @@
 "part": "journey",
 "fmt": true,
 "at": [
-"login.html:16",
+"login.html:18",
 "signin.html:22"
 ]
 },
@@ -7491,8 +7493,8 @@
 "fmt": true,
 "at": [
 "account.html:3",
-"dash_base.html:20",
-"dash_base.html:27",
+"dash_base.html:21",
+"dash_base.html:29",
 "app/routes/auth.py:117"
 ]
 },
@@ -7570,13 +7572,6 @@
 "fmt": false,
 "at": [
 "app/routes/auth.py:230"
-]
-},
-"Enter your email address.": {
-"part": "member",
-"fmt": false,
-"at": [
-"app/routes/auth.py:96"
 ]
 },
 "Google connected. %(email)s now opens this login.": {
@@ -7669,7 +7664,7 @@
 "fmt": false,
 "at": [
 "app/routes/auth.py:100",
-"app/routes/public.py:252"
+"app/routes/public.py:253"
 ]
 },
 "That email and password do not match.": {
@@ -7677,20 +7672,6 @@
 "fmt": false,
 "at": [
 "app/routes/auth.py:67"
-]
-},
-"That email and set-up code do not match an admin login.": {
-"part": "member",
-"fmt": false,
-"at": [
-"app/routes/auth.py:190"
-]
-},
-"That set-up code is not right. Copy SETUP_TOKEN from the web service's Variables in Railway.": {
-"part": "member",
-"fmt": false,
-"at": [
-"app/routes/auth.py:94"
 ]
 },
 "Too many tries. Wait ten minutes and try again.": {
@@ -7710,26 +7691,12 @@
 "app/routes/auth.py:133"
 ]
 },
-"Use at least 10 characters for the password.": {
-"part": "member",
-"fmt": false,
-"at": [
-"app/routes/auth.py:98"
-]
-},
 "Use at least 10 characters.": {
 "part": "member",
 "fmt": false,
 "at": [
 "app/routes/auth.py:166",
-"app/routes/public.py:254"
-]
-},
-"Your admin account is ready.": {
-"part": "member",
-"fmt": false,
-"at": [
-"app/routes/auth.py:108"
+"app/routes/public.py:255"
 ]
 },
 "Your current password is not right.": {
@@ -7743,35 +7710,28 @@
 "part": "member",
 "fmt": false,
 "at": [
-"app/routes/public.py:268"
+"app/routes/public.py:269"
 ]
 },
 "Enter an email address.": {
 "part": "member",
 "fmt": false,
 "at": [
-"app/routes/public.py:250"
+"app/routes/public.py:251"
 ]
 },
 "Pick a brand name with at least three letters.": {
 "part": "member",
 "fmt": false,
 "at": [
-"app/routes/public.py:240"
-]
-},
-"Please tick this so we can use your details to find matches.": {
-"part": "member",
-"fmt": false,
-"at": [
-"app/routes/public.py:151"
+"app/routes/public.py:241"
 ]
 },
 "Request sent.": {
 "part": "member",
 "fmt": false,
 "at": [
-"app/routes/public.py:208",
+"app/routes/public.py:209",
 "app/routes/services.py:135"
 ]
 },
@@ -7779,8 +7739,8 @@
 "part": "member",
 "fmt": false,
 "at": [
-"app/routes/public.py:195",
-"app/routes/public.py:244",
+"app/routes/public.py:196",
+"app/routes/public.py:245",
 "app/routes/services.py:91"
 ]
 },
@@ -7788,14 +7748,14 @@
 "part": "member",
 "fmt": false,
 "at": [
-"app/routes/public.py:246"
+"app/routes/public.py:247"
 ]
 },
 "That is a lot of requests from one place. Try again in an hour.": {
 "part": "member",
 "fmt": false,
 "at": [
-"app/routes/public.py:199",
+"app/routes/public.py:200",
 "app/routes/services.py:97"
 ]
 },
@@ -7803,14 +7763,14 @@
 "part": "member",
 "fmt": false,
 "at": [
-"app/routes/public.py:242"
+"app/routes/public.py:243"
 ]
 },
 "We never share your number until both of you agree.": {
 "part": "member",
 "fmt": false,
 "at": [
-"app/routes/public.py:208"
+"app/routes/public.py:209"
 ]
 },
 "Anything else we should know?": {
@@ -8264,8 +8224,8 @@
 "part": "member",
 "fmt": true,
 "at": [
-"dash_base.html:17",
-"dash_base.html:25",
+"dash_base.html:18",
+"dash_base.html:27",
 "privacy.html:18",
 "app/routes/admin.py:334"
 ]
@@ -8274,7 +8234,7 @@
 "part": "member",
 "fmt": true,
 "at": [
-"dash_base.html:20",
+"dash_base.html:21",
 "privacy.html:22",
 "app/routes/admin.py:957"
 ]
@@ -8968,87 +8928,94 @@
 "part": "partner",
 "fmt": true,
 "at": [
-"_profile_form.html:30"
+"_profile_form.html:31"
 ]
 },
 "Any one is enough for the verified mark. PDF or a clear photo, up to %(max_upload_mb)s MB each. Only the team sees these.": {
 "part": "partner",
 "fmt": true,
 "at": [
-"_profile_form.html:21"
+"_profile_form.html:22"
 ]
 },
 "Choose an approximate location": {
 "part": "partner",
 "fmt": true,
 "at": [
-"_profile_form.html:14"
+"_profile_form.html:15"
 ]
 },
 "Create my profile": {
 "part": "partner",
 "fmt": true,
 "at": [
-"_profile_form.html:30"
+"_profile_form.html:31"
 ]
 },
 "I am sharing these details to be matched, and I agree to be contacted on WhatsApp about my profile.": {
 "part": "partner",
 "fmt": true,
 "at": [
-"_profile_form.html:28"
+"_profile_form.html:29"
 ]
 },
 "My client has agreed to share these details for matchmaking and to be contacted on WhatsApp.": {
 "part": "partner",
 "fmt": true,
 "at": [
-"_profile_form.html:28"
+"_profile_form.html:29"
 ]
 },
 "No pin set yet.": {
 "part": "partner",
 "fmt": true,
 "at": [
-"_profile_form.html:16"
+"_profile_form.html:17"
 ]
 },
 "Proof of income": {
 "part": "partner",
 "fmt": true,
 "at": [
-"_profile_form.html:20"
+"_profile_form.html:21"
 ]
 },
 "Show me on the map as a dot with no name: only age, kind of work and rough area.": {
 "part": "partner",
 "fmt": true,
 "at": [
-"_profile_form.html:17"
+"_profile_form.html:18"
 ]
 },
 "Show this client on the map as a dot with no name: only age, kind of work and rough area.": {
 "part": "partner",
 "fmt": true,
 "at": [
-"_profile_form.html:17"
+"_profile_form.html:18"
 ]
 },
 "Some answers need another look. They are marked below.": {
 "part": "partner",
 "fmt": true,
 "at": [
-"_profile_form.html:3"
+"_profile_form.html:4"
 ]
 },
 "Tap roughly where they live. We round it to about a kilometre before anyone sees it. Skip this and we use the centre of the city.": {
 "part": "partner",
 "fmt": true,
 "at": [
-"_profile_form.html:13"
+"_profile_form.html:14"
 ]
 },
 "Tap roughly where you live. We round it to about a kilometre before anyone sees it. Skip this and we use the centre of the city.": {
+"part": "partner",
+"fmt": true,
+"at": [
+"_profile_form.html:14"
+]
+},
+"Their pin on the map": {
 "part": "partner",
 "fmt": true,
 "at": [
@@ -9059,14 +9026,14 @@
 "part": "partner",
 "fmt": true,
 "at": [
-"_profile_form.html:12"
+"_profile_form.html:13"
 ]
 },
 "Do": {
 "part": "partner",
 "fmt": true,
 "at": [
-"_table.html:7",
+"_table.html:10",
 "partner_biodatas.html:28"
 ]
 },
@@ -9082,7 +9049,7 @@
 "fmt": true,
 "at": [
 "account.html:9",
-"forgot.html:16",
+"forgot.html:17",
 "partners.html:53",
 "reset.html:11"
 ]
@@ -9141,7 +9108,7 @@
 "fmt": true,
 "at": [
 "account.html:9",
-"forgot.html:16",
+"forgot.html:17",
 "reset.html:11"
 ]
 },
@@ -9150,14 +9117,7 @@
 "fmt": true,
 "at": [
 "account.html:6",
-"login.html:12"
-]
-},
-"To switch it on, create an OAuth client in Google Cloud, add <span class=\"copy\" style=\"display:inline-block;margin:6px 0\">%(public_url)s/auth/google/callback</span> as its redirect address, and put its two values in Railway as GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET.": {
-"part": "partner",
-"fmt": true,
-"at": [
-"account.html:24"
+"login.html:14"
 ]
 },
 "A photo or scan cannot be read without the AI switched on. Type in what it says.": {
@@ -9251,137 +9211,284 @@
 "agents/biodata.py:30"
 ]
 },
+"%(feet)s (%(cm)s cm)": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/dash.py:42"
+]
+},
+"About them": {
+"part": "partner",
+"fmt": false,
+"at": [
+"app/dash.py:18"
+]
+},
+"City their family lives in": {
+"part": "partner",
+"fmt": false,
+"at": [
+"app/dash.py:24"
+]
+},
+"City they live in now": {
+"part": "partner",
+"fmt": false,
+"at": [
+"app/dash.py:19"
+]
+},
+"In their own words": {
+"part": "partner",
+"fmt": false,
+"at": [
+"app/dash.py:26"
+]
+},
+"Kundli matters to them": {
+"part": "partner",
+"fmt": false,
+"at": [
+"app/dash.py:25"
+]
+},
+"More about them and their family": {
+"part": "partner",
+"fmt": false,
+"at": [
+"app/dash.py:18"
+]
+},
+"Owns a car": {
+"part": "partner",
+"fmt": false,
+"at": [
+"app/dash.py:24"
+]
+},
+"Owns a home": {
+"part": "partner",
+"fmt": false,
+"at": [
+"app/dash.py:24"
+]
+},
+"Shown on the map instead of their job title.": {
+"part": "partner",
+"fmt": false,
+"at": [
+"app/dash.py:23"
+]
+},
+"Their job title": {
+"part": "partner",
+"fmt": false,
+"at": [
+"app/dash.py:20"
+]
+},
+"Their work": {
+"part": "partner",
+"fmt": false,
+"at": [
+"app/dash.py:18"
+]
+},
+"Type their city": {
+"part": "partner",
+"fmt": false,
+"at": [
+"app/dash.py:21"
+]
+},
+"What their days look like, what their family is like, what they want next.": {
+"part": "partner",
+"fmt": false,
+"at": [
+"app/dash.py:28"
+]
+},
+"When they can meet": {
+"part": "partner",
+"fmt": false,
+"at": [
+"app/dash.py:22"
+]
+},
+"When they want to marry": {
+"part": "partner",
+"fmt": false,
+"at": [
+"app/dash.py:21"
+]
+},
+"Where they are from": {
+"part": "partner",
+"fmt": false,
+"at": [
+"app/dash.py:20"
+]
+},
+"Where they will live after marriage": {
+"part": "partner",
+"fmt": false,
+"at": [
+"app/dash.py:22"
+]
+},
+"Where they work": {
+"part": "partner",
+"fmt": false,
+"at": [
+"app/dash.py:23"
+]
+},
+"Who they are looking for": {
+"part": "partner",
+"fmt": false,
+"at": [
+"app/dash.py:19"
+]
+},
+"Woman or man": {
+"part": "partner",
+"fmt": false,
+"at": [
+"app/dash.py:19"
+]
+},
 "active": {
 "part": "partner",
 "fmt": false,
 "at": [
-"app/dash.py:8"
+"app/dash.py:9"
 ]
 },
 "approved": {
 "part": "partner",
 "fmt": false,
 "at": [
-"app/dash.py:8"
+"app/dash.py:9"
 ]
 },
 "cancelled": {
 "part": "partner",
 "fmt": false,
 "at": [
-"app/dash.py:9"
+"app/dash.py:10"
 ]
 },
 "confirmed": {
 "part": "partner",
 "fmt": false,
 "at": [
-"app/dash.py:10"
+"app/dash.py:11"
 ]
 },
 "connected": {
 "part": "partner",
 "fmt": false,
 "at": [
-"app/dash.py:9"
+"app/dash.py:10"
 ]
 },
 "declined": {
 "part": "partner",
 "fmt": false,
 "at": [
-"app/dash.py:9"
+"app/dash.py:10"
 ]
 },
 "deleted": {
 "part": "partner",
 "fmt": false,
 "at": [
-"app/dash.py:9"
+"app/dash.py:10"
 ]
 },
 "demo": {
 "part": "partner",
 "fmt": false,
 "at": [
-"app/dash.py:10"
+"app/dash.py:11"
 ]
 },
 "dropped": {
 "part": "partner",
 "fmt": false,
 "at": [
-"app/dash.py:10"
+"app/dash.py:11"
 ]
 },
 "due": {
 "part": "partner",
 "fmt": false,
 "at": [
-"app/dash.py:9"
+"app/dash.py:10"
 ]
 },
 "new": {
 "part": "partner",
 "fmt": false,
 "at": [
-"app/dash.py:8"
+"app/dash.py:9"
 ]
 },
 "paid": {
 "part": "partner",
 "fmt": false,
 "at": [
-"app/dash.py:9"
+"app/dash.py:10"
 ]
 },
 "paused": {
 "part": "partner",
 "fmt": false,
 "at": [
-"app/dash.py:8"
+"app/dash.py:9"
 ]
 },
 "pending": {
 "part": "partner",
 "fmt": false,
 "at": [
-"app/dash.py:8"
+"app/dash.py:9"
 ]
 },
 "rejected": {
 "part": "partner",
 "fmt": false,
 "at": [
-"app/dash.py:8"
+"app/dash.py:9"
 ]
 },
 "settled": {
 "part": "partner",
 "fmt": false,
 "at": [
-"app/dash.py:9"
+"app/dash.py:10"
 ]
 },
 "suspended": {
 "part": "partner",
 "fmt": false,
 "at": [
-"app/dash.py:9"
+"app/dash.py:10"
 ]
 },
 "unverified": {
 "part": "partner",
 "fmt": false,
 "at": [
-"app/dash.py:8"
+"app/dash.py:9"
 ]
 },
 "verified": {
 "part": "partner",
 "fmt": false,
 "at": [
-"app/dash.py:8"
+"app/dash.py:9"
 ]
 },
 "VOW": {
@@ -9661,7 +9768,7 @@
 "fmt": false,
 "at": [
 "app/routes/admin.py:1092",
-"app/routes/biodata.py:177"
+"app/routes/biodata.py:186"
 ]
 },
 "Request cancelled.": {
@@ -9784,105 +9891,105 @@
 "part": "partner",
 "fmt": true,
 "at": [
-"app/routes/biodata.py:107"
+"app/routes/biodata.py:114"
 ]
 },
 "%(n)s file received. Reading it now.": {
 "part": "partner",
 "fmt": true,
 "at": [
-"app/routes/biodata.py:123"
+"app/routes/biodata.py:130"
 ]
 },
 "%(n)s files received. Reading them now.": {
 "part": "partner",
 "fmt": true,
 "at": [
-"app/routes/biodata.py:123"
+"app/routes/biodata.py:130"
 ]
 },
 "Already here": {
 "part": "partner",
 "fmt": false,
 "at": [
-"app/routes/biodata.py:36"
+"app/routes/biodata.py:38"
 ]
 },
 "Choose at least one file.": {
 "part": "partner",
 "fmt": false,
 "at": [
-"app/routes/biodata.py:100"
+"app/routes/biodata.py:107"
 ]
 },
 "Could not read": {
 "part": "partner",
 "fmt": false,
 "at": [
-"app/routes/biodata.py:36"
+"app/routes/biodata.py:38"
 ]
 },
 "If you have it. Their picks arrive here.": {
 "part": "partner",
 "fmt": false,
 "at": [
-"app/routes/biodata.py:29"
+"app/routes/biodata.py:30"
 ]
 },
 "Needs you": {
 "part": "partner",
 "fmt": false,
 "at": [
-"app/routes/biodata.py:36"
+"app/routes/biodata.py:38"
 ]
 },
 "Profile %(code)s created for %(name)s. It is with VOW for review; add photos meanwhile.": {
 "part": "partner",
 "fmt": true,
 "at": [
-"app/routes/biodata.py:161"
+"app/routes/biodata.py:170"
 ]
 },
 "Profile made": {
 "part": "partner",
 "fmt": false,
 "at": [
-"app/routes/biodata.py:36"
+"app/routes/biodata.py:38"
 ]
 },
 "Reading": {
 "part": "partner",
 "fmt": false,
 "at": [
-"app/routes/biodata.py:36"
+"app/routes/biodata.py:38"
 ]
 },
 "That file became a profile. Remove it from here once the profile is settled.": {
 "part": "partner",
 "fmt": false,
 "at": [
-"app/routes/biodata.py:170"
+"app/routes/biodata.py:179"
 ]
 },
 "This person is already here.": {
 "part": "partner",
 "fmt": true,
 "at": [
-"app/routes/biodata.py:160"
+"app/routes/biodata.py:167"
 ]
 },
 "Tick the box to confirm these clients have agreed.": {
 "part": "partner",
 "fmt": false,
 "at": [
-"app/routes/biodata.py:102"
+"app/routes/biodata.py:109"
 ]
 },
 "born %(year)s": {
 "part": "partner",
 "fmt": true,
 "at": [
-"app/routes/biodata.py:64"
+"app/routes/biodata.py:66"
 ]
 },
 "%(brand)s plans": {
@@ -10798,6 +10905,13 @@
 "app/routes/partner.py:473"
 ]
 },
+"Tick the box to confirm this client has agreed.": {
+"part": "partner",
+"fmt": false,
+"at": [
+"app/routes/public.py:152"
+]
+},
 "%(who)s opened your client %(code)s": {
 "part": "partner",
 "fmt": false,
@@ -10868,25 +10982,11 @@
 "app/services/wallet.py:70"
 ]
 },
-"%(demo)s demo rows are on the map so you can see how it looks. Remove them before you launch.": {
-"part": "partner",
-"fmt": true,
-"at": [
-"dash.html:15"
-]
-},
 "Getting started": {
 "part": "partner",
 "fmt": true,
 "at": [
 "dash.html:10"
-]
-},
-"Remove demo data": {
-"part": "partner",
-"fmt": true,
-"at": [
-"dash.html:15"
 ]
 },
 "To do": {
@@ -10908,186 +11008,77 @@
 "part": "partner",
 "fmt": true,
 "at": [
-"dash_base.html:24",
+"dash_base.html:26",
 "app/routes/admin.py:484",
 "app/routes/partner.py:70"
-]
-},
-"Daily summary": {
-"part": "partner",
-"fmt": true,
-"at": [
-"dash_base.html:16",
-"summary.html:4",
-"app/routes/reports.py:61"
 ]
 },
 "Dashboard": {
 "part": "partner",
 "fmt": true,
 "at": [
-"dash_base.html:34"
-]
-},
-"Engines": {
-"part": "partner",
-"fmt": true,
-"at": [
-"dash_base.html:20",
-"app/routes/admin.py:892"
+"dash_base.html:36"
 ]
 },
 "Find profiles": {
 "part": "partner",
 "fmt": true,
 "at": [
-"dash_base.html:25",
+"dash_base.html:27",
 "partner_network.html:3",
 "app/routes/partner.py:323"
-]
-},
-"Growth": {
-"part": "partner",
-"fmt": true,
-"at": [
-"dash_base.html:20",
-"app/routes/admin.py:1000"
 ]
 },
 "How the money works": {
 "part": "partner",
 "fmt": true,
 "at": [
-"dash_base.html:23",
+"dash_base.html:25",
 "partner_how.html:24",
 "app/routes/partner.py:95",
 "app/routes/partner.py:89"
-]
-},
-"Income checks": {
-"part": "partner",
-"fmt": true,
-"at": [
-"dash_base.html:17",
-"app/routes/admin.py:283"
 ]
 },
 "Log out": {
 "part": "partner",
 "fmt": true,
 "at": [
-"dash_base.html:39"
-]
-},
-"Memory": {
-"part": "partner",
-"fmt": true,
-"at": [
-"dash_base.html:20",
-"app/routes/admin.py:1068"
-]
-},
-"Money": {
-"part": "partner",
-"fmt": true,
-"at": [
-"dash_base.html:18"
+"dash_base.html:41"
 ]
 },
 "Overview": {
 "part": "partner",
 "fmt": true,
 "at": [
-"dash_base.html:16",
-"dash_base.html:23",
+"dash_base.html:17",
+"dash_base.html:25",
 "app/routes/admin.py:81"
-]
-},
-"Partner wallets": {
-"part": "partner",
-"fmt": true,
-"at": [
-"dash_base.html:18",
-"app/routes/admin.py:784"
-]
-},
-"Partners": {
-"part": "partner",
-"fmt": true,
-"at": [
-"dash_base.html:19",
-"app/routes/admin.py:479"
-]
-},
-"Partners and services": {
-"part": "partner",
-"fmt": true,
-"at": [
-"dash_base.html:19"
 ]
 },
 "Payments": {
 "part": "partner",
 "fmt": true,
 "at": [
-"dash_base.html:18",
-"dash_profile.html:39",
+"dash_base.html:19",
+"dash_profile.html:45",
 "app/routes/admin.py:673"
-]
-},
-"People": {
-"part": "partner",
-"fmt": true,
-"at": [
-"dash_base.html:17"
 ]
 },
 "Plan requests": {
 "part": "partner",
 "fmt": true,
 "at": [
-"dash_base.html:18",
-"dash_base.html:24",
+"dash_base.html:19",
+"dash_base.html:26",
 "app/routes/admin.py:579",
 "app/routes/partner.py:543"
-]
-},
-"Prices and limits": {
-"part": "partner",
-"fmt": true,
-"at": [
-"dash_base.html:18",
-"app/routes/admin.py:721"
-]
-},
-"Profiles": {
-"part": "partner",
-"fmt": true,
-"at": [
-"dash_base.html:17",
-"app/routes/admin.py:116"
-]
-},
-"Reports": {
-"part": "partner",
-"fmt": true,
-"at": [
-"dash_base.html:17",
-"app/routes/admin.py:230"
-]
-},
-"Running it": {
-"part": "partner",
-"fmt": true,
-"at": [
-"dash_base.html:20"
 ]
 },
 "Sell your plans": {
 "part": "partner",
 "fmt": true,
 "at": [
-"dash_base.html:26",
+"dash_base.html:28",
 "partner_sell.html:3",
 "app/routes/partner.py:223",
 "app/routes/partner.py:89"
@@ -11097,69 +11088,45 @@
 "part": "partner",
 "fmt": true,
 "at": [
-"dash_base.html:26"
-]
-},
-"Service requests": {
-"part": "partner",
-"fmt": true,
-"at": [
-"dash_base.html:19",
-"app/routes/admin.py:367"
+"dash_base.html:28"
 ]
 },
 "Start": {
 "part": "partner",
 "fmt": true,
 "at": [
-"dash_base.html:23",
+"dash_base.html:25",
 "app/routes/admin.py:980"
-]
-},
-"Suggested matches": {
-"part": "partner",
-"fmt": true,
-"at": [
-"dash_base.html:17",
-"app/routes/admin.py:923"
 ]
 },
 "The network": {
 "part": "partner",
 "fmt": true,
 "at": [
-"dash_base.html:25"
+"dash_base.html:27"
 ]
 },
 "Upload biodatas": {
 "part": "partner",
 "fmt": true,
 "at": [
-"dash_base.html:24",
+"dash_base.html:26",
 "partner_biodatas.html:4",
-"app/routes/biodata.py:89"
+"app/routes/biodata.py:96"
 ]
 },
 "VOW home": {
 "part": "partner",
 "fmt": true,
 "at": [
-"dash_base.html:31"
-]
-},
-"VOW's plans": {
-"part": "partner",
-"fmt": true,
-"at": [
-"dash_base.html:18",
-"app/routes/admin.py:534"
+"dash_base.html:33"
 ]
 },
 "Wallet": {
 "part": "partner",
 "fmt": true,
 "at": [
-"dash_base.html:25",
+"dash_base.html:27",
 "app/routes/admin.py:484",
 "app/routes/partner.py:482"
 ]
@@ -11168,7 +11135,7 @@
 "part": "partner",
 "fmt": true,
 "at": [
-"dash_base.html:27",
+"dash_base.html:29",
 "partner_brand.html:4",
 "partner_brand.html:52",
 "app/routes/partner.py:122"
@@ -11178,7 +11145,7 @@
 "part": "partner",
 "fmt": true,
 "at": [
-"dash_base.html:24",
+"dash_base.html:26",
 "app/routes/partner.py:244"
 ]
 },
@@ -11186,7 +11153,7 @@
 "part": "partner",
 "fmt": true,
 "at": [
-"dash_base.html:26",
+"dash_base.html:28",
 "app/routes/partner.py:157",
 "app/routes/partner.py:547"
 ]
@@ -11195,8 +11162,8 @@
 "part": "partner",
 "fmt": true,
 "at": [
-"dash_base.html:26",
-"dash_profile.html:39",
+"dash_base.html:28",
+"dash_profile.html:45",
 "app/routes/partner.py:525"
 ]
 },
@@ -11228,70 +11195,57 @@
 "part": "partner",
 "fmt": true,
 "at": [
-"dash_profile.html:37"
+"dash_profile.html:41"
 ]
 },
 "%(free)s are free.": {
 "part": "partner",
 "fmt": true,
 "at": [
-"dash_profile.html:37"
+"dash_profile.html:41"
 ]
 },
 "%(label)s:": {
 "part": "partner",
 "fmt": true,
 "at": [
-"dash_profile.html:58"
+"dash_profile.html:66",
+"partner_biodata.html:14"
 ]
 },
 "%(per)s more for %(count)s friend who joined.": {
 "part": "partner",
 "fmt": true,
 "at": [
-"dash_profile.html:37"
+"dash_profile.html:41"
 ]
 },
 "%(per)s more for %(count)s friends who joined.": {
 "part": "partner",
 "fmt": true,
 "at": [
-"dash_profile.html:37"
-]
-},
-"(no pin yet: the city is not in our list)": {
-"part": "partner",
-"fmt": true,
-"at": [
-"dash_profile.html:29"
+"dash_profile.html:41"
 ]
 },
 "<b>%(left)s of %(allowed)s left</b>, %(used)s shown so far.": {
 "part": "partner",
 "fmt": true,
 "at": [
-"dash_profile.html:37"
+"dash_profile.html:41"
 ]
 },
 "<b>%(plan)s plan</b>, no limit until %(strftime)s.": {
 "part": "partner",
 "fmt": true,
 "at": [
-"dash_profile.html:37"
+"dash_profile.html:41"
 ]
 },
 "<b>They asked for their link again</b> on %(link_asked_at)s. Tap Send them their link above, then mark it done.": {
 "part": "partner",
 "fmt": true,
 "at": [
-"dash_profile.html:22"
-]
-},
-"Add profiles without a sale": {
-"part": "partner",
-"fmt": true,
-"at": [
-"dash_profile.html:38"
+"dash_profile.html:24"
 ]
 },
 "Code %(code)s · %(gender)s, %(age)s ·": {
@@ -11299,20 +11253,6 @@
 "fmt": true,
 "at": [
 "dash_profile.html:5"
-]
-},
-"Delete for good": {
-"part": "partner",
-"fmt": true,
-"at": [
-"dash_profile.html:19"
-]
-},
-"Delete this profile for good": {
-"part": "partner",
-"fmt": true,
-"at": [
-"dash_profile.html:16"
 ]
 },
 "Edit details": {
@@ -11326,100 +11266,66 @@
 "part": "partner",
 "fmt": true,
 "at": [
-"dash_profile.html:65",
+"dash_profile.html:73",
+"dash_profile.html:74",
 "partner_biodatas.html:28",
-"app/routes/admin.py:286"
-]
-},
-"Go to income checks": {
-"part": "partner",
-"fmt": true,
-"at": [
-"dash_profile.html:70"
+"partner_biodatas.html:31"
 ]
 },
 "I have sent it": {
 "part": "partner",
 "fmt": true,
 "at": [
-"dash_profile.html:22"
+"dash_profile.html:24"
 ]
 },
 "In their words:": {
 "part": "partner",
 "fmt": true,
 "at": [
-"dash_profile.html:49"
+"dash_profile.html:55"
 ]
 },
 "Income proof": {
 "part": "partner",
 "fmt": true,
 "at": [
-"dash_profile.html:62"
-]
-},
-"Invited by:": {
-"part": "partner",
-"fmt": true,
-"at": [
-"dash_profile.html:52"
-]
-},
-"Last opened their picks:": {
-"part": "partner",
-"fmt": true,
-"at": [
-"dash_profile.html:52"
+"dash_profile.html:70"
 ]
 },
 "No documents uploaded.": {
 "part": "partner",
 "fmt": true,
 "at": [
-"dash_profile.html:68"
+"dash_profile.html:76"
 ]
 },
 "No photos yet.": {
 "part": "partner",
 "fmt": true,
 "at": [
-"dash_profile.html:44"
-]
-},
-"Nobody": {
-"part": "partner",
-"fmt": true,
-"at": [
-"dash_profile.html:52"
+"dash_profile.html:50"
 ]
 },
 "Not chosen yet": {
 "part": "partner",
 "fmt": true,
 "at": [
-"dash_profile.html:48"
+"dash_profile.html:54"
 ]
 },
 "Not specified": {
 "part": "partner",
 "fmt": true,
 "at": [
-"dash_profile.html:58"
+"dash_profile.html:66"
 ]
 },
 "Nothing written": {
 "part": "partner",
 "fmt": true,
 "at": [
-"dash_profile.html:49"
-]
-},
-"Only active profiles show on the map and get matched.": {
-"part": "partner",
-"fmt": true,
-"at": [
-"dash_profile.html:27"
+"dash_profile.html:55"
 ]
 },
 "Open their page": {
@@ -11433,38 +11339,30 @@
 "part": "partner",
 "fmt": true,
 "at": [
-"dash_profile.html:43"
+"dash_profile.html:49"
 ]
 },
 "Photo %(position)s: %(flag)s": {
 "part": "partner",
 "fmt": true,
 "at": [
-"dash_profile.html:44"
+"dash_profile.html:50"
 ]
 },
 "Profiles they may see": {
 "part": "partner",
 "fmt": true,
 "at": [
-"dash_profile.html:35"
+"dash_profile.html:39"
 ]
 },
 "Proof": {
 "part": "partner",
 "fmt": true,
 "at": [
-"dash_profile.html:65",
+"dash_profile.html:73",
+"dash_profile.html:74",
 "app/routes/admin.py:286"
-]
-},
-"Save": {
-"part": "partner",
-"fmt": true,
-"at": [
-"dash_profile.html:31",
-"app/routes/admin.py:714",
-"app/routes/admin.py:724"
 ]
 },
 "Send them their link": {
@@ -11472,13 +11370,6 @@
 "fmt": true,
 "at": [
 "dash_profile.html:11"
-]
-},
-"Show as an anonymous pin": {
-"part": "partner",
-"fmt": true,
-"at": [
-"dash_profile.html:29"
 ]
 },
 "The biodata file": {
@@ -11499,56 +11390,36 @@
 "part": "partner",
 "fmt": true,
 "at": [
-"dash_profile.html:51"
-]
-},
-"They asked to be deleted on %(when)s. Delete this profile for good": {
-"part": "partner",
-"fmt": true,
-"at": [
-"dash_profile.html:16"
-]
-},
-"This removes their photos, documents, answers, picks and number, and their link stops working. Sales records keep only the code %(code)s. It cannot be undone.": {
-"part": "partner",
-"fmt": true,
-"at": [
-"dash_profile.html:18"
+"dash_profile.html:57"
 ]
 },
 "To start a paid plan, record the sale under %(v)s with this code (%(code)s), or mark their request paid under Plan requests.": {
 "part": "partner",
 "fmt": true,
 "at": [
-"dash_profile.html:39"
+"dash_profile.html:45"
 ]
 },
 "Top criteria:": {
 "part": "partner",
 "fmt": true,
 "at": [
-"dash_profile.html:48"
-]
-},
-"Type %(code)s to confirm": {
-"part": "partner",
-"fmt": true,
-"at": [
-"dash_profile.html:19"
+"dash_profile.html:54"
 ]
 },
 "Uploaded": {
 "part": "partner",
 "fmt": true,
 "at": [
-"dash_profile.html:65"
+"dash_profile.html:73",
+"dash_profile.html:74"
 ]
 },
 "What they want": {
 "part": "partner",
 "fmt": true,
 "at": [
-"dash_profile.html:46"
+"dash_profile.html:52"
 ]
 },
 "WhatsApp unreachable": {
@@ -11562,7 +11433,7 @@
 "part": "partner",
 "fmt": true,
 "at": [
-"dash_profile.html:50"
+"dash_profile.html:56"
 ]
 },
 "Your private page for picks, photos and what you are looking for: %(link)s": {
@@ -11586,19 +11457,47 @@
 "dash_profile.html:5"
 ]
 },
+"Forgot your password · %(name)s": {
+"part": "partner",
+"fmt": true,
+"at": [
+"forgot.html:2"
+]
+},
 "Forgot your password?": {
 "part": "partner",
 "fmt": true,
 "at": [
 "forgot.html:6",
-"login.html:13"
+"login.html:15"
+]
+},
+"If you are a partner": {
+"part": "partner",
+"fmt": true,
+"at": [
+"forgot.html:7"
+]
+},
+"Looking for your own profile instead? <a href=\"/signin\">Open it here</a>.": {
+"part": "partner",
+"fmt": true,
+"at": [
+"forgot.html:22"
+]
+},
+"Message the VOW team. They send you a link that lets you choose a new password. It works for a day.": {
+"part": "partner",
+"fmt": true,
+"at": [
+"forgot.html:8"
 ]
 },
 "Save and log in": {
 "part": "partner",
 "fmt": true,
 "at": [
-"forgot.html:17",
+"forgot.html:18",
 "reset.html:12"
 ]
 },
@@ -11613,7 +11512,7 @@
 "part": "partner",
 "fmt": true,
 "at": [
-"login.html:18"
+"login.html:20"
 ]
 },
 "Log in": {
@@ -11621,7 +11520,7 @@
 "fmt": true,
 "at": [
 "login.html:5",
-"login.html:13"
+"login.html:15"
 ]
 },
 "Log in · %(name)s": {
@@ -11635,14 +11534,7 @@
 "part": "partner",
 "fmt": true,
 "at": [
-"login.html:20"
-]
-},
-"No admin account yet. <a href=\"/setup\">Set it up</a>.": {
-"part": "partner",
-"fmt": true,
-"at": [
-"login.html:9"
+"login.html:22"
 ]
 },
 "Also read from the file": {
@@ -11910,6 +11802,7 @@
 "fmt": true,
 "at": [
 "partner_biodatas.html:28",
+"partner_biodatas.html:32",
 "app/routes/admin.py:766",
 "app/routes/admin.py:768"
 ]
@@ -11918,7 +11811,8 @@
 "part": "partner",
 "fmt": true,
 "at": [
-"partner_biodatas.html:28"
+"partner_biodatas.html:28",
+"partner_biodatas.html:33"
 ]
 },
 "Your uploads": {
@@ -12161,7 +12055,8 @@
 "at": [
 "partner_how.html:7",
 "partner_how.html:19",
-"partner_sell.html:57"
+"partner_sell.html:57",
+"partner_sell.html:58"
 ]
 },
 "Who sees what": {
@@ -12191,6 +12086,7 @@
 "at": [
 "partner_how.html:19",
 "partner_sell.html:57",
+"partner_sell.html:58",
 "app/routes/partner.py:526"
 ]
 },
@@ -12665,9 +12561,9 @@
 "fmt": true,
 "at": [
 "partner_sell.html:57",
+"partner_sell.html:58",
 "app/routes/admin.py:666",
-"app/routes/admin.py:668",
-"app/routes/admin.py:584"
+"app/routes/admin.py:668"
 ]
 },
 "Point your phone camera here to join.": {
@@ -12717,7 +12613,8 @@
 "part": "partner",
 "fmt": true,
 "at": [
-"partner_sell.html:57"
+"partner_sell.html:57",
+"partner_sell.html:58"
 ]
 },
 "To scan": {
@@ -12745,7 +12642,8 @@
 "part": "partner",
 "fmt": true,
 "at": [
-"partner_sell.html:57"
+"partner_sell.html:57",
+"partner_sell.html:58"
 ]
 },
 "WhatsApp opens with the words filled in and asks you who to send them to. Change anything before you send.": {
@@ -13043,6 +12941,13 @@
 "fmt": true,
 "at": [
 "reset.html:15"
+]
+},
+"To switch it on, create an OAuth client in Google Cloud, add <span class=\"copy\" style=\"display:inline-block;margin:6px 0\">%(public_url)s/auth/google/callback</span> as its redirect address, and put its two values in Railway as GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET.": {
+"part": "owner",
+"fmt": true,
+"at": [
+"account.html:26"
 ]
 },
 "id of one document": {
@@ -14744,6 +14649,41 @@
 "app/routes/admin.py:392"
 ]
 },
+"Enter your email address.": {
+"part": "owner",
+"fmt": false,
+"at": [
+"app/routes/auth.py:96"
+]
+},
+"That email and set-up code do not match an admin login.": {
+"part": "owner",
+"fmt": false,
+"at": [
+"app/routes/auth.py:190"
+]
+},
+"That set-up code is not right. Copy SETUP_TOKEN from the web service's Variables in Railway.": {
+"part": "owner",
+"fmt": false,
+"at": [
+"app/routes/auth.py:94"
+]
+},
+"Use at least 10 characters for the password.": {
+"part": "owner",
+"fmt": false,
+"at": [
+"app/routes/auth.py:98"
+]
+},
+"Your admin account is ready.": {
+"part": "owner",
+"fmt": false,
+"at": [
+"app/routes/auth.py:108"
+]
+},
 "And": {
 "part": "owner",
 "fmt": false,
@@ -14856,53 +14796,272 @@
 "app/routes/reports.py:55"
 ]
 },
+"%(demo)s demo rows are on the map so you can see how it looks. Remove them before you launch.": {
+"part": "owner",
+"fmt": true,
+"at": [
+"dash.html:16"
+]
+},
+"Remove demo data": {
+"part": "owner",
+"fmt": true,
+"at": [
+"dash.html:16"
+]
+},
+"Daily summary": {
+"part": "owner",
+"fmt": true,
+"at": [
+"dash_base.html:17",
+"summary.html:4",
+"app/routes/reports.py:61"
+]
+},
+"Engines": {
+"part": "owner",
+"fmt": true,
+"at": [
+"dash_base.html:21",
+"app/routes/admin.py:892"
+]
+},
+"Growth": {
+"part": "owner",
+"fmt": true,
+"at": [
+"dash_base.html:21",
+"app/routes/admin.py:1000"
+]
+},
+"Income checks": {
+"part": "owner",
+"fmt": true,
+"at": [
+"dash_base.html:18",
+"app/routes/admin.py:283"
+]
+},
+"Memory": {
+"part": "owner",
+"fmt": true,
+"at": [
+"dash_base.html:21",
+"app/routes/admin.py:1068"
+]
+},
+"Money": {
+"part": "owner",
+"fmt": true,
+"at": [
+"dash_base.html:19"
+]
+},
+"Partner wallets": {
+"part": "owner",
+"fmt": true,
+"at": [
+"dash_base.html:19",
+"app/routes/admin.py:784"
+]
+},
+"Partners": {
+"part": "owner",
+"fmt": true,
+"at": [
+"dash_base.html:20",
+"app/routes/admin.py:479"
+]
+},
+"Partners and services": {
+"part": "owner",
+"fmt": true,
+"at": [
+"dash_base.html:20"
+]
+},
+"People": {
+"part": "owner",
+"fmt": true,
+"at": [
+"dash_base.html:18"
+]
+},
+"Prices and limits": {
+"part": "owner",
+"fmt": true,
+"at": [
+"dash_base.html:19",
+"app/routes/admin.py:721"
+]
+},
+"Profiles": {
+"part": "owner",
+"fmt": true,
+"at": [
+"dash_base.html:18",
+"app/routes/admin.py:116"
+]
+},
+"Reports": {
+"part": "owner",
+"fmt": true,
+"at": [
+"dash_base.html:18",
+"app/routes/admin.py:230"
+]
+},
+"Running it": {
+"part": "owner",
+"fmt": true,
+"at": [
+"dash_base.html:21"
+]
+},
+"Service requests": {
+"part": "owner",
+"fmt": true,
+"at": [
+"dash_base.html:20",
+"app/routes/admin.py:367"
+]
+},
+"Suggested matches": {
+"part": "owner",
+"fmt": true,
+"at": [
+"dash_base.html:18",
+"app/routes/admin.py:923"
+]
+},
+"VOW's plans": {
+"part": "owner",
+"fmt": true,
+"at": [
+"dash_base.html:19",
+"app/routes/admin.py:534"
+]
+},
+"(no pin yet: the city is not in our list)": {
+"part": "owner",
+"fmt": true,
+"at": [
+"dash_profile.html:32"
+]
+},
+"Add profiles without a sale": {
+"part": "owner",
+"fmt": true,
+"at": [
+"dash_profile.html:43"
+]
+},
+"Delete for good": {
+"part": "owner",
+"fmt": true,
+"at": [
+"dash_profile.html:20"
+]
+},
+"Delete this profile for good": {
+"part": "owner",
+"fmt": true,
+"at": [
+"dash_profile.html:17"
+]
+},
+"Go to income checks": {
+"part": "owner",
+"fmt": true,
+"at": [
+"dash_profile.html:79"
+]
+},
+"Invited by:": {
+"part": "owner",
+"fmt": true,
+"at": [
+"dash_profile.html:59"
+]
+},
+"Last opened their picks:": {
+"part": "owner",
+"fmt": true,
+"at": [
+"dash_profile.html:59"
+]
+},
+"Nobody": {
+"part": "owner",
+"fmt": true,
+"at": [
+"dash_profile.html:59"
+]
+},
+"Only active profiles show on the map and get matched.": {
+"part": "owner",
+"fmt": true,
+"at": [
+"dash_profile.html:30"
+]
+},
+"Save": {
+"part": "owner",
+"fmt": true,
+"at": [
+"dash_profile.html:34",
+"app/routes/admin.py:714",
+"app/routes/admin.py:724"
+]
+},
+"Show as an anonymous pin": {
+"part": "owner",
+"fmt": true,
+"at": [
+"dash_profile.html:32"
+]
+},
+"They asked to be deleted on %(when)s. Delete this profile for good": {
+"part": "owner",
+"fmt": true,
+"at": [
+"dash_profile.html:17"
+]
+},
+"This removes their photos, documents, answers, picks and number, and their link stops working. Sales records keep only the code %(code)s. It cannot be undone.": {
+"part": "owner",
+"fmt": true,
+"at": [
+"dash_profile.html:19"
+]
+},
+"Type %(code)s to confirm": {
+"part": "owner",
+"fmt": true,
+"at": [
+"dash_profile.html:20"
+]
+},
 "Copy SETUP_TOKEN from the web service's Variables in Railway and choose a new password here.": {
 "part": "owner",
 "fmt": true,
 "at": [
-"forgot.html:11"
-]
-},
-"Forgot your password · %(name)s": {
-"part": "owner",
-"fmt": true,
-"at": [
-"forgot.html:2"
-]
-},
-"If you are a partner": {
-"part": "owner",
-"fmt": true,
-"at": [
-"forgot.html:7"
+"forgot.html:12"
 ]
 },
 "If you run this site": {
 "part": "owner",
 "fmt": true,
 "at": [
-"forgot.html:10"
-]
-},
-"Looking for your own profile instead? <a href=\"/signin\">Open it here</a>.": {
-"part": "owner",
-"fmt": true,
-"at": [
-"forgot.html:20"
-]
-},
-"Message the VOW team. They send you a link that lets you choose a new password. It works for a day.": {
-"part": "owner",
-"fmt": true,
-"at": [
-"forgot.html:8"
+"forgot.html:11"
 ]
 },
 "Set-up code": {
 "part": "owner",
 "fmt": true,
 "at": [
-"forgot.html:15",
+"forgot.html:16",
 "setup.html:9"
 ]
 },
@@ -14910,7 +15069,14 @@
 "part": "owner",
 "fmt": true,
 "at": [
-"forgot.html:14"
+"forgot.html:15"
+]
+},
+"No admin account yet. <a href=\"/setup\">Set it up</a>.": {
+"part": "owner",
+"fmt": true,
+"at": [
+"login.html:10"
 ]
 },
 "Choose a password": {

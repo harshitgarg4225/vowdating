@@ -15,6 +15,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from fastapi.responses import FileResponse, RedirectResponse
 
 from .. import i18n, track
+from ..dash import tall, theirs
 from ..db import get_db
 from ..forms import age_error, parse_fields
 from ..i18n import _, _n
@@ -28,6 +29,7 @@ router = APIRouter(prefix="/partner/biodatas", include_in_schema=False)
 # what the short form asks for: the four we must have, and the number if they have it
 ASK = [FIELD["full_name"], FIELD["gender"], FIELD["dob"], FIELD["current_city"], {**FIELD["whatsapp"], "required": False,
                                                                                   "help": "If you have it. Their picks arrive here."}]
+ASK = [theirs(f) for f in ASK]                    # a matchmaker fills these in for a client: "Woman or man", not "I am a"
 SHOW = ["height_cm", "religion", "caste", "marital_status", "diet", "education_degree", "work_field", "designation", "company",
         "annual_income_lpa", "father_occupation", "mother_occupation", "brothers", "sisters", "language", "manglik", "hometown",
         "birth_place", "birth_time"]
@@ -62,6 +64,11 @@ def summary(b) -> str:
     v = values_of(b)
     return ", ".join(str(x) for x in (v.get("full_name"), i18n.gettext(v.get("gender") or ""),
                                       _("born %(year)s", year=v["dob"][:4]) if v.get("dob") else "", v.get("current_city")) if x)
+
+
+def also_read(v) -> list:
+    """What else the reader found, to show beside the short form: [(label, value)], worded about "them"."""
+    return [(theirs(FIELD[k]["label"]), tall(v[k]) if k == "height_cm" else v[k]) for k in SHOW if v.get(k) not in (None, "")]
 
 
 def note(b) -> str:
@@ -133,7 +140,7 @@ def finish_page(bid: int, request: Request, db=Depends(get_db), user=Depends(par
         return RedirectResponse(f"/partner/clients/{b.profile_id}", status_code=303)
     v = values_of(b)
     return render(request, "partner_biodata.html", user=user, title=b.filename, b=b, fields=ASK, values=v, errors={}, note=note,
-                  also=[(FIELD[k]["label"], v[k]) for k in SHOW if v.get(k) not in (None, "")], words=STATUS_WORDS)
+                  also=also_read(v), words=STATUS_WORDS)
 
 
 @router.post("/{bid}")
@@ -149,7 +156,7 @@ async def finish(bid: int, request: Request, db=Depends(get_db), user=Depends(pa
     if errors:
         shown = {**v, **{k: x for k, x in typed.items() if x not in (None, "")}}
         return render(request, "partner_biodata.html", status_code=422, user=user, title=b.filename, b=b, fields=ASK, values=shown, note=note,
-                      errors=errors, also=[(FIELD[k]["label"], v[k]) for k in SHOW if v.get(k) not in (None, "")], words=STATUS_WORDS)
+                      errors=errors, also=also_read(v), words=STATUS_WORDS)
     v.update(full_name=typed["full_name"], gender=typed["gender"], dob=typed["dob"].isoformat(), current_city=typed["current_city"],
              looking_for="A man" if typed["gender"] == "Woman" else "A woman")
     if typed.get("whatsapp"):
@@ -158,6 +165,8 @@ async def finish(bid: int, request: Request, db=Depends(get_db), user=Depends(pa
     profile = reader.create(db, b, v)
     if not profile:
         return back(request, "", note(b) or _("This person is already here."), "bad")
+    b.note = ""                                   # "type in what it says" has been done; do not keep saying it beside the file
+    db.commit()
     flash(request, _("Profile %(code)s created for %(name)s. It is with VOW for review; add photos meanwhile.", code=profile.code,
                      name=profile.full_name))
     return RedirectResponse(f"/partner/clients/{profile.id}", status_code=303)

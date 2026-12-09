@@ -1,13 +1,16 @@
-{# One dashboard table: a title, columns, rows, and one-click buttons at the end of a row. See app/dash.py. #}
+{# One dashboard table: a title, columns, rows, and one-click buttons at the end of a row. See app/dash.py.
+   Each cell carries its column's name (data-label) and wraps what it holds in one div: on a phone the stylesheet turns a
+   row into a short list, name beside value. The roles keep it a table for a screen reader when that happens. #}
 {% macro show_table(t) %}
 {% if t.title %}<h2>{{ t.title|t }}</h2>{% else %}<div style="height:22px"></div>{% endif %}
 <div class="table-wrap">
 {% if t.rows %}
-<table>
-<thead><tr>{% for c in t.columns %}<th scope="col">{{ c|t }}</th>{% endfor %}{% if t.rows|selectattr('actions')|list %}<th scope="col">{{ _('Do') }}</th>{% endif %}</tr></thead>
-<tbody>
-{% for r in t.rows %}<tr>{% for c in r.cells %}<td>{{ (c|t) if c is not none else '' }}</td>{% endfor %}
-{% if t.rows|selectattr('actions')|list %}<td>{% for a in r.actions %}<form method="post" action="{{ a.url }}">{% for k, v in a.fields.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}<button class="btn {{ a.tone or 'plain' }}" type="submit">{{ a.label|t }}</button></form>{% endfor %}</td>{% endif %}</tr>
+{% set acts = t.rows|selectattr('actions')|list %}
+<table role="table">
+<thead role="rowgroup"><tr role="row">{% for c in t.columns %}<th scope="col" role="columnheader">{{ c|t }}</th>{% endfor %}{% if acts %}<th scope="col" role="columnheader">{{ _('Do') }}</th>{% endif %}</tr></thead>
+<tbody role="rowgroup">
+{% for r in t.rows %}<tr role="row">{% for c in r.cells %}<td role="cell" data-label="{{ (t.columns[loop.index0]|t) if loop.index0 < t.columns|length else '' }}"><div>{{ (c|t) if c is not none else '' }}</div></td>{% endfor %}
+{% if acts %}<td role="cell" class="acts">{% for a in r.actions %}<form method="post" action="{{ a.url }}">{% for k, v in a.fields.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}<button class="btn {{ a.tone or 'plain' }}" type="submit">{{ a.label|t }}</button></form>{% endfor %}</td>{% endif %}</tr>
 {% endfor %}
 </tbody>
 </table>

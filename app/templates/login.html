@@ -6,7 +6,9 @@
 <p class="lede">{{ _('For the VOW team and matchmaker partners.') }}</p>
 {% for kind, msg in flashes %}<p class="flash {{ 'bad' if kind == 'bad' else '' }}" role="status">{{ msg|t }}</p>{% endfor %}
 {% if error %}<p class="flash bad" role="alert">{{ error|t }}</p>{% endif %}
+{# owner #}
 {% if needs_setup %}<p class="flash">{% trans %}No admin account yet. <a href="/setup">Set it up</a>.{% endtrans %}</p>{% endif %}
+{# /owner #}
 <form method="post" action="/login" class="stack">
 <div class="field"><label for="email">{{ _('Email') }}</label><input id="email" name="email" type="email" autocomplete="username" required></div>
 <div class="field"><label for="password">{{ _('Password') }}</label><input id="password" name="password" type="password" autocomplete="current-password" required></div>

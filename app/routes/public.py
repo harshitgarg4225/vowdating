@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse, RedirectResponse
 
 from .. import choices, daily, geo, prefs, throttle, track
+from ..dash import theirs
 from ..db import get_db
 from ..forms import parse_pin, parse_profile
 from ..models import IntroRequest, Partner, Plan, Profile, User, Vendor, now
@@ -144,11 +145,11 @@ def join_form(request: Request, slug: str | None = None, db=Depends(get_db), use
 
 
 async def create_profile(db, form, *, partner_id=None, user_id=None, source="web"):
-    """Shared by the public form and the partner's add-client form.
+    """The matchmaker's add-client form (the long form is gone from the public site), so what it says is about "them".
     -> (profile, None) on success or (None, (values, errors)) to show the form again."""
-    values, errors = parse_profile(form)
+    values, errors = parse_profile(form, [theirs(f) for f in choices.PROFILE_FIELDS])
     if not form.get("consent"):
-        errors["consent"] = "Please tick this so we can use your details to find matches."
+        errors["consent"] = "Tick the box to confirm this client has agreed."
     if errors:
         return None, (values, errors)
     p = Profile(**values, partner_id=partner_id, created_by=user_id, source=source, consent_at=now(),

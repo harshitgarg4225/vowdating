@@ -1,15 +1,16 @@
 {% from "_fields.html" import field %}
-{# The one profile form. Used on the public site and in a partner's dashboard (partner_mode). #}
+{# The whole profile as one form. A matchmaker fills it in for a client (partner_mode), so each question is worded about
+   "them" (the `theirs` filter, app/dash.py); without partner_mode it speaks to the person themselves. #}
 {% if errors %}<p class="flash bad">{{ _('Some answers need another look. They are marked below.') }}</p>{% endif %}
 {% for title, fields in choices.PROFILE_SECTIONS %}
-<fieldset><legend>{{ title|t }}</legend>
+<fieldset><legend>{{ ((title|theirs) if partner_mode else title)|t }}</legend>
 <div class="form-grid">
-{% for f in fields %}{{ field(f, values.get(f.name), errors.get(f.name)) }}{% endfor %}
+{% for f in fields %}{{ field((f|theirs) if partner_mode else f, values.get(f.name), errors.get(f.name)) }}{% endfor %}
 </div>
 </fieldset>
 {% endfor %}
 
-<fieldset><legend>{{ _('Your pin on the map') }}</legend>
+<fieldset><legend>{{ _('Their pin on the map') if partner_mode else _('Your pin on the map') }}</legend>
 <p class="fine" style="margin-bottom:12px">{% if partner_mode %}{% trans %}Tap roughly where they live. We round it to about a kilometre before anyone sees it. Skip this and we use the centre of the city.{% endtrans %}{% else %}{% trans %}Tap roughly where you live. We round it to about a kilometre before anyone sees it. Skip this and we use the centre of the city.{% endtrans %}{% endif %}</p>
 <div class="mapbox pick" id="pinmap" role="region" aria-label="{{ _('Choose an approximate location') }}"></div>
 <input type="hidden" id="pin_lat" name="pin_lat" value=""><input type="hidden" id="pin_lng" name="pin_lng" value="">

@@ -53,9 +53,9 @@
 
 <h2>{{ _('What a client pays, and what you keep') }}</h2>
 {% if rows %}
-<div class="table-wrap"><table>
-<thead><tr><th scope="col">{{ _('Plan') }}</th><th scope="col">{{ _('What they get') }}</th><th scope="col">{{ _('They pay you') }}</th><th scope="col">{{ _('You keep') }}</th><th scope="col">{% trans %}VOW's share ({{ share }}%){% endtrans %}</th></tr></thead>
-<tbody>{% for r in rows %}<tr><td><b>{{ r.label|t }}</b></td><td>{{ r.gives }}</td><td>{{ r.price|inr }}</td><td><b>{{ r.yours|inr }}</b></td><td>{{ r.vow|inr }}</td></tr>{% endfor %}</tbody>
+<div class="table-wrap"><table role="table">
+<thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">{{ _('Plan') }}</th><th scope="col" role="columnheader">{{ _('What they get') }}</th><th scope="col" role="columnheader">{{ _('They pay you') }}</th><th scope="col" role="columnheader">{{ _('You keep') }}</th><th scope="col" role="columnheader">{% trans %}VOW's share ({{ share }}%){% endtrans %}</th></tr></thead>
+<tbody role="rowgroup">{% for r in rows %}<tr role="row"><td role="cell" data-label="{{ _('Plan') }}"><div><b>{{ r.label|t }}</b></div></td><td role="cell" data-label="{{ _('What they get') }}"><div>{{ r.gives }}</div></td><td role="cell" data-label="{{ _('They pay you') }}"><div>{{ r.price|inr }}</div></td><td role="cell" data-label="{{ _('You keep') }}"><div><b>{{ r.yours|inr }}</b></div></td><td role="cell" data-label="{% trans %}VOW's share ({{ share }}%){% endtrans %}"><div>{{ r.vow|inr }}</div></td></tr>{% endfor %}</tbody>
 </table></div>
 <div class="row" style="margin-top:12px"><a class="btn small plain" href="/partner/plans">{{ _('Change your prices') }}</a></div>
 {% else %}

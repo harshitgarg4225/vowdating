@@ -12,6 +12,7 @@
 </head>
 <body>
 {# the menu, in groups: (heading, [(address, label)]) #}
+{# owner #}
 {% set admin_nav = [
   (_('Today'), [('/admin', _('Overview')), ('/admin/summary', _('Daily summary'))]),
   (_('People'), [('/admin/profiles', _('Profiles')), ('/admin/income', _('Income checks')), ('/admin/intros', _('Introductions')), ('/admin/matches', _('Suggested matches')), ('/admin/reports', _('Reports'))]),
@@ -19,6 +20,7 @@
   (_('Partners and services'), [('/admin/partners', _('Partners')), ('/admin/enquiries', _('Service requests')), ('/admin/vendors', _('Wedding services'))]),
   (_('Running it'), [('/admin/growth', _('Growth')), ('/admin/engines', _('Engines')), ('/admin/memory', _('Memory')), ('/admin/whatsapp', _('WhatsApp')), ('/account', _('Your login'))]),
 ] %}
+{# /owner #}
 {% set partner_nav = [
   (_('Start'), [('/partner', _('Overview')), ('/partner/how', _('How the money works'))]),
   (_('Your clients'), [('/partner/clients', _('Clients')), ('/partner/biodatas', _('Upload biodatas')), ('/partner/requests', _('Plan requests'))]),

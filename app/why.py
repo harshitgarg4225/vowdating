@@ -4,11 +4,13 @@ The picks engine stores its reasons as facts: which of the member's wishes this 
 what the two have in common. The sentences are made here, when the card is drawn, so the same pick reads in Hindi for
 one member and in Tamil for another, and a change of wording never needs old picks rewritten.
 
-Picks made before December 2026 hold a finished English sentence instead; `lines` passes those through as they are.
+Picks made before December 2026 hold a finished English sentence instead. `lines` passes those through to someone
+reading English and says nothing to anyone else: the card's facts are still there, and one English line on a Hindi page
+helps nobody.
 """
 import json
 
-from . import prefs
+from . import i18n, prefs
 from .i18n import _, _n
 
 
@@ -82,7 +84,7 @@ def lines(reasons, neutral=False, most=2) -> list:
     """The reasons for one pick as short sentences, the strongest first. `most` is how many shared facts to add."""
     text = (reasons or "").strip()
     if not text.startswith("{"):
-        return [text] if text else []
+        return [text] if text and i18n.current() == "en" else []
     try:
         r = json.loads(text)
     except ValueError:

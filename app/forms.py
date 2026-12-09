@@ -79,9 +79,9 @@ def age_error(dob, gender):
     return i18n._("Check the year of birth.") if age > 90 else None
 
 
-def parse_profile(form):
+def parse_profile(form, fields=PROFILE_FIELDS):
     """The whole profile at once (the partner's add-client form). -> (values, errors)."""
-    values, errors = parse_fields(form, PROFILE_FIELDS)
+    values, errors = parse_fields(form, fields)
     if values.get("dob") and age_error(values["dob"], values.get("gender")):
         errors["dob"] = age_error(values["dob"], values.get("gender"))
     return values, errors

@@ -6,6 +6,7 @@
 <h1>{{ _('Forgot your password?') }}</h1>
 <div class="card stack"><h3>{{ _('If you are a partner') }}</h3>
 <p>{{ _('Message the VOW team. They send you a link that lets you choose a new password. It works for a day.') }}</p></div>
+{# owner #}
 {% if owner %}
 <div class="card stack"><h3>{{ _('If you run this site') }}</h3>
 <p>{{ _("Copy SETUP_TOKEN from the web service's Variables in Railway and choose a new password here.") }}</p>
@@ -17,6 +18,7 @@
 <div><button class="btn small" type="submit">{{ _('Save and log in') }}</button></div>
 </form></div>
 {% endif %}
+{# /owner #}
 <p class="fine">{% trans %}Looking for your own profile instead? <a href="/signin">Open it here</a>.{% endtrans %}</p>
 </div></section>
 {% endblock %}

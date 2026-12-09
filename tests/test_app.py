@@ -364,6 +364,9 @@ def test_daily_picks_without_names_and_mutual_interest(client, db):
     assert said[1] == "Fits what you asked for: age 26 to 32, same city as me." and said[1] in page
     assert "You are 2 years apart." in page and "You both live in Patiala." in page
     assert why.lines("Matches what you asked for: Age 26 to 32.") == ["Matches what you asked for: Age 26 to 32."]   # an older pick
+    from app import i18n
+    with i18n.speaking("hi"):
+        assert why.lines("Matches what you asked for: Age 26 to 32.") == []             # its English sentence is not put on a Hindi page
     assert "1 person has said yes to you" in page and "30 km around Patiala" in client.get(f"/me/{asha.token}/you").text
     r = client.post(f"/me/{asha.token}/pick/{mine.id}", data={"action": "interested"}, follow_redirects=False)
     assert r.headers["location"] == f"/me/{asha.token}/match/{mine.id}"                 # both said yes: its own screen
@@ -834,6 +837,8 @@ def test_biodatas_become_profiles(db, monkeypatch):
     ritu = db.query(Profile).filter(Profile.full_name == "Ritu Malhotra").one()
     assert r.headers["location"] == f"/partner/clients/{ritu.id}" and ritu.partner_id == gupta_p.id and ritu.looking_for == "A man"
     assert g.get(f"/partner/biodatas/{scan.id}", follow_redirects=False).headers["location"] == f"/partner/clients/{ritu.id}"
+    db.refresh(scan)
+    assert (scan.status, scan.note) == ("created", "")                                  # "type in what it says" is done, so it is no longer said
 
     # the same person again is caught; the file itself is for the partner and the team only
     g.post("/partner/biodatas", data={"consent": "1"}, files=files(("jasleen-again.pdf", jasleen, "application/pdf")))
@@ -1819,9 +1824,134 @@ def test_layout_follows_reading_direction(client):
             ".art::before", ".art::after"}                           # clipped by the hero, which cannot scroll sideways
     bad = sorted({sel.strip() for sel, body in re.findall(r"([^{}]+)\{([^{}]*)\}", css) if physical.search(body)} - fine)
     assert not bad, f"use margin-inline-start, inset-inline-end, text-align:start and the like in: {bad}"
+    # the same mistake in short form: four values whose second (right) and fourth (left) differ. The dashboard's menu had
+    # its gap on the left in Urdu, where the menu sits on the right.
+    lopsided = sorted(sel.strip() for sel, body in re.findall(r"([^{}]+)\{([^{}]*)\}", css)
+                      for a, b in re.findall(r"(?:^|;)\s*(?:margin|padding)\s*:\s*[^\s;]+\s+([^\s;]+)\s+[^\s;]+\s+([^\s;]+)", body) if a != b)
+    assert lopsided == [".amount.lead", ".snap.now"], lopsided        # a phone number and the pictures stay left to right
+    assert not re.search(r"border-radius\s*:\s*[^\s;}]+\s+[^\s;}]+\s+[^\s;}]+\s+[^\s;}]+", css)   # a corner is named by start and end too
     assert "[dir=rtl] .ico-arrow" in css and ".amount.lead{padding:0 6px 0 20px;direction:ltr}" in css   # arrows turn, phone numbers do not
     # the wide header drops links that do not fit instead of breaking them, so the menu has to know it has links beside it
     assert 'class="site-head has-nav"' in client.get("/").text and 'class="site-head"' in client.get("/start").text
     urdu = client.get("/?lang=ur").text
     assert '<html lang="ur" dir="rtl">' in urdu and 'class="ico-arrow"' in urdu
     client.get("/?lang=en")                                           # leave the shared client reading English
+
+
+def test_the_matchmakers_side_in_hindi_and_punjabi(db):
+    """A matchmaker who reads Hindi or Punjabi meets no English sentence: not on the pitch, not at the log-in, not on any
+    screen of the dashboard, not in a status, a column name or a note the machine wrote. Names, towns, codes and what
+    people typed stay as they are. (The owner's own screens are English; none of their sentences may turn up here.)"""
+    import html as htmllib
+    from app import i18n
+    from app.routes import biodata as uploads
+    known = json.load(open("app/locales/messages.json", encoding="utf-8"))
+    as_typed = {"DD", "MM", "YYYY", "UPI", "Google", "VOW", "yourname@bank"}          # the same in every language
+    for code in ("hi", "pa"):
+        missing = sorted(k for k, v in known.items() if v["part"] != "owner" and k not in i18n.CATALOG[code] and k not in as_typed)
+        assert not missing, (code, missing[:5])
+    english = {k for k in known if "%(" not in k and "<" not in k} - as_typed - {"English"}   # the menu names each language in itself
+    english -= {k for k in english if k.lower() in geo.CITIES}                          # a town on a card stays as it was typed
+    g = TestClient(app)
+    g.post("/login", data={"email": "gupta@example.com", "password": "another-password"})
+    screens = ["/partner", "/partner/how", "/partner/clients", "/partner/clients/new", "/partner/biodatas", "/partner/requests",
+               "/partner/network", "/partner/intros", "/partner/wallet", "/partner/sell", "/partner/plans", "/partner/sales",
+               "/partner/brand", "/account"]
+    simran = db.query(Profile).filter(Profile.full_name == "Simran Gupta").one()
+    screens += [f"/partner/clients/{simran.id}", f"/partner/clients/{simran.id}/edit", f"/partner/network?client={simran.id}"]
+    screens += [f"/partner/intros/{r.id}" for r in db.query(IntroRequest).filter(IntroRequest.profile_id == simran.id, IntroRequest.from_partner_id.isnot(None)).limit(1)]
+    # an upload that could not be read, waiting for its four answers: the short form and the note beside it
+    scan = Biodata(partner_id=simran.partner_id, filename="printout.jpg", stored_path="/nowhere/printout.jpg", content_type="image/jpeg",
+                   day=date.today(), status="needs", missing="name, date of birth", fields='{"height_cm": 160}',
+                   note="A photo or scan cannot be read without the AI switched on. Type in what it says.")
+    db.add(scan)
+    db.commit()
+    screens.append(f"/partner/biodatas/{scan.id}")
+    pages = {}
+    for code in ("hi", "pa"):
+        for path in ["/partners", "/login", "/forgot"] + screens:
+            r = g.get(path + ("&" if "?" in path else "?") + "lang=" + code)
+            assert r.status_code == 200, (code, path, r.status_code)
+            body = re.sub(r"<(script|style|svg)\b.*?</\1>", " ", r.text, flags=re.S)
+            said = set(re.split(r"<[^>]+>", body)) | set(re.findall(r'(?:placeholder|aria-label|data-label|title|alt)="([^"]*)"', body))
+            left = sorted({htmllib.unescape(x).strip() for x in said} & english)
+            assert not left, f"{path} read in {code} still says in English: {left}"
+            pages[code, path] = r.text
+    hi, pa = (lambda path: pages["hi", path]), (lambda path: pages["pa", path])
+    typed = hi(f"/partner/biodatas/{scan.id}")
+    assert "AI चालू हुए बिना फ़ोटो या स्कैन नहीं पढ़ा जा सकता" in typed and "महिला या पुरुष" in typed and "(160 cm)" in typed
+    db.delete(scan)
+    db.commit()
+    assert "एक नज़र में" in hi("/partner") and "आपके क्लाइंट" in hi("/partner/clients") and "ਪ੍ਰੋਫ਼ਾਈਲਾਂ ਲੱਭੋ" in pa("/partner/network")
+    assert "अगर आप पार्टनर हैं" in hi("/forgot") and "ਜੇ ਤੁਸੀਂ ਪਾਰਟਨਰ ਹੋ" in pa("/forgot") and "If you run this site" not in hi("/forgot")
+    # a status is stored in English and compared in English; the badge says it in the reader's language
+    assert '<span class="badge warn">नया</span>' in hi("/partner/clients") and ">new</span>" not in hi("/partner/clients")
+    assert '<span class="badge warn">ਨਵਾਂ</span>' in pa("/partner/clients")
+    # a note the machine wrote into the ledger in English is said in Hindi, with the other matchmaker's name left alone
+    assert "Sharma Matches की एक बिक्री में आपका हिस्सा" in hi("/partner/wallet") and "Your share of a sale" not in hi("/partner/wallet")
+    assert "Sharma Matches ਦੀ ਇੱਕ ਵਿਕਰੀ ਵਿੱਚ ਤੁਹਾਡਾ ਹਿੱਸਾ" in pa("/partner/wallet")
+    assert wallet.say("UPI ref 412788901123") == "UPI ref 412788901123"                 # what a person typed is not touched
+    # every cell names its column, so a phone can show a row as a list; the name is in the reader's language too
+    assert 'data-label="कब"' in hi("/partner/wallet") and 'data-label="When"' not in hi("/partner/wallet")
+    assert 'data-label="ਫ਼ਾਈਲ"' in pa("/partner/biodatas") and 'role="columnheader"' in pa("/partner/biodatas")
+    css = open("app/static/css/vow.css", encoding="utf-8").read()
+    assert ".table-wrap td::before{content:attr(data-label)" in css and "@media (max-width:700px){" in css
+    # the messages a matchmaker sends out are written in the language they read, with their own name and prices in them
+    assert "नमस्ते। मैं S Gupta, Gupta Rishtey से।" in hi("/partner/sell") and "ਨਮਸਤੇ। ਮੈਂ S Gupta, Gupta Rishtey ਤੋਂ।" in pa("/partner/sell")
+    # the profile's questions were written for the person answering ("I am a", "Your job title"); a matchmaker reads and
+    # fills them in for somebody else, so the dashboard words them about "them", in every language
+    theirs = hi(f"/partner/clients/{simran.id}")
+    assert "महिला या पुरुष:" in theirs and "उनका पद:" in theirs and "मैं हूँ" not in theirs and "आपका पद" not in theirs
+    assert "उनके बारे में" in hi("/partner/clients/new") and "आपके बारे में" not in hi("/partner/clients/new")
+    assert "ਹੁਣ ਉਹ ਕਿਹੜੇ ਸ਼ਹਿਰ ਵਿੱਚ ਰਹਿੰਦੇ ਹਨ" in pa("/partner/clients/new") and "ਰਹਿੰਦੇ ਹੋ" not in pa("/partner/clients/new")
+    plain = g.get("/partner/clients/new?lang=en").text
+    assert "About them" in plain and "Woman or man" in plain and "About you" not in plain and "I am a" not in plain
+    empty = g.post("/partner/clients/new", data={}).text
+    assert "Woman or man is needed." in empty and "Tick the box to confirm this client has agreed." in empty
+    from app.dash import tall
+    assert tall(160) == "5 ft 3 in (160 cm)" and tall("") == ""                         # a height as people say it, not a bare 160
+    with i18n.speaking("hi"):
+        assert uploads.note(Biodata(note="Already your client: K7Q2.")) == "यह पहले से आपका क्लाइंट है: K7Q2।"
+        assert uploads.note(Biodata(note="Something a person wrote by hand.")) == "Something a person wrote by hand."
+    assert uploads.note(Biodata(note="Already your client: K7Q2.")) == "Already your client: K7Q2."
+
+
+def test_notes_the_biodata_reader_leaves_can_be_translated():
+    """The reader stores what it found in English ("Already your client: K7Q2.") and the uploads page says it in the
+    matchmaker's language from the list in NOTES. A note written in the code but missing from that list would stay
+    English for a Hindi reader, so every note in the source is run through the list here."""
+    import ast
+    from agents import biodata as reader
+    from app import i18n
+    age = "You need to be at least 21 to join."
+
+    def said(node):
+        """The sentences a piece of code can put in a note, with a stand-in for whatever is filled in."""
+        if isinstance(node, ast.Constant) and isinstance(node.value, str):
+            return [node.value]
+        if isinstance(node, ast.JoinedStr):
+            return ["".join(v.value if isinstance(v, ast.Constant) else "K7Q2" for v in node.values)]
+        if isinstance(node, ast.IfExp):
+            return said(node.body) + said(node.orelse)
+        if isinstance(node, ast.Subscript):
+            return said(node.value)
+        if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
+            return [a + b for a in said(node.left) or [age] for b in said(node.right) or [age]]
+        return []
+    notes = []
+    for node in ast.walk(ast.parse(open("agents/biodata.py", encoding="utf-8").read())):
+        if isinstance(node, ast.Assign):
+            for target in node.targets:
+                both = isinstance(target, ast.Tuple) and isinstance(node.value, ast.Tuple)
+                for to, what in (zip(target.elts, node.value.elts) if both else [(target, node.value)]):
+                    if isinstance(to, ast.Attribute) and to.attr == "note":
+                        notes += said(what)
+        elif isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "append" \
+                and isinstance(node.func.value, ast.Name) and node.func.value.id == "notes":
+            notes += said(node.args[0])
+    assert len(notes) >= 9, notes
+    for code in ("hi", "pa"):
+        with i18n.speaking(code):
+            for note in notes:
+                out = i18n.stored(note, reader.NOTES)
+                assert not re.search(r"[A-Za-z]{2,} [a-z]{2,} [a-z]{2,}", out), (code, note, out)

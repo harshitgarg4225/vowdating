@@ -21,7 +21,11 @@
 {% elif google_possible %}
 <p>{{ _('Google sign-in works on the main site address only. Open the dashboard there to connect it.') }}</p>
 {% else %}
-<p>{{ _('Google sign-in is not switched on for this site yet.') }}{% if user.role == 'admin' %} {% trans public_url=settings.public_url %}To switch it on, create an OAuth client in Google Cloud, add <span class="copy" style="display:inline-block;margin:6px 0">{{ public_url }}/auth/google/callback</span> as its redirect address, and put its two values in Railway as GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET.{% endtrans %}{% endif %}</p>
+<p>{{ _('Google sign-in is not switched on for this site yet.') }}
+{# owner #}
+{% if user.role == 'admin' %} {% trans public_url=settings.public_url %}To switch it on, create an OAuth client in Google Cloud, add <span class="copy" style="display:inline-block;margin:6px 0">{{ public_url }}/auth/google/callback</span> as its redirect address, and put its two values in Railway as GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET.{% endtrans %}{% endif %}
+{# /owner #}
+</p>
 {% endif %}
 </div>
 {% endblock %}

@@ -12,6 +12,7 @@
 {% if biodata %}<a class="btn small plain" href="/partner/biodatas/{{ biodata.id }}/file" target="_blank" rel="noopener">{{ _('The biodata file') }}</a>{% endif %}
 </div>
 <p class="fine" style="margin-top:8px">{{ _('Their page is where photos, preferences and picks live. It is their login, so share the link only with them.') }}</p>
+{# owner #}
 {% if base == '/admin' and p.status != 'deleted' %}
 <details class="danger"><summary>{% if p.delete_asked_at %}{% trans when=p.delete_asked_at|dt %}They asked to be deleted on {{ when }}. Delete this profile for good{% endtrans %}{% else %}{% trans %}Delete this profile for good{% endtrans %}{% endif %}</summary>
 <form method="post" action="/admin/profiles/{{ p.id }}/erase" class="stack">
@@ -19,8 +20,10 @@
 <div class="row"><label for="erase_code">{% trans code=p.code %}Type {{ code }} to confirm{% endtrans %}</label><input id="erase_code" name="code" autocomplete="off" style="max-width:180px" required><button class="btn small bad" type="submit">{{ _('Delete for good') }}</button></div>
 </form></details>
 {% endif %}
+{# /owner #}
 {% if p.link_asked_at %}<form method="post" action="/admin/profiles/{{ p.id }}/link-sent" class="card row pop" style="margin-top:14px;justify-content:space-between"><span>{% trans link_asked_at=p.link_asked_at|dt %}<b>They asked for their link again</b> on {{ link_asked_at }}. Tap Send them their link above, then mark it done.{% endtrans %}</span>{% if base == '/admin' %}<button class="btn small" type="submit">{{ _('I have sent it') }}</button>{% endif %}</form>{% endif %}
 
+{# owner #}
 {% if base == '/admin' %}
 <form method="post" action="/admin/profiles/{{ p.id }}" class="card" style="margin-top:18px">
 <div class="form-grid">
@@ -31,11 +34,14 @@
 <div class="row" style="margin-top:16px"><button class="btn small" type="submit">{{ _('Save') }}</button></div>
 </form>
 {% endif %}
+{# /owner #}
 
 <h2>{{ _('Profiles they may see') }}</h2>
 <div class="card stack">
 <p>{% if a.unlimited %}{% trans plan=a.plan|t, strftime=a.until|dt %}<b>{{ plan }} plan</b>, no limit until {{ strftime }}.{% endtrans %}{% else %}{% trans left=a.left, allowed=a.allowed, used=a.used %}<b>{{ left }} of {{ allowed }} left</b>, {{ used }} shown so far.{% endtrans %} {% trans free=a.free %}{{ free }} are free.{% endtrans %}{% if a.friends %} {% trans count=a.friends, per=a.friends * a.per %}{{ per }} more for {{ count }} friend who joined.{% pluralize %}{{ per }} more for {{ count }} friends who joined.{% endtrans %}{% endif %}{% if a.extra %} {% trans extra=a.extra %}{{ extra }} more were bought or added.{% endtrans %}{% endif %}{% endif %}</p>
+{# owner #}
 {% if base == '/admin' %}<form method="post" action="/admin/profiles/{{ p.id }}/grant" class="row"><label for="profiles">{{ _('Add profiles without a sale') }}</label><input id="profiles" name="profiles" type="number" inputmode="numeric" min="1" max="500" placeholder="20" style="max-width:120px" required><button class="btn small plain" type="submit">{{ _('Add') }}</button></form>{% endif %}
+{# /owner #}
 <p class="fine">{% trans v=_('Payments') if base == '/admin' else _('Your sales'), code=p.code %}To start a paid plan, record the sale under {{ v }} with this code ({{ code }}), or mark their request paid under Plan requests.{% endtrans %}</p>
 </div>
 
@@ -49,23 +55,27 @@
 <li style="grid-column:1/-1"><b>{{ _('In their words:') }}</b> {{ p.pref_unique or _('Nothing written') }}</li>
 <li style="grid-column:1/-1"><b>{{ _('Where they should live:') }}</b> {{ regions|join('; ') if regions else _('Anywhere') }}</li>
 <li style="grid-column:1/-1"><b>{{ _('Their private link:') }}</b> <span class="copy" style="display:inline-block;margin-top:6px">{{ mine }}</span></li>
+{# owner #}
 {% if base == '/admin' %}<li><b>{{ _('Invited by:') }}</b> {{ p.referred_by or _('Nobody') }}</li><li><b>{{ _('Last opened their picks:') }}</b> {{ p.last_seen_at|dt or _('Never') }}</li>{% endif %}
+{# /owner #}
 </ul></div>
 
 {% for title, fields in choices.PROFILE_SECTIONS %}
-<h2>{{ title|t }}</h2>
+<h2>{{ title|theirs|t }}</h2>
 <div class="card"><ul class="facts">
-{% for f in fields %}{% set v = p[f.name] %}<li{% if f.type == 'textarea' %} style="grid-column:1/-1"{% endif %}><b>{% trans label=(f.label|t).rstrip('?') %}{{ label }}:{% endtrans %}</b> {% if f.name == 'whatsapp' and v %}+{{ v }}{% elif v is none or v == '' %}{{ _('Not specified') }}{% elif f.name == 'dob' %}{{ v|dt }}{% elif (f.options or f.suggest or f.ui == 'tags') and v is string %}{{ v|tl }}{% else %}{{ v }}{% endif %}</li>{% endfor %}
+{% for f in fields %}{% set v = p[f.name] %}<li{% if f.type == 'textarea' %} style="grid-column:1/-1"{% endif %}><b>{% trans label=(f.label|theirs|t).rstrip('?') %}{{ label }}:{% endtrans %}</b> {% if f.name == 'whatsapp' and v %}+{{ v }}{% elif v is none or v == '' %}{{ _('Not specified') }}{% elif f.name == 'dob' %}{{ v|dt }}{% elif f.format == 'height' %}{{ v|tall }}{% elif (f.options or f.suggest or f.ui == 'tags') and v is string %}{{ v|tl }}{% else %}{{ v }}{% endif %}</li>{% endfor %}
 </ul></div>
 {% endfor %}
 
 <h2>{{ _('Income proof') }}</h2>
 <div class="table-wrap">
 {% if p.documents %}
-<table><thead><tr><th scope="col">{{ _('Proof') }}</th><th scope="col">{{ _('File') }}</th><th scope="col">{{ _('Uploaded') }}</th><th scope="col">{{ _('Status') }}</th></tr></thead><tbody>
-{% for d in p.documents %}<tr><td>{{ choices.DOC_LABEL.get(d.kind, d.kind)|t }}</td><td>{% if base == '/admin' %}<a href="/admin/docs/{{ d.id }}">{{ d.filename }}</a>{% else %}{{ d.filename }}{% endif %}</td><td>{{ d.created_at|dt }}</td><td>{{ badge(d.status) }}</td></tr>{% endfor %}
+<table role="table"><thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">{{ _('Proof') }}</th><th scope="col" role="columnheader">{{ _('File') }}</th><th scope="col" role="columnheader">{{ _('Uploaded') }}</th><th scope="col" role="columnheader">{{ _('Status') }}</th></tr></thead><tbody role="rowgroup">
+{% for d in p.documents %}<tr role="row"><td role="cell" data-label="{{ _('Proof') }}"><div>{{ choices.DOC_LABEL.get(d.kind, d.kind)|t }}</div></td><td role="cell" data-label="{{ _('File') }}"><div>{% if base == '/admin' %}<a href="/admin/docs/{{ d.id }}">{{ d.filename }}</a>{% else %}{{ d.filename }}{% endif %}</div></td><td role="cell" data-label="{{ _('Uploaded') }}"><div>{{ d.created_at|dt }}</div></td><td role="cell" data-label="{{ _('Status') }}"><div>{{ badge(d.status) }}</div></td></tr>{% endfor %}
 </tbody></table>
 {% else %}<p class="empty">{{ _('No documents uploaded.') }}</p>{% endif %}
 </div>
+{# owner #}
 {% if base == '/admin' and p.documents %}<p style="margin-top:12px"><a href="/admin/income">{{ _('Go to income checks') }}</a></p>{% endif %}
+{# /owner #}
 {% endblock %}
