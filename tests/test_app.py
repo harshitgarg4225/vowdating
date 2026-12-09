@@ -1838,17 +1838,20 @@ def test_layout_follows_reading_direction(client):
     client.get("/?lang=en")                                           # leave the shared client reading English
 
 
-def test_the_matchmakers_side_in_hindi_and_punjabi(db):
-    """A matchmaker who reads Hindi or Punjabi meets no English sentence: not on the pitch, not at the log-in, not on any
-    screen of the dashboard, not in a status, a column name or a note the machine wrote. Names, towns, codes and what
-    people typed stay as they are. (The owner's own screens are English; none of their sentences may turn up here.)"""
+def test_the_matchmakers_side_in_their_own_language(db):
+    """A matchmaker who reads Hindi, Punjabi or any other language here meets no English sentence: not on the pitch, not
+    at the log-in, not on any screen of the dashboard, not in a status, a column name or a note the machine wrote. Names,
+    towns, codes and what people typed stay as they are. (The owner's own screens are English; none of their sentences
+    may turn up here. The privacy page is in English, Hindi and Punjabi until a lawyer has read it.)"""
     import html as htmllib
     from app import i18n
     from app.routes import biodata as uploads
     known = json.load(open("app/locales/messages.json", encoding="utf-8"))
     as_typed = {"DD", "MM", "YYYY", "UPI", "Google", "VOW", "yourname@bank"}          # the same in every language
-    for code in ("hi", "pa"):
-        missing = sorted(k for k, v in known.items() if v["part"] != "owner" and k not in i18n.CATALOG[code] and k not in as_typed)
+    spoken = ("hi", "pa", "bn", "mr", "te")                                             # add a language here when its file is complete
+    for code in spoken:
+        missing = sorted(k for k, v in known.items() if v["part"] != "owner" and k not in i18n.CATALOG[code] and k not in as_typed
+                         and not (code not in ("hi", "pa") and all(a.startswith("privacy.html") for a in v["at"])))
         assert not missing, (code, missing[:5])
     english = {k for k in known if "%(" not in k and "<" not in k} - as_typed - {"English"}   # the menu names each language in itself
     english -= {k for k in english if k.lower() in geo.CITIES}                          # a town on a card stays as it was typed
@@ -1868,7 +1871,7 @@ def test_the_matchmakers_side_in_hindi_and_punjabi(db):
     db.commit()
     screens.append(f"/partner/biodatas/{scan.id}")
     pages = {}
-    for code in ("hi", "pa"):
+    for code in spoken:
         for path in ["/partners", "/login", "/forgot"] + screens:
             r = g.get(path + ("&" if "?" in path else "?") + "lang=" + code)
             assert r.status_code == 200, (code, path, r.status_code)

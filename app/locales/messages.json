@@ -3382,7 +3382,7 @@
 "fmt": true,
 "at": [
 "app/prefs.py:114",
-"app/why.py:31"
+"app/why.py:33"
 ]
 },
 "%(km)s km around %(city)s": {
@@ -3802,7 +3802,7 @@
 "fmt": true,
 "at": [
 "app/prefs.py:112",
-"app/why.py:37"
+"app/why.py:39"
 ]
 },
 "works in %(field)s": {
@@ -3810,7 +3810,7 @@
 "fmt": true,
 "at": [
 "app/prefs.py:98",
-"app/why.py:39"
+"app/why.py:41"
 ]
 },
 "Close": {
@@ -4108,336 +4108,336 @@
 "part": "journey",
 "fmt": true,
 "at": [
-"app/why.py:53"
+"app/why.py:55"
 ]
 },
 "%(n)s years apart.": {
 "part": "journey",
 "fmt": true,
 "at": [
-"app/why.py:53"
+"app/why.py:55"
 ]
 },
 "Both in %(city)s.": {
 "part": "journey",
 "fmt": true,
 "at": [
-"app/why.py:56"
+"app/why.py:58"
 ]
 },
 "Both incomes are verified.": {
 "part": "journey",
 "fmt": true,
 "at": [
-"app/why.py:77"
+"app/why.py:79"
 ]
 },
 "Different cities, neither has said they would move.": {
 "part": "journey",
 "fmt": true,
 "at": [
-"app/why.py:61"
+"app/why.py:63"
 ]
 },
 "Different cities, one is open to moving.": {
 "part": "journey",
 "fmt": true,
 "at": [
-"app/why.py:58"
+"app/why.py:60"
 ]
 },
 "Fits what their client asked for: %(things)s.": {
 "part": "journey",
 "fmt": true,
 "at": [
-"app/why.py:109"
+"app/why.py:111"
 ]
 },
 "Fits what you asked for: %(things)s.": {
 "part": "journey",
 "fmt": true,
 "at": [
-"app/why.py:109"
+"app/why.py:111"
 ]
 },
 "From the client's own words: %(things)s.": {
 "part": "journey",
 "fmt": true,
 "at": [
-"app/why.py:111"
+"app/why.py:113"
 ]
 },
 "From your own words: %(things)s.": {
 "part": "journey",
 "fmt": true,
 "at": [
-"app/why.py:111"
+"app/why.py:113"
 ]
 },
 "Kundli matters to one of them and manglik status differs: check first.": {
 "part": "journey",
 "fmt": true,
 "at": [
-"app/why.py:72"
+"app/why.py:74"
 ]
 },
 "Kundli matters to one of them.": {
 "part": "journey",
 "fmt": true,
 "at": [
-"app/why.py:75"
+"app/why.py:77"
 ]
 },
 "Kundli matters to one of you and your manglik status differs. Worth checking first.": {
 "part": "journey",
 "fmt": true,
 "at": [
-"app/why.py:73"
+"app/why.py:75"
 ]
 },
 "Kundli matters to one of you.": {
 "part": "journey",
 "fmt": true,
 "at": [
-"app/why.py:75"
+"app/why.py:77"
 ]
 },
 "Not what was asked for: %(things)s.": {
 "part": "journey",
 "fmt": true,
 "at": [
-"app/why.py:112"
+"app/why.py:114"
 ]
 },
 "Not what you asked for: %(things)s.": {
 "part": "journey",
 "fmt": true,
 "at": [
-"app/why.py:112"
+"app/why.py:114"
 ]
 },
 "One is vegetarian and the other is not.": {
 "part": "journey",
 "fmt": true,
 "at": [
-"app/why.py:66"
+"app/why.py:68"
 ]
 },
 "One of you is vegetarian and the other is not.": {
 "part": "journey",
 "fmt": true,
 "at": [
-"app/why.py:66"
+"app/why.py:68"
 ]
 },
 "Same age.": {
 "part": "journey",
 "fmt": true,
 "at": [
-"app/why.py:52"
+"app/why.py:54"
 ]
 },
 "Same food habits: %(diet)s.": {
 "part": "journey",
 "fmt": true,
 "at": [
-"app/why.py:64"
+"app/why.py:66"
 ]
 },
 "Same timeline for settling down: %(when)s.": {
 "part": "journey",
 "fmt": true,
 "at": [
-"app/why.py:68"
+"app/why.py:70"
 ]
 },
 "They have already said yes to this profile.": {
 "part": "journey",
 "fmt": true,
 "at": [
-"app/why.py:92"
+"app/why.py:94"
 ]
 },
 "They have already said yes to you.": {
 "part": "journey",
 "fmt": true,
 "at": [
-"app/why.py:92"
+"app/why.py:94"
 ]
 },
 "They share a language.": {
 "part": "journey",
 "fmt": true,
 "at": [
-"app/why.py:70"
+"app/why.py:72"
 ]
 },
 "You are %(n)s year apart.": {
 "part": "journey",
 "fmt": true,
 "at": [
-"app/why.py:54"
+"app/why.py:56"
 ]
 },
 "You are %(n)s years apart.": {
 "part": "journey",
 "fmt": true,
 "at": [
-"app/why.py:54"
+"app/why.py:56"
 ]
 },
 "You are the same age.": {
 "part": "journey",
 "fmt": true,
 "at": [
-"app/why.py:52"
+"app/why.py:54"
 ]
 },
 "You both live in %(city)s.": {
 "part": "journey",
 "fmt": true,
 "at": [
-"app/why.py:56"
+"app/why.py:58"
 ]
 },
 "You live in different cities, and neither of you has said you would move.": {
 "part": "journey",
 "fmt": true,
 "at": [
-"app/why.py:62"
+"app/why.py:64"
 ]
 },
 "You live in different cities, and one of you is open to moving.": {
 "part": "journey",
 "fmt": true,
 "at": [
-"app/why.py:59"
+"app/why.py:61"
 ]
 },
 "You share a language.": {
 "part": "journey",
 "fmt": true,
 "at": [
-"app/why.py:70"
+"app/why.py:72"
 ]
 },
 "does not drink": {
 "part": "journey",
 "fmt": true,
 "at": [
-"app/why.py:25"
+"app/why.py:27"
 ]
 },
 "does not smoke": {
 "part": "journey",
 "fmt": true,
 "at": [
-"app/why.py:24"
+"app/why.py:26"
 ]
 },
 "eats non-vegetarian food": {
 "part": "journey",
 "fmt": true,
 "at": [
-"app/why.py:24"
+"app/why.py:26"
 ]
 },
 "has their own home": {
 "part": "journey",
 "fmt": true,
 "at": [
-"app/why.py:27"
+"app/why.py:29"
 ]
 },
 "lives in or is from %(city)s": {
 "part": "journey",
 "fmt": true,
 "at": [
-"app/why.py:41"
+"app/why.py:43"
 ]
 },
 "lives with parents": {
 "part": "journey",
 "fmt": true,
 "at": [
-"app/why.py:26"
+"app/why.py:28"
 ]
 },
 "manglik": {
 "part": "journey",
 "fmt": true,
 "at": [
-"app/why.py:25"
+"app/why.py:27"
 ]
 },
 "mentions %(word)s": {
 "part": "journey",
 "fmt": true,
 "at": [
-"app/why.py:44"
+"app/why.py:46"
 ]
 },
 "never married": {
 "part": "journey",
 "fmt": true,
 "at": [
-"app/why.py:26"
+"app/why.py:28"
 ]
 },
 "not manglik": {
 "part": "journey",
 "fmt": true,
 "at": [
-"app/why.py:25"
+"app/why.py:27"
 ]
 },
 "open to life abroad": {
 "part": "journey",
 "fmt": true,
 "at": [
-"app/why.py:43"
+"app/why.py:45"
 ]
 },
 "open to moving": {
 "part": "journey",
 "fmt": true,
 "at": [
-"app/why.py:26"
+"app/why.py:28"
 ]
 },
 "studied to %(level)s or beyond": {
 "part": "journey",
 "fmt": true,
 "at": [
-"app/why.py:33"
+"app/why.py:35"
 ]
 },
 "tall": {
 "part": "journey",
 "fmt": true,
 "at": [
-"app/why.py:27"
+"app/why.py:29"
 ]
 },
 "vegetarian": {
 "part": "journey",
 "fmt": true,
 "at": [
-"app/why.py:24"
+"app/why.py:26"
 ]
 },
 "well settled": {
 "part": "journey",
 "fmt": true,
 "at": [
-"app/why.py:27"
+"app/why.py:29"
 ]
 },
 "working": {
 "part": "journey",
 "fmt": true,
 "at": [
-"app/why.py:27"
+"app/why.py:29"
 ]
 },
 "%(name)s home": {
