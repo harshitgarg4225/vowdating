@@ -21,6 +21,15 @@ RULES = [  # checked in order. Each phrase has to mean it: "engaged in work" or 
     ("pause", r"\b(pause( my profile)?|not looking (any ?more|right now|now|for now|currently|at the moment)|no longer looking"
               r"|stop(ped)? looking|stop for now|take a break|taking a break|on hold)\b"),
     ("resume", r"\b(still looking|resume|start again|i am back|i'm back|yes,? looking|unpause)\b"),
+    # the same three, the way people write them in Hindi and Punjabi, in Roman letters and in their own scripts
+    ("found", r"\b((rishta|shaadi|shadi|sagai|mangni|viah|vyah) (pakk[ai]|fix|tay) ?(ho|hai)? ?(gay[ai]|gyi|gya)?"
+              r"|(sagai|mangni|roka|shaadi|shadi|viah) ho (gay[ai]|gyi|gya|chuk[ai]))\b"
+              r"|रिश्ता (पक्का|तय|फिक्स)|(शादी|सगाई|मंगनी|रोका) (पक्की|तय|फिक्स|हो गई|हो गया|हो चुकी)"
+              r"|ਰਿਸ਼ਤਾ ਪੱਕਾ|(ਮੰਗਣੀ|ਵਿਆਹ|ਰੋਕਾ) (ਪੱਕਾ|ਪੱਕੀ|ਹੋ ਗਈ|ਹੋ ਗਿਆ)"),
+    ("pause", r"\b(profile (rok|band|pause) (do|dijiye|kar do|kardo|karo)|abhi (shaadi|shadi|rishta) nahi(n)? (karn[ai]|dekh(na)?|chahiye))\b"
+              r"|प्रोफ़?ाइल (रोक|बंद) (दो|दीजिए|कर दो)|ਪ੍ਰੋਫਾਈਲ (ਰੋਕ|ਬੰਦ) (ਦਿਓ|ਕਰ ਦਿਓ)"),
+    ("resume", r"\b(abhi bhi (dhundh|dhoondh|dekh) rah[aie]|phir se shuru (karo|kar do|kijiye)|wapas aa gay[ai])\b"
+               r"|अभी भी (ढूंढ|ढूँढ|देख) रह|फिर से शुरू|ਹਾਲੇ ਵੀ ਲੱਭ ਰਹ|ਦੁਬਾਰਾ ਸ਼ੁਰੂ"),
 ]
 AI_PER_NUMBER = 5         # messages from one number that Claude reads in a day; the rest go straight to a person
 INTENTS = {"found", "pause", "resume", "question", "other"}

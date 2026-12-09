@@ -331,7 +331,7 @@ def intros(request: Request, db=Depends(get_db), user=Depends(admin_required)):
                  r.message, badge(r.status)],
                 [act(s.capitalize(), f"/admin/intros/{r.id}", status=s) for s in ("approved", "declined", "connected") if s != r.status])
             for r in db.query(IntroRequest).order_by(IntroRequest.id.desc()).limit(300)]
-    return page(request, user, "Intro requests",
+    return page(request, user, "Introductions",
                 intro="Ask the person on the pin first. Mark it connected once both have said yes and you have introduced them. "
                       "When the person is a broker's client, that broker also sees the request and asks their client.",
                 tables=[table("", ["When", "For", "From", "Their code", "Looked after by", "Note", "Status"], rows)])
@@ -364,7 +364,7 @@ def enquiries(request: Request, db=Depends(get_db), user=Depends(admin_required)
                          badge(vas.WORDS.get(e.status, e.status), SERVICE_TONE.get(e.status, ""))]))
     waiting = db.query(VasEnquiry).filter(VasEnquiry.status.in_(("new", "contacted"))).count()
     to_check = db.query(VasEnquiry).filter(VasEnquiry.status == "quoted", VasEnquiry.reference != "", VasEnquiry.reference.isnot(None)).count()
-    return page(request, user, "Service enquiries",
+    return page(request, user, "Service requests",
                 intro="Open a request, send a price, and mark it paid when the money reaches you. A member watches each step on their page.",
                 tiles=[("Waiting for a price", waiting, "#"), ("Say they have paid", to_check, "#"),
                        ("Booked", db.query(VasEnquiry).filter(VasEnquiry.status == "booked").count(), "#")],
@@ -840,7 +840,7 @@ REACTIONS = [
     ("A member asks to be deleted", "Their profile is hidden that second. You erase it for good from their profile page."),
     ("A member asks for their link again", "It is sent to the WhatsApp number on their profile. Until WhatsApp sending is "
      "on, it shows on your overview instead, with a button to send it yourself."),
-    ("Someone asks for a wedding service", "You are alerted. Send a price from Service enquiries; a member sees it on "
+    ("Someone asks for a wedding service", "You are alerted. Send a price from Service requests; a member sees it on "
      "their page with a pay button. Marking it paid records the payment and shows it as booked."),
     ("A member answers the question of the day", "Shared answers lift a match and show on the card as \"you both said\"."),
     ("A member draws regions on the map", "Picks and the scroll only show people inside those circles."),
@@ -913,7 +913,7 @@ def matches(request: Request, db=Depends(get_db), user=Depends(admin_required)):
             for m in db.query(Match).order_by(Match.status.desc(), Match.score.desc()).limit(300)]
     run = form("", "/admin/matches/run", [F("top", "Suggestions per person", "number", min=1, max=10)], "Suggest matches",
                {"top": 3}, "Runs the matchmaker over active profiles. It proposes pairs with its reasons; you decide what to send.")
-    return page(request, user, "Matches", forms=[run],
+    return page(request, user, "Suggested matches", forms=[run],
                 tables=[table("Suggested pairs", ["Person", "Match", "Score", "Why", "Status"], rows, "No suggestions yet.")])
 
 
@@ -986,9 +986,10 @@ def growth(request: Request, db=Depends(get_db), user=Depends(admin_required)):
         F("result", "What happened, with the number", "textarea", maxlength=1500, required=True)], "Save result",
         intro="Write what actually happened. The growth agent reads every result before it proposes the next idea, "
               "so a lost experiment is never tried again.")
-    ask = form("", "/admin/growth/ask", [], "Ask the growth agent",
-               intro="It reads the funnel, every experiment below and the Growth notes in Memory, then proposes one."
-               + ("" if settings.anthropic_api_key else " Needs ANTHROPIC_API_KEY in Railway."))
+    ask = form("", "/admin/growth/ask", [], "Ask Claude for a second idea" if settings.anthropic_api_key else "Suggest the next experiment",
+               intro="Each week a script finds the step of the funnel that leaks most and proposes the next untried idea for it. "
+               + ("This button asks Claude instead: it also reads every experiment below and the Growth notes in Memory."
+                  if settings.anthropic_api_key else "This button does the same now. With an AI key set, it asks Claude for a second idea."))
     return page(request, user, "Growth",
                 intro="Every step a person takes is counted here, with no personal detail. One experiment runs at a time.",
                 top_tables=[table("Funnel", ["Step", "Today", "Last 7 days", "7 days before", "Last 30 days"], funnel),
@@ -1013,10 +1014,10 @@ async def growth_add(request: Request, db=Depends(get_db), user=Depends(admin_re
 def growth_ask(request: Request, db=Depends(get_db), user=Depends(admin_required)):
     from agents import growth as agent
     try:
-        result = agent.run(db, force=True)
-    except Exception as exc:  # the agent talks to an outside API; show the reason instead of a crash page
-        return back(request, "/growth", f"The growth agent failed: {type(exc).__name__}", "bad")
-    return back(request, "/growth", f"Growth agent: {result}", "bad" if result.startswith("skipped") else "ok")
+        result = agent.run(db, force=True, use_llm=True)
+    except Exception as exc:  # Claude is an outside service; show the reason instead of a crash page
+        return back(request, "/growth", f"Could not get an idea from Claude: {type(exc).__name__}", "bad")
+    return back(request, "/growth", f"Growth: {result}", "bad" if result.startswith("skipped") else "ok")
 
 
 @router.post("/growth/close")

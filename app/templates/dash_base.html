@@ -11,14 +11,29 @@
 {% block head %}{% endblock %}
 </head>
 <body>
-{% set admin_nav = [('/admin', 'Overview'), ('/admin/summary', 'Daily summary'), ('/admin/profiles', 'Profiles'), ('/admin/requests', 'Plan requests'), ('/admin/income', 'Income checks'), ('/admin/intros', 'Intro requests'), ('/admin/reports', 'Reports'), ('/admin/matches', 'Matches'), ('/admin/growth', 'Growth'), ('/admin/engines', 'Engines'), ('/admin/memory', 'Memory'), ('/admin/enquiries', 'Service enquiries'), ('/admin/vendors', 'Wedding services'), ('/admin/partners', 'Partners'), ('/admin/payments', 'Payments'), ('/admin/wallets', 'Partner wallets'), ('/admin/rates', 'Prices and limits'), ('/admin/plans', "VOW's plans"), ('/admin/whatsapp', 'WhatsApp'), ('/account', 'Your login')] %}
-{% set partner_nav = [('/partner', 'Overview'), ('/partner/clients', 'Clients'), ('/partner/biodatas', 'Upload biodatas'), ('/partner/network', 'Find profiles'), ('/partner/intros', 'Introductions'), ('/partner/requests', 'Plan requests'), ('/partner/sell', 'Sell your plans'), ('/partner/wallet', 'Wallet'), ('/partner/plans', 'Your prices'), ('/partner/sales', 'Your sales'), ('/partner/brand', 'Your brand'), ('/partner/how', 'How the money works'), ('/account', 'Your login')] %}
+{# the menu, in groups: (heading, [(address, label)]) #}
+{% set admin_nav = [
+  ('Today', [('/admin', 'Overview'), ('/admin/summary', 'Daily summary')]),
+  ('People', [('/admin/profiles', 'Profiles'), ('/admin/income', 'Income checks'), ('/admin/intros', 'Introductions'), ('/admin/matches', 'Suggested matches'), ('/admin/reports', 'Reports')]),
+  ('Money', [('/admin/requests', 'Plan requests'), ('/admin/payments', 'Payments'), ('/admin/wallets', 'Partner wallets'), ('/admin/plans', "VOW's plans"), ('/admin/rates', 'Prices and limits')]),
+  ('Partners and services', [('/admin/partners', 'Partners'), ('/admin/enquiries', 'Service requests'), ('/admin/vendors', 'Wedding services')]),
+  ('Running it', [('/admin/growth', 'Growth'), ('/admin/engines', 'Engines'), ('/admin/memory', 'Memory'), ('/admin/whatsapp', 'WhatsApp'), ('/account', 'Your login')]),
+] %}
+{% set partner_nav = [
+  ('Start', [('/partner', 'Overview'), ('/partner/how', 'How the money works')]),
+  ('Your clients', [('/partner/clients', 'Clients'), ('/partner/biodatas', 'Upload biodatas'), ('/partner/requests', 'Plan requests')]),
+  ('The network', [('/partner/network', 'Find profiles'), ('/partner/intros', 'Introductions'), ('/partner/wallet', 'Wallet')]),
+  ('Selling', [('/partner/sell', 'Sell your plans'), ('/partner/plans', 'Your prices'), ('/partner/sales', 'Your sales')]),
+  ('You', [('/partner/brand', 'Your brand'), ('/account', 'Your login')]),
+] %}
 <div class="dash">
 <aside class="side">
 <a class="logo" href="/" aria-label="VOW home">{% include "_logo.html" %}</a>
 <button class="menu-btn" type="button" aria-expanded="false" aria-controls="dashnav" hidden>Menu</button>
 <nav aria-label="Dashboard" id="dashnav" style="display:contents">
-{% for href, label in (admin_nav if user.role == 'admin' else partner_nav) %}<a class="nav" href="{{ href }}"{% if request.url.path == href %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
+{% for heading, links in (admin_nav if user.role == 'admin' else partner_nav) %}<span class="navhead">{{ heading }}</span>
+{% for href, label in links %}<a class="nav" href="{{ href }}"{% if request.url.path == href %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
+{% endfor %}
 </nav>
 <form method="post" action="/logout"><small><a href="/account"{% if request.url.path == '/account' %} aria-current="page"{% endif %}>{{ user.email }}</a></small><button class="btn small plain" type="submit" style="margin-top:8px">Log out</button></form>
 </aside>

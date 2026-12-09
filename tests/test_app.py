@@ -1450,7 +1450,9 @@ def test_engines_run_once_a_day(db):
     manual = jobs.run_job("freshness", manual=True)
     assert manual.ok and "paused" in manual.result
     assert "skipped" in jobs.run_job("photo_check").result         # no AI key in tests
-    assert "skipped" in jobs.run_job("growth_agent").result
+    assert jobs.run_job("growth_agent").result.startswith("proposed: ")     # a script now: it needs no key
+    db.query(Experiment).filter(Experiment.source == "agent", Experiment.status == "proposed").delete()
+    db.commit()
     stuck = db.query(IntroRequest).first()
     stuck.created_at = now() - timedelta(days=3)
     db.commit()
@@ -1505,8 +1507,15 @@ def test_replies_in_plain_words_update_the_profile(client, db, monkeypatch):
     monkeypatch.setattr(llm, "ask", lambda system, content, max_tokens=700, **kw: seen.update(system=system, content=content, **kw) or "Pause")
     assert replies.classify(db, "kuch din ke liye rok do") == "pause"
     assert "stop messaging it" in seen["system"] and seen["content"] == "kuch din ke liye rok do" and seen["job"] == "reply"
-    for words in ("I am engaged in office work, call later", "not looking for a smoker", "roka ceremony pandit chahiye"):
+    for words in ("I am engaged in office work, call later", "not looking for a smoker", "roka ceremony pandit chahiye",
+                  "abhi nahi, photo kal bhejta hoon", "shaadi ki date kab fix hogi?", "रोका के लिए पंडित चाहिए"):
         assert all(not re.search(pattern, words) for _, pattern in replies.RULES), words     # these must reach a person, not pause anyone
+    seen.clear()                                                                         # the commonest Hindi and Punjabi replies need no model
+    for words, intent in (("Rishta pakka ho gaya hai ji", "found"), ("meri sagai ho gayi", "found"), ("शादी तय हो गई है", "found"),
+                          ("ਮੰਗਣੀ ਹੋ ਗਈ", "found"), ("profile band kar do please", "pause"), ("abhi shaadi nahi karni", "pause"),
+                          ("प्रोफ़ाइल रोक दो", "pause"), ("abhi bhi dhundh rahe hain", "resume"), ("फिर से शुरू कर दो", "resume"),
+                          ("ਦੁਬਾਰਾ ਸ਼ੁਰੂ ਕਰੋ", "resume")):
+        assert replies.classify(db, words) == intent and not seen, words
     seen.clear()                                                                         # someone who writes all day is not read by Claude all day
     for n in range(replies.AI_PER_NUMBER + 1):
         db.add(WhatsAppMessage(direction="in", number=rohan.whatsapp, body=f"hello {n}", status="received"))
@@ -1568,7 +1577,10 @@ def test_growth_funnel_experiments_and_shared_memory(client, db, monkeypatch):
     client.post("/login", data=ADMIN)
     page = client.get("/admin/growth").text
     assert "Finished the six questions" in page and "Joined through a friend" in page and "No experiments yet" in page
-    assert "skipped: ANTHROPIC_API_KEY not set" in client.post("/admin/growth/ask", follow_redirects=True).text
+    r = client.post("/admin/growth/ask", follow_redirects=True)                        # no key: the script proposes, at once
+    assert "Growth: proposed: " in r.text and "From the growth agent" in r.text and "Suggest the next experiment" in r.text
+    db.query(Experiment).delete()
+    db.commit()
     assert "Give the experiment a name" in client.post("/admin/growth", data={"name": ""}, follow_redirects=True).text
     for name in ("Poll on the home page", "Share card after a mutual yes"):
         client.post("/admin/growth", data={"name": name, "hypothesis": "If we do it, more people join.", "metric": "Started joining"})
@@ -1602,7 +1614,17 @@ def test_growth_funnel_experiments_and_shared_memory(client, db, monkeypatch):
     assert growth.run(db) == "skipped: an experiment is already proposed or running"
     client.post(f"/admin/growth/{second.id}", data={"status": "dropped"})
     db.expire_all()                                                                       # the page changed it in another session
-    assert growth.run(db) == "proposed: Ask for the invite right after a mutual yes"
+    # the weekly run is a script: the leakiest step of the funnel, and the next idea for it nobody has tried. No call.
+    idea = growth.by_script(db)
+    assert idea and idea["name"] in [name for ideas in growth.PLAYBOOK.values() for name, _, _ in ideas] and not asked
+    assert idea["hypothesis"].startswith("If ") and idea["metric"] in [label for _, label in track.STEPS]
+    db.add(Experiment(name=idea["name"], hypothesis="tried", metric=idea["metric"], status="lost", source="you"))
+    db.commit()
+    assert growth.by_script(db)["name"] != idea["name"]                                   # never the same idea twice
+    db.query(Experiment).filter(Experiment.name == idea["name"]).delete()
+    db.commit()
+    # pressing "Ask Claude" is the one place a model is used: it reads everything first
+    assert growth.run(db, use_llm=True) == "proposed: Ask for the invite right after a mutual yes"
     for expected in ("Finished the six questions", "[lost] Poll on the home page", "Starts went from 40 to 38", "[dropped] Share card",
                      "Never discount; add value instead.", "Never mock arranged marriage"):
         assert expected in asked["content"], expected

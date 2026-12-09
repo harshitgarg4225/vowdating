@@ -62,8 +62,8 @@ def _upkeep(name):
 
 # key, name, time of day (IST), what it does, function
 JOBS = [
-    ("growth_agent", "Growth agent", time(8, 0), "Reads the funnel, every past experiment and the growth notes, then "
-     "proposes one new experiment a week. Never repeats one that lost.", _growth),
+    ("growth_agent", "Growth engine", time(8, 0), "A script: finds the step of the funnel that leaks most and proposes one "
+     "untried experiment for it a week. Never repeats one. Ask Claude for a second idea on the Growth page.", _growth),
     ("daily_summary", "Daily summary", time(8, 30), "Adds up yesterday in one line: new profiles, who matched whom (by "
      "code), money and what is waiting for you. The full page is Daily summary.", _summary),
     ("daily_picks", "Daily picks", time(9, 0), f"Tells each member who has someone new to see, with their link. The "

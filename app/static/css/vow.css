@@ -484,6 +484,8 @@ fieldset{border:0;padding:0;margin:0 0 34px} legend{padding:0;margin-bottom:16px
 .side .logo{margin:2px 14px 16px;color:#fff}
 .side a.nav{padding:7px 16px;border-radius:999px;color:var(--on-ink-soft);text-decoration:none;font-weight:500}
 .side a.nav:hover{background:rgba(255,255,255,.1);color:#fff}
+.side .navhead{padding:14px 16px 4px;color:var(--on-ink-dim);font-weight:700;font-size:.8rem}
+.side .logo + .menu-btn + nav .navhead:first-child,.side nav > .navhead:first-child{padding-top:2px}
 .side a.nav[aria-current=page]{background:var(--signal);color:var(--on-signal);font-weight:700}
 .side form{margin-top:auto;padding:12px 4px 0} .side small{padding:0 12px;color:var(--on-ink-dim);word-break:break-all}
 .side :focus-visible{outline-color:#fff}
@@ -579,7 +581,8 @@ details.danger summary{padding:14px 44px 14px 0;font-size:1rem} details.danger f
   .side{position:static;flex-direction:row;flex-wrap:wrap;align-items:center;height:auto;margin:10px;padding:12px}
   .side .logo{margin:0 10px 0 6px} .side form{margin:0 0 0 auto;padding:0} .side small{display:none}
   .side.fold .menu-btn{display:inline-flex;align-items:center;order:3;margin-left:auto;min-height:40px;padding:0 18px;border:0;border-radius:999px;background:#fff;color:var(--ink);font:700 .95rem var(--sans);cursor:pointer}
-  .side.fold:not(.open) a.nav:not([aria-current=page]),.side.fold:not(.open) form{display:none}
+  .side.fold:not(.open) a.nav:not([aria-current=page]),.side.fold:not(.open) form,.side.fold:not(.open) .navhead{display:none}
+  .side.fold.open .navhead{flex:1 1 100%;order:4;padding:10px 16px 2px}
   .side.fold.open a.nav:not([aria-current=page]){flex:1 1 44%} .side.fold.open form{flex:1 1 100%;margin-top:8px} .side.fold .logo{order:1} .side.fold a.nav[aria-current=page]{order:2}
   .side.fold.open a.nav:not([aria-current=page]),.side.fold.open form{order:4}
 }
