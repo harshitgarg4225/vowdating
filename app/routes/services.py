@@ -47,7 +47,7 @@ def service(key: str) -> dict:
 def people_for(db, m) -> list:
     """The people a member can ask about: those they said interested to, newest first. No names, as on every card."""
     picks = db.query(Pick).filter(Pick.viewer_id == m.id, Pick.action == "interested").order_by(Pick.acted_at.desc()).limit(8).all()
-    return [(pk.id, f"{pk.candidate.gender}, {pk.candidate.age}, {pk.candidate.current_city.split(',')[0]}") for pk in picks]
+    return [(pk.id, f"{i18n.gettext(pk.candidate.gender)}, {pk.candidate.age}, {pk.candidate.current_city.split(',')[0]}") for pk in picks]
 
 
 def ask_page(request, db, brand, key, *, m=None, values=None, errors=None, vendor=None, about="", status=200):
