@@ -19,7 +19,7 @@
 {% if p.income_status == 'verified' or p.is_demo %}<p class="marks">{% if p.income_status == 'verified' %}{{ badge(_('Income verified'), 'good') }}{% endif %}{% if p.is_demo %}{{ badge(_('Sample profile'), 'muted') }}{% endif %}</p>{% endif %}
 {% if blur and p.photos %}<p class="fine">{{ _('Their photos are blurred until you add yours.') }}</p>{% endif %}
 {% set said = why_lines(why) %}{% if said %}<div class="why"><b>{{ _('Why we picked them') }}</b>{% for line in said %}<span>{{ line|t }}</span>{% endfor %}</div>{% endif %}
-{% if same %}<ul class="same" aria-label="{{ _('You answered the same') }}">{% for question, choice in same %}<li>{% trans %}You both said <b>{{ choice }}</b>{% endtrans %}</li>{% endfor %}</ul>{% endif %}
+{% if same %}<ul class="same" aria-label="{{ _('You answered the same') }}">{% for question, choice in same %}<li>{% trans choice=choice|t %}You both said <b>{{ choice }}</b>{% endtrans %}</li>{% endfor %}</ul>{% endif %}
 <ul class="facts">{% for label, value in public_facts(p) %}<li><b>{{ label|t }}:</b> {{ value|t }}</li>{% endfor %}</ul>
 {% if p.about %}<p class="about">{{ p.about|discreet }}</p>{% endif %}
 {{ caller() if caller else '' }}

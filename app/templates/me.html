@@ -50,7 +50,7 @@
 <ul class="choices done">{% for option, percent, votes in q.results %}<li class="choice{% if option == q.mine %} mine{% endif %}">{{ option|t }}{% if option == q.mine %}<span class="yours"><i>{{ icon('check', 12) }}</i>{{ _('Your answer') }}</span>{% endif %}<b class="pct">{{ percent }}%</b><span class="meterline" style="--p:{{ percent }}"></span></li>{% endfor %}</ul>
 <p class="fine">{% trans count=q.votes %}{{ count }} person has answered.{% pluralize %}{{ count }} people have answered.{% endtrans %} {% trans %}People who answer like you move up your picks. A new question comes tomorrow.{% endtrans %}</p>
 {% else %}
-<form method="post" action="{{ here }}/answer" class="choices">{% for o in q.options %}<button class="choice" type="submit" name="choice" value="{{ o }}">{{ o }}</button>{% endfor %}</form>
+<form method="post" action="{{ here }}/answer" class="choices">{% for o in q.options %}<button class="choice" type="submit" name="choice" value="{{ o }}">{{ o|t }}</button>{% endfor %}</form>
 <p class="fine">{{ _('One tap. You see how everyone else answered, and people who answer like you move up your picks.') }}</p>
 {% endif %}
 </section>

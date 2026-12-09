@@ -34,7 +34,7 @@
 <form method="post" action="{{ brand.base }}/poll" class="poll">
 <div class="ask"><p class="eyebrow">{{ _('Question of the day') }}</p><h2>{{ poll.text|t }}</h2>
 <p class="fine">{{ _('Tap your answer. It goes onto the profile you make next, which takes two minutes, and then you see how everyone else answered.') }}{% if poll.votes >= 10 %} {% trans votes=poll.votes %}{{ votes }} people have answered this one.{% endtrans %}{% endif %}</p></div>
-<div class="choices">{% for o in poll.options %}<button class="choice" type="submit" name="choice" value="{{ o }}">{{ o }}</button>{% endfor %}</div>
+<div class="choices">{% for o in poll.options %}<button class="choice" type="submit" name="choice" value="{{ o }}">{{ o|t }}</button>{% endfor %}</div>
 </form>
 </div></section>
 

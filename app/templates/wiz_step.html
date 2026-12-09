@@ -12,7 +12,7 @@
 {# one list of options: a tap answers and moves on #}
 {% set f = step.fields[0] %}
 <div class="opts" role="group" aria-label="{{ step.title|t }}">
-{% for o in f.options %}<button class="opt{% if values.get(f.name) == o %} on{% endif %}" type="submit" name="{{ f.name }}" value="{{ o }}">{{ o }}</button>{% endfor %}
+{% for o in f.options %}<button class="opt{% if values.get(f.name) == o %} on{% endif %}" type="submit" name="{{ f.name }}" value="{{ o }}">{{ o|t }}</button>{% endfor %}
 </div>
 {% if errors.get(f.name) %}<p class="err">{{ errors.get(f.name)|t }}</p>{% endif %}
 {% else %}

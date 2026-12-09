@@ -1702,3 +1702,57 @@ def test_fixes_from_the_december_review(client, db):
     assert "already decided" in client.post(f"/admin/wallets/topup/{ask.id}", data={"ok": "1"}, follow_redirects=True).text
     assert wallet.balance(db, gupta_p.id) == before + 1000                      # confirming twice adds the money once
     client.post("/logout")
+
+
+def test_twelve_languages(client, db):
+    """The same pages in another language: sentences translated, stored values untouched, nothing that could break a page."""
+    import importlib.util
+    from fastapi.testclient import TestClient
+    from app import i18n
+    from app.main import app
+    spec = importlib.util.spec_from_file_location("i18n_tool", "scripts/i18n.py")
+    tool = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(tool)
+    assert len(i18n.LANGUAGES) == 12 and {"en", "hi", "pa"} <= set(i18n.CODES)
+    # the list of sentences is current (run `python scripts/i18n.py sync` after changing any text) and no catalogue
+    # holds a translation with different %(values)s or tags from its sentence
+    assert set(tool.extract()) == set(tool.load_list()), "text changed: run python scripts/i18n.py sync"
+    assert tool.check(verbose=False) == 0
+    listed = tool.load_list()
+    journey = [k for k, v in listed.items() if v["part"] == "journey"]
+    assert i18n.coverage("hi", journey) > 0.98 and i18n.coverage("pa", journey) > 0.98
+    assert all(i18n.coverage(code, journey) > 0.5 for code in i18n.CODES)
+
+    with TestClient(app) as visitor:                                       # nobody chose a language: English, and no extra weight
+        page = visitor.get("/").text
+        assert '<html lang="en" dir="ltr">' in page and "Find the one you would say your vows to." in page and "window.VOW_T={}" in page
+        assert 'hreflang="hi"' in page and "ਪੰਜਾਬੀ" in page and "தமிழ்" in page       # the switch, each language in its own letters
+        hindi = visitor.get("/?lang=hi")
+        assert '<html lang="hi" dir="ltr">' in hindi.text and "प्रोफ़ाइल बनाएँ" in hindi.text and "vow_lang=hi" in hindi.headers.get("set-cookie", "")
+        assert '<html lang="hi"' in visitor.get("/start").text                       # remembered on the next page
+        step = visitor.get("/start/gender").text
+        assert "मैं हूँ" in step and 'value="Woman">महिला<' in step                    # what is shown is Hindi; what is stored stays as it was
+        assert '<html lang="en"' in visitor.get("/?lang=en").text and '<html lang="en"' in visitor.get("/?lang=xx").text
+    with TestClient(app) as visitor:
+        urdu = visitor.get("/?lang=ur").text
+        assert '<html lang="ur" dir="rtl">' in urdu and "نقشہ" in urdu
+        assert '<html lang="pa"' in TestClient(app).get("/", headers={"accept-language": "pa-IN,pa;q=0.9,en;q=0.8"}).text
+        assert '<html lang="en"' in TestClient(app).get("/", headers={"accept-language": "fr-FR,fr;q=0.9"}).text
+        for code in i18n.CODES:                                            # every language renders the pages a visitor meets first
+            assert visitor.get(f"/?lang={code}").status_code == 200 and visitor.get(f"/start?lang={code}").status_code == 200
+
+    # a member's choice is kept on the profile, so a message written later can be in their language
+    m = db.query(Profile).filter(Profile.status == "active", Profile.is_demo.is_(False)).first()
+    with TestClient(app) as member:
+        page = member.get(f"/me/{m.token}?lang=pa").text
+        db.refresh(m)
+        assert m.lang == "pa" and '<html lang="pa"' in page and "ਅੱਜ" in page and m.full_name.split()[0] in page
+        assert '<html lang="pa"' in member.get(f"/me/{m.token}/you").text
+    with TestClient(app) as other_phone:                                   # a phone with no choice yet reads in the saved language
+        assert '<html lang="pa"' in other_phone.get(f"/me/{m.token}").text
+    with i18n.speaking("hi"):
+        assert i18n._("Welcome back.") == "वापसी पर स्वागत है।" and i18n._n("%(n)s year apart.", "%(n)s years apart.", 3) == "उम्र में 3 साल का फ़र्क।"
+    assert i18n._("Welcome back.") == "Welcome back."
+    assert i18n.fits("%(n)s people", "%(n)s लोग") and not i18n.fits("%(n)s people", "लोग")       # a broken translation is never loaded
+    m.lang = ""
+    db.commit()

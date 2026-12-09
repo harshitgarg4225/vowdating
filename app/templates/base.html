@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="{{ page_colour }}">
 <title>{% block title %}{{ brand.name }}{% endblock %}</title>
-<meta name="description" content="{% block desc %}{{ brand.tagline }}{% endblock %}">
+<meta name="description" content="{% block desc %}{{ brand.tagline|t }}{% endblock %}">
 <link rel="icon" href="/static/img/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/static/img/icon-192.png">
 {% if m and m.token and bare %}<link rel="manifest" href="{{ brand.base }}/me/{{ m.token }}/app.webmanifest">{% endif %}
@@ -36,7 +36,7 @@
 </main>
 {% if bare %}<p class="fine app-foot"><a href="{{ brand.base }}/privacy">{{ _('How we handle your details') }}</a></p>
 {% else %}<footer class="site-foot"><div class="wrap">
-<div><strong>{{ brand.name }}</strong>{{ brand.tagline }}{% if not brand.is_platform %}<br>{{ _('Runs on VOW') }}{% endif %}</div>
+<div><strong>{{ brand.name }}</strong>{{ brand.tagline|t }}{% if not brand.is_platform %}<br>{{ _('Runs on VOW') }}{% endif %}</div>
 <div><a href="{{ brand.base }}/privacy">{{ _('How we handle your details') }}</a><br><a href="/login">{{ _('Team and partner login') }}</a></div>
 </div></footer>{% endif %}
 <script>window.VOW_T={{ js_text()|tojson }};function T(s,v){var t=window.VOW_T[s]||s;return v?t.replace(/%\((\w+)\)s/g,function(m,k){return v[k]}):t}</script>

@@ -33,14 +33,14 @@
 
 {% for name, question, options, many in ask %}
 <fieldset class="q"><legend>{{ question|t }}{% if many %} <span class="req">{{ _('tap all that apply') }}</span>{% endif %}</legend>
-<div class="seg">{% for o in options %}<label><input type="{{ 'checkbox' if many else 'radio' }}" name="{{ name }}" value="{{ o }}"{% if o in (values.get(name) or []) %} checked{% endif %}><span>{{ o }}</span></label>{% endfor %}</div>
+<div class="seg">{% for o in options %}<label><input type="{{ 'checkbox' if many else 'radio' }}" name="{{ name }}" value="{{ o }}"{% if o in (values.get(name) or []) %} checked{% endif %}><span>{{ o|t }}</span></label>{% endfor %}</div>
 {% if errors.get(name) %}<p class="err">{{ errors.get(name)|t }}</p>{% endif %}
 </fieldset>
 {% endfor %}
 
 {% if is_event %}
 <fieldset class="q"><legend>{{ _('When is it?') }}</legend>
-<div class="seg">{% for w in when %}<label><input type="radio" name="when" value="{{ w }}"{% if values.get('when') == w %} checked{% endif %}><span>{{ w }}</span></label>{% endfor %}</div>
+<div class="seg">{% for w in when %}<label><input type="radio" name="when" value="{{ w }}"{% if values.get('when') == w %} checked{% endif %}><span>{{ w|t }}</span></label>{% endfor %}</div>
 {% set d = values.get('event_date') or {} %}
 <details class="exact"{% if d.get('d') or d.get('y') or errors.get('event_date') %} open{% endif %}><summary>{{ _('I know the exact day') }}</summary>
 <div class="dob" role="group" aria-label="{{ _('The day') }}">

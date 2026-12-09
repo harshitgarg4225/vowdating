@@ -215,7 +215,7 @@ def problems(key, value, fmt):
     if fmt:
         if placeholders(key) != placeholders(value):
             out.append("values differ")
-        if re.search(r"%(?!\(\w+\)s|%)", value):
+        if "%" in re.sub(r"%%|%\(\w+\)s", "", value):
             out.append("a lone % sign")
         if tags(key) != tags(value):
             out.append("tags differ")
