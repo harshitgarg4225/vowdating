@@ -61,7 +61,7 @@
     function paint() {
       track.style.setProperty('--b', unset ? 0 : share(view));
       if (unset) return;
-      if (format === 'height') say(out, feet(+view.value), input.value + ' cm');
+      if (format === 'height') say(out, feet(+view.value), T('%(n)s cm', { n: input.value }));
       else say(out, view.value + (unit ? ' ' + unit : ''));
     }
     function touch() {
@@ -74,7 +74,7 @@
 
   // two thumbs: from and to
   each('.pair', function (box) {
-    var out = box.querySelector('.readout'), track = box.querySelector('.track'), format = box.dataset.format, unit = box.dataset.unit;
+    var out = box.querySelector('.readout'), track = box.querySelector('.track'), format = box.dataset.format, pattern = box.dataset.say;
     var loStore = box.querySelector('input[data-end=lo]'), hiStore = box.querySelector('input[data-end=hi]');
     var lo = format === 'height' ? inches(loStore) : loStore, hi = format === 'height' ? inches(hiStore) : hiStore;
     function paint(moved) {
@@ -83,8 +83,8 @@
       track.style.setProperty('--a', share(lo));
       track.style.setProperty('--b', share(hi));
       lo.style.zIndex = share(lo) > 0.5 ? 3 : 2; hi.style.zIndex = share(lo) > 0.5 ? 2 : 3;
-      if (format === 'height') say(out, T('%(lo)s to %(hi)s', { lo: feet(+lo.value), hi: feet(+hi.value) }), loStore.value + ' to ' + hiStore.value + ' cm');
-      else say(out, T('%(lo)s to %(hi)s', { lo: lo.value, hi: hi.value }) + (unit ? ' ' + unit : ''));
+      if (format === 'height') say(out, T('%(lo)s to %(hi)s', { lo: feet(+lo.value), hi: feet(+hi.value) }), T('%(lo)s to %(hi)s cm', { lo: loStore.value, hi: hiStore.value }));
+      else say(out, T(pattern || '%(lo)s to %(hi)s', { lo: lo.value, hi: hi.value }));   // the pattern arrives already in the reader's language
     }
     lo.addEventListener('input', function () { paint(lo); });
     hi.addEventListener('input', function () { paint(hi); });
@@ -134,10 +134,10 @@
     });
     return starts.concat(inside).slice(0, 6);
   }
-  function chips(box, names, pick) {
+  function chips(box, names, pick, show) {
     box.textContent = '';
     names.forEach(function (name) {
-      var b = el('button', '', name);
+      var b = el('button', '', show ? show(name) : name);
       b.type = 'button';
       b.addEventListener('click', function () { pick(name); });
       box.appendChild(b);
@@ -171,6 +171,11 @@
   // several short answers (cities, languages): chips with a box to add another
   each('.tags', function (box) {
     var store = box.querySelector('input'), options = list(box.dataset.options), top = list(box.dataset.top);
+    // what is kept is the English name; `labels` is how the reader sees it ("Hindi" shown as "हिन्दी"), `stored` the way back
+    var labels = {}, stored = {};
+    try { labels = JSON.parse(box.dataset.labels || '{}'); } catch (e) { labels = {}; }
+    Object.keys(labels).forEach(function (k) { stored[labels[k].toLowerCase()] = k; });
+    function show(name) { return labels[name] || name; }
     var wanted = false;
     function more() { if (wanted) return; wanted = true; longList(box.dataset.optionsUrl, function (names) { if (names.length) { options = names; draw(); } }); }
     var items = store.value.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
@@ -187,17 +192,24 @@
       store.value = items.join(', ');
       row.textContent = '';
       items.forEach(function (name) {
-        var chip = el('span', 'tagchip', name), x = el('button', '', '×');
-        x.type = 'button'; x.setAttribute('aria-label', T('Remove %(name)s', { name: name }));
+        var chip = el('span', 'tagchip', show(name)), x = el('button', '', '×');
+        x.type = 'button'; x.setAttribute('aria-label', T('Remove %(name)s', { name: show(name) }));
         x.addEventListener('click', function () { items.splice(items.indexOf(name), 1); draw(); add.focus(); });
         chip.appendChild(x); row.appendChild(chip);
       });
       var typed = add.value.trim();
       var names = typed ? matches(options, typed, taken()) : top.filter(function (o) { return taken().indexOf(o.toLowerCase()) < 0; });
-      chips(sug, names, push);
+      if (typed) {                                       // typed in their own script: match what they see as well
+        var low = typed.toLowerCase();
+        options.forEach(function (o) {
+          if (names.indexOf(o) < 0 && taken().indexOf(o.toLowerCase()) < 0 && show(o).toLowerCase().indexOf(low) === 0) names.unshift(o);
+        });
+      }
+      chips(sug, names, push, show);
     }
     function push(name) {
       name = (name || '').trim().replace(/,+$/, '');
+      name = stored[name.toLowerCase()] || name;
       if (name && taken().indexOf(name.toLowerCase()) < 0) items.push(name);
       add.value = '';
       draw();

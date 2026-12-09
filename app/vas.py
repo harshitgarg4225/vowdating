@@ -11,7 +11,7 @@ To add a service: one row in choices.SERVICES, its questions in ASK, and an icon
 import json
 from datetime import date
 
-from . import choices, track
+from . import choices, i18n, track
 from .config import settings
 from .models import VasEnquiry, Vendor, now
 from .services import ledger, whatsapp
@@ -83,15 +83,15 @@ def answers(e) -> dict:
 
 
 def summary(e) -> str:
-    """What was asked for, in a line: the tapped answers, then when and where."""
-    parts = list(answers(e).values())
+    """What was asked for, in a line and in the reader's language: the tapped answers, then when and where."""
+    parts = [i18n.listed(str(a)) for a in answers(e).values()]
     if e.event_date:
         try:
-            parts.append(date.fromisoformat(e.event_date).strftime("%d %b %Y"))
+            parts.append(i18n.day(date.fromisoformat(e.event_date)))
         except ValueError:
             parts.append(e.event_date)
     elif e.event_when:
-        parts.append(e.event_when)
+        parts.append(i18n.gettext(e.event_when))
     if e.city and e.service in EVENT:
         parts.append(e.city)
     return "; ".join(parts)

@@ -216,7 +216,7 @@ def test_one_question_at_a_time(client, db):
     client.post("/start/photos", data={"remove": str(first.id)})
     assert db.query(Photo).filter(Photo.profile_id == asha.id).count() == 3
 
-    r = client.post("/start/map", data={"show": "Yes, show my pin"}, follow_redirects=False)
+    r = client.post("/start/map", data={"show": "Yes, show my dot"}, follow_redirects=False)
     assert r.headers["location"].startswith(f"/me/{asha.token}")
     db.refresh(asha)
     assert asha.show_on_map is True
@@ -1754,5 +1754,37 @@ def test_twelve_languages(client, db):
         assert i18n._("Welcome back.") == "वापसी पर स्वागत है।" and i18n._n("%(n)s year apart.", "%(n)s years apart.", 3) == "उम्र में 3 साल का फ़र्क।"
     assert i18n._("Welcome back.") == "Welcome back."
     assert i18n.fits("%(n)s people", "%(n)s लोग") and not i18n.fits("%(n)s people", "लोग")       # a broken translation is never loaded
+
+    # a card about someone else: its own short labels (never the question we asked them), and every stored value,
+    # list, date and reason said in the reader's language while the database keeps English
+    from datetime import date
+    from app import onboarding, vas, why
+    from app.models import VasEnquiry
+    assert set(onboarding.FACT) == set(onboarding.SHOWN)
+    someone = Profile(gender="Woman", height_cm=160, language="Hindi, English", time_to_settle="4-8 months", company="Acme, Pune",
+                      annual_income_lpa=12, income_status="verified", kundli_matters="Yes", diet="Vegetarian")
+    facts = dict(onboarding.public_facts(someone))
+    assert facts["Wants to marry"] == "4-8 months" and facts["Works at"] == "Acme, Pune" and facts["Kundli matters"] == "Yes"
+    assert facts["Height"] == "5 ft 3 in" and facts["Yearly income"] == "₹12 lakh a year, verified"
+    assert i18n.listed("Hindi, English") == "Hindi, English" and i18n.day(date(2026, 12, 9)) == "09 Dec 2026"
+    reasons = why.pack(met=[], also=[["gap", 3], ["same_city", "Pune"]])
+    asked = VasEnquiry(service="pandit_booking", options='{"Which ceremony?": "Roka", "In which language?": "Hindi"}',
+                       event_date="2026-12-20", city="Pune")
+    assert vas.summary(asked) == "Roka; Hindi; 20 Dec 2026; Pune"
+    with i18n.speaking("hi"):
+        facts = dict(onboarding.public_facts(someone))
+        assert facts["Height"] == "5 फ़ुट 3 इंच" and facts["Yearly income"] == "₹12 लाख सालाना, जाँची हुई"
+        assert i18n.listed("Hindi, English") == "हिन्दी, अंग्रेज़ी" and i18n.listed("Acme, Pune") == "Acme, Pune"
+        assert i18n.day(date(2026, 12, 9)) == "09 दिसंबर 2026" and vas.summary(asked) == "रोका; हिन्दी; 20 दिसंबर 2026; Pune"
+        assert why.lines(reasons) == ["आप दोनों की उम्र में 3 साल का फ़र्क है।", "आप दोनों Pune में रहते हैं।"]
+    with i18n.speaking("ta"):
+        assert all(i18n.gettext(label) != label for label in onboarding.FACT.values())      # no card label falls back to English
+    with TestClient(app) as member:
+        card = member.get(f"/me/{m.token}?lang=hi").text
+        assert "हमने इन्हें क्यों चुना" in card and ("पुरुष, " in card or "महिला, " in card)
+        assert "Woman, " not in card and "Man, " not in card and "Kundli matters" not in card
+        chips = member.get("/start/language?edit=1&lang=hi").text                       # shown in Hindi, kept in English
+        labels = json.loads(chips.split("data-labels='", 1)[1].split("'", 1)[0])
+        assert labels["Hindi"] == "हिन्दी" and labels["Punjabi"] == "पंजाबी" and """data-options='["Hindi", "English",""" in chips
     m.lang = ""
     db.commit()

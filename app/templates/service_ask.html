@@ -10,7 +10,7 @@
 <header class="{{ 'me-top' if m else 'asktop' }}">
 <p class="hello"><a href="{{ back }}">{{ _('All services') }}</a></p>
 <h1>{{ s.title|t }}</h1>
-<p class="lede">{{ s.more }}</p>
+<p class="lede">{{ s.more|t }}</p>
 {% if price %}<p class="fine">{% trans price=price|inr %}From {{ price }}. The exact price depends on what you pick below.{% endtrans %}</p>{% endif %}
 </header>
 {% if vendor %}<p class="flash news">{% trans name=vendor.name, get=choices.VENDOR_LABEL.get(vendor.category, vendor.category)|lower, city=vendor.city %}You are asking about <b>{{ name }}</b>, {{ get }} in {{ city }}.{% endtrans %}{% if vendor.is_demo %} {{ _('This is a sample listing.') }}{% endif %}</p>{% endif %}

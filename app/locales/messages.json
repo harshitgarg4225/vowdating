@@ -222,13 +222,6 @@
 "_card.html:56"
 ]
 },
-"%(lo_value)s to %(hi_value)s": {
-"part": "journey",
-"fmt": true,
-"at": [
-"_fields.html:71"
-]
-},
 "Choose": {
 "part": "journey",
 "fmt": true,
@@ -272,7 +265,7 @@
 "part": "journey",
 "fmt": true,
 "at": [
-"_fields.html:73",
+"_fields.html:75",
 "app/prefs.py:19",
 "app/prefs.py:17",
 "app/routes/admin.py:233"
@@ -319,7 +312,7 @@
 "part": "journey",
 "fmt": true,
 "at": [
-"_fields.html:74",
+"_fields.html:76",
 "app/prefs.py:19",
 "app/prefs.py:17"
 ]
@@ -564,7 +557,9 @@
 "fmt": false,
 "at": [
 "app/choices.py:111",
-"app/choices.py:69"
+"app/choices.py:69",
+"app/onboarding.py:105",
+"app/onboarding.py:99"
 ]
 },
 "Buddhist": {
@@ -860,7 +855,8 @@
 "at": [
 "app/choices.py:82",
 "app/choices.py:69",
-"app/prefs.py:17"
+"app/onboarding.py:100",
+"app/onboarding.py:99"
 ]
 },
 "Hindi": {
@@ -893,7 +889,7 @@
 "app/choices.py:72",
 "app/choices.py:69",
 "app/daily.py:11",
-"app/onboarding.py:19"
+"app/onboarding.py:20"
 ]
 },
 "ITR": {
@@ -1063,7 +1059,8 @@
 "at": [
 "app/choices.py:90",
 "app/choices.py:69",
-"app/prefs.py:17"
+"app/onboarding.py:100",
+"app/onboarding.py:99"
 ]
 },
 "Masters": {
@@ -1332,8 +1329,8 @@
 "at": [
 "app/choices.py:80",
 "app/choices.py:69",
-"app/prefs.py:26",
-"app/prefs.py:17"
+"app/onboarding.py:100",
+"app/onboarding.py:99"
 ]
 },
 "Relocation": {
@@ -1392,7 +1389,9 @@
 "fmt": false,
 "at": [
 "app/choices.py:112",
-"app/choices.py:69"
+"app/choices.py:69",
+"app/onboarding.py:106",
+"app/onboarding.py:99"
 ]
 },
 "Smoke": {
@@ -1922,9 +1921,9 @@
 "fmt": false,
 "at": [
 "app/daily.py:11",
-"app/prefs.py:43",
-"app/prefs.py:17",
-"app/vas.py:20"
+"app/onboarding.py:104",
+"app/onboarding.py:99",
+"app/prefs.py:43"
 ]
 },
 "Family lunch": {
@@ -2779,9 +2778,93 @@
 "fmt": false,
 "at": [
 "app/forms.py:69",
-"app/routes/member.py:446",
+"app/routes/member.py:448",
 "app/routes/public.py:197",
 "app/routes/public.py:248"
+]
+},
+"Apr": {
+"part": "journey",
+"fmt": false,
+"at": [
+"app/i18n.py:122"
+]
+},
+"Aug": {
+"part": "journey",
+"fmt": false,
+"at": [
+"app/i18n.py:122"
+]
+},
+"Dec": {
+"part": "journey",
+"fmt": false,
+"at": [
+"app/i18n.py:122"
+]
+},
+"Feb": {
+"part": "journey",
+"fmt": false,
+"at": [
+"app/i18n.py:122"
+]
+},
+"Jan": {
+"part": "journey",
+"fmt": false,
+"at": [
+"app/i18n.py:122"
+]
+},
+"Jul": {
+"part": "journey",
+"fmt": false,
+"at": [
+"app/i18n.py:122"
+]
+},
+"Jun": {
+"part": "journey",
+"fmt": false,
+"at": [
+"app/i18n.py:122"
+]
+},
+"Mar": {
+"part": "journey",
+"fmt": false,
+"at": [
+"app/i18n.py:122"
+]
+},
+"May": {
+"part": "journey",
+"fmt": false,
+"at": [
+"app/i18n.py:122"
+]
+},
+"Nov": {
+"part": "journey",
+"fmt": false,
+"at": [
+"app/i18n.py:122"
+]
+},
+"Oct": {
+"part": "journey",
+"fmt": false,
+"at": [
+"app/i18n.py:122"
+]
+},
+"Sep": {
+"part": "journey",
+"fmt": false,
+"at": [
+"app/i18n.py:122"
 ]
 },
 "30 days": {
@@ -2826,279 +2909,470 @@
 "app/membership.py:62"
 ]
 },
+"%(ft)s ft %(inch)s in": {
+"part": "journey",
+"fmt": true,
+"at": [
+"app/onboarding.py:123",
+"app/prefs.py:79",
+"app/routes/own.py:44",
+"js/controls.js"
+]
+},
 "A few lines about you and your family.": {
 "part": "journey",
 "fmt": false,
 "at": [
-"app/onboarding.py:56"
+"app/onboarding.py:57"
+]
+},
+"After marriage": {
+"part": "journey",
+"fmt": false,
+"at": [
+"app/onboarding.py:104",
+"app/onboarding.py:99"
 ]
 },
 "After marriage, where would you live?": {
 "part": "journey",
 "fmt": false,
 "at": [
-"app/onboarding.py:44"
+"app/onboarding.py:45"
 ]
 },
 "Anything else, in your own words?": {
 "part": "journey",
 "fmt": false,
 "at": [
-"app/onboarding.py:56"
+"app/onboarding.py:57"
 ]
 },
 "Are you manglik?": {
 "part": "journey",
 "fmt": false,
 "at": [
-"app/onboarding.py:52"
+"app/onboarding.py:53"
 ]
 },
 "Birth time and place, for kundli matching": {
 "part": "journey",
 "fmt": false,
 "at": [
-"app/onboarding.py:53"
+"app/onboarding.py:54"
 ]
 },
 "Brothers and sisters": {
 "part": "journey",
 "fmt": false,
 "at": [
-"app/onboarding.py:48"
+"app/onboarding.py:49"
+]
+},
+"College": {
+"part": "journey",
+"fmt": false,
+"at": [
+"app/onboarding.py:102",
+"app/onboarding.py:99"
+]
+},
+"Community": {
+"part": "journey",
+"fmt": false,
+"at": [
+"app/onboarding.py:100",
+"app/onboarding.py:99"
 ]
 },
 "Do you drink?": {
 "part": "journey",
 "fmt": false,
 "at": [
-"app/onboarding.py:36"
+"app/onboarding.py:37"
 ]
 },
 "Do you live with your parents?": {
 "part": "journey",
 "fmt": false,
 "at": [
-"app/onboarding.py:46"
+"app/onboarding.py:47"
 ]
 },
 "Do you smoke?": {
 "part": "journey",
 "fmt": false,
 "at": [
-"app/onboarding.py:35"
+"app/onboarding.py:36"
 ]
 },
 "Does kundli matter to you?": {
 "part": "journey",
 "fmt": false,
 "at": [
-"app/onboarding.py:51"
+"app/onboarding.py:52"
+]
+},
+"Drinking": {
+"part": "journey",
+"fmt": false,
+"at": [
+"app/onboarding.py:101",
+"app/onboarding.py:99"
+]
+},
+"Father's work": {
+"part": "journey",
+"fmt": false,
+"at": [
+"app/onboarding.py:105",
+"app/onboarding.py:99"
+]
+},
+"Food": {
+"part": "journey",
+"fmt": false,
+"at": [
+"app/onboarding.py:101",
+"app/onboarding.py:99"
+]
+},
+"Highest degree": {
+"part": "journey",
+"fmt": false,
+"at": [
+"app/onboarding.py:101",
+"app/onboarding.py:99"
 ]
 },
 "Home and car": {
 "part": "journey",
 "fmt": false,
 "at": [
-"app/onboarding.py:54"
+"app/onboarding.py:55"
+]
+},
+"Home town": {
+"part": "journey",
+"fmt": false,
+"at": [
+"app/onboarding.py:106",
+"app/onboarding.py:99"
 ]
 },
 "How far did you study?": {
 "part": "journey",
 "fmt": false,
 "at": [
-"app/onboarding.py:38"
+"app/onboarding.py:39"
 ]
 },
 "How soon do you want to settle down?": {
 "part": "journey",
 "fmt": false,
 "at": [
-"app/onboarding.py:42"
+"app/onboarding.py:43"
 ]
 },
 "How tall are you?": {
 "part": "journey",
 "fmt": false,
 "at": [
-"app/onboarding.py:33"
+"app/onboarding.py:34"
 ]
 },
 "I am looking for": {
 "part": "journey",
 "fmt": false,
 "at": [
-"app/onboarding.py:20"
+"app/onboarding.py:21"
 ]
 },
 "In lakhs of rupees. Add proof later to get the verified mark.": {
 "part": "journey",
 "fmt": false,
 "at": [
-"app/onboarding.py:41"
+"app/onboarding.py:42"
+]
+},
+"Job title": {
+"part": "journey",
+"fmt": false,
+"at": [
+"app/onboarding.py:102",
+"app/onboarding.py:99"
+]
+},
+"Kind of work": {
+"part": "journey",
+"fmt": false,
+"at": [
+"app/onboarding.py:102",
+"app/onboarding.py:99"
+]
+},
+"Kundli matters": {
+"part": "journey",
+"fmt": false,
+"at": [
+"app/onboarding.py:106",
+"app/onboarding.py:99"
 ]
 },
 "Leave it out if it does not.": {
 "part": "journey",
 "fmt": false,
 "at": [
-"app/onboarding.py:32"
+"app/onboarding.py:33"
+]
+},
+"Lives with parents": {
+"part": "journey",
+"fmt": false,
+"at": [
+"app/onboarding.py:104",
+"app/onboarding.py:99"
+]
+},
+"Made-up profile, here so you can see how the map and dashboard look.": {
+"part": "journey",
+"fmt": false,
+"at": [
+"app/onboarding.py:95"
+]
+},
+"Manglik": {
+"part": "journey",
+"fmt": false,
+"at": [
+"app/onboarding.py:107",
+"app/onboarding.py:99"
+]
+},
+"Mother's work": {
+"part": "journey",
+"fmt": false,
+"at": [
+"app/onboarding.py:105",
+"app/onboarding.py:99"
+]
+},
+"Moving cities": {
+"part": "journey",
+"fmt": false,
+"at": [
+"app/onboarding.py:103",
+"app/onboarding.py:99"
 ]
 },
 "Only our team sees it. The people you are shown to never see your name.": {
 "part": "journey",
 "fmt": false,
 "at": [
-"app/onboarding.py:21"
+"app/onboarding.py:22"
+]
+},
+"Own car": {
+"part": "journey",
+"fmt": false,
+"at": [
+"app/onboarding.py:107",
+"app/onboarding.py:99"
+]
+},
+"Own home": {
+"part": "journey",
+"fmt": false,
+"at": [
+"app/onboarding.py:107",
+"app/onboarding.py:99"
 ]
 },
 "People see your age, never your birthday.": {
 "part": "journey",
 "fmt": false,
 "at": [
-"app/onboarding.py:25"
+"app/onboarding.py:26"
 ]
 },
 "Six quick answers and you see your first picks.": {
 "part": "journey",
 "fmt": false,
 "at": [
-"app/onboarding.py:19"
+"app/onboarding.py:20"
+]
+},
+"Smoking": {
+"part": "journey",
+"fmt": false,
+"at": [
+"app/onboarding.py:101",
+"app/onboarding.py:99"
+]
+},
+"Wants to marry": {
+"part": "journey",
+"fmt": false,
+"at": [
+"app/onboarding.py:103",
+"app/onboarding.py:99"
 ]
 },
 "What do you do, and where?": {
 "part": "journey",
 "fmt": false,
 "at": [
-"app/onboarding.py:40"
+"app/onboarding.py:41"
 ]
 },
 "What do you earn in a year?": {
 "part": "journey",
 "fmt": false,
 "at": [
-"app/onboarding.py:41"
+"app/onboarding.py:42"
 ]
 },
 "What do you eat?": {
 "part": "journey",
 "fmt": false,
 "at": [
-"app/onboarding.py:34"
+"app/onboarding.py:35"
 ]
 },
 "What do your parents do?": {
 "part": "journey",
 "fmt": false,
 "at": [
-"app/onboarding.py:47"
+"app/onboarding.py:48"
 ]
 },
 "What field do you work in?": {
 "part": "journey",
 "fmt": false,
 "at": [
-"app/onboarding.py:39"
+"app/onboarding.py:40"
 ]
 },
 "What is your WhatsApp number?": {
 "part": "journey",
 "fmt": false,
 "at": [
-"app/onboarding.py:23"
+"app/onboarding.py:24"
 ]
 },
 "What is your family like?": {
 "part": "journey",
 "fmt": false,
 "at": [
-"app/onboarding.py:45"
+"app/onboarding.py:46"
 ]
 },
 "What is your name?": {
 "part": "journey",
 "fmt": false,
 "at": [
-"app/onboarding.py:21"
+"app/onboarding.py:22"
 ]
 },
 "What is your religion?": {
 "part": "journey",
 "fmt": false,
 "at": [
-"app/onboarding.py:31"
+"app/onboarding.py:32"
 ]
 },
 "When were you born?": {
 "part": "journey",
 "fmt": false,
 "at": [
-"app/onboarding.py:25"
+"app/onboarding.py:26"
 ]
 },
 "Where did you study?": {
 "part": "journey",
 "fmt": false,
 "at": [
-"app/onboarding.py:55"
+"app/onboarding.py:56"
 ]
 },
 "Where is home?": {
 "part": "journey",
 "fmt": false,
 "at": [
-"app/onboarding.py:50"
+"app/onboarding.py:51"
 ]
 },
 "Which city do you live in?": {
 "part": "journey",
 "fmt": false,
 "at": [
-"app/onboarding.py:26"
+"app/onboarding.py:27"
 ]
 },
 "Which languages do you speak at home?": {
 "part": "journey",
 "fmt": false,
 "at": [
-"app/onboarding.py:49"
+"app/onboarding.py:50"
+]
+},
+"Works at": {
+"part": "journey",
+"fmt": false,
+"at": [
+"app/onboarding.py:102",
+"app/onboarding.py:99"
 ]
 },
 "Would you move cities?": {
 "part": "journey",
 "fmt": false,
 "at": [
-"app/onboarding.py:43"
+"app/onboarding.py:44"
+]
+},
+"Yearly income": {
+"part": "journey",
+"fmt": false,
+"at": [
+"app/onboarding.py:103",
+"app/onboarding.py:99"
 ]
 },
 "Your community, if it matters to you": {
 "part": "journey",
 "fmt": false,
 "at": [
-"app/onboarding.py:32"
+"app/onboarding.py:33"
 ]
 },
 "Your marital status": {
 "part": "journey",
 "fmt": false,
 "at": [
-"app/onboarding.py:37"
+"app/onboarding.py:38"
 ]
 },
 "Your picks and introductions arrive here. We never show it to anyone.": {
 "part": "journey",
 "fmt": false,
 "at": [
-"app/onboarding.py:23"
+"app/onboarding.py:24"
 ]
 },
-"%(ft)s ft %(inch)s in": {
+"₹%(lakh)s lakh a year": {
 "part": "journey",
 "fmt": true,
 "at": [
-"app/prefs.py:79",
-"app/routes/own.py:44",
-"js/controls.js"
+"app/onboarding.py:126",
+"app/routes/own.py:46"
+]
+},
+"₹%(lakh)s lakh a year, verified": {
+"part": "journey",
+"fmt": true,
+"at": [
+"app/onboarding.py:125"
 ]
 },
 "%(kind)s family": {
@@ -3128,6 +3402,13 @@
 "fmt": true,
 "at": [
 "app/prefs.py:96"
+]
+},
+"%(lo)s to %(hi)s years": {
+"part": "journey",
+"fmt": false,
+"at": [
+"app/prefs.py:50"
 ]
 },
 "%(what)s (not set yet)": {
@@ -3543,7 +3824,7 @@
 "part": "journey",
 "fmt": false,
 "at": [
-"app/routes/member.py:434"
+"app/routes/member.py:436"
 ]
 },
 "A friend joined through your link and added a photo. You can now see %(n)s more people.": {
@@ -3553,11 +3834,19 @@
 "app/routes/member.py:123"
 ]
 },
+"Back to today": {
+"part": "journey",
+"fmt": false,
+"at": [
+"app/routes/member.py:232",
+"app/routes/member.py:342"
+]
+},
 "I am on %(brand)s to find someone serious about marriage. Five people a day picked for me, no biodata PDFs. Join here: %(link)s": {
 "part": "journey",
 "fmt": true,
 "at": [
-"app/routes/member.py:373"
+"app/routes/member.py:375"
 ]
 },
 "Noted. If they say yes too, we introduce you both.": {
@@ -3571,7 +3860,7 @@
 "part": "journey",
 "fmt": false,
 "at": [
-"app/routes/member.py:452"
+"app/routes/member.py:454"
 ]
 },
 "Payment received. You can now see %(n)s more people.": {
@@ -3599,21 +3888,21 @@
 "part": "journey",
 "fmt": false,
 "at": [
-"app/routes/member.py:421"
+"app/routes/member.py:423"
 ]
 },
 "That number is already on another profile.": {
 "part": "journey",
 "fmt": false,
 "at": [
-"app/routes/member.py:448"
+"app/routes/member.py:450"
 ]
 },
 "Welcome back.": {
 "part": "journey",
 "fmt": false,
 "at": [
-"app/routes/member.py:434"
+"app/routes/member.py:436"
 ]
 },
 "%(n)s of %(of)s things that matter to you: %(what)s.": {
@@ -3634,7 +3923,7 @@
 "part": "journey",
 "fmt": false,
 "at": [
-"app/routes/onboard.py:286"
+"app/routes/onboard.py:287"
 ]
 },
 "Enter at least one of the two.": {
@@ -3655,7 +3944,14 @@
 "part": "journey",
 "fmt": false,
 "at": [
-"app/routes/onboard.py:426"
+"app/routes/onboard.py:427"
+]
+},
+"No, keep me off the map": {
+"part": "journey",
+"fmt": false,
+"at": [
+"app/routes/onboard.py:253"
 ]
 },
 "Pick at least one, or tell us in your own words.": {
@@ -3676,14 +3972,14 @@
 "part": "journey",
 "fmt": false,
 "at": [
-"app/routes/onboard.py:405"
+"app/routes/onboard.py:406"
 ]
 },
 "Proof received. We will check it and add the verified mark.": {
 "part": "journey",
 "fmt": false,
 "at": [
-"app/routes/onboard.py:290"
+"app/routes/onboard.py:291"
 ]
 },
 "Show me": {
@@ -3707,11 +4003,18 @@
 "app/routes/onboard.py:164"
 ]
 },
+"Yes, show my dot": {
+"part": "journey",
+"fmt": false,
+"at": [
+"app/routes/onboard.py:253"
+]
+},
 "You already have a profile.": {
 "part": "journey",
 "fmt": false,
 "at": [
-"app/routes/onboard.py:426"
+"app/routes/onboard.py:427"
 ]
 },
 "Already married or engaged": {
@@ -3797,13 +4100,6 @@
 "fmt": false,
 "at": [
 "app/routes/own.py:140"
-]
-},
-"₹%(lakh)s lakh a year": {
-"part": "journey",
-"fmt": true,
-"at": [
-"app/routes/own.py:46"
 ]
 },
 "%(n)s year apart.": {
@@ -4269,6 +4565,15 @@
 "you.html:41"
 ]
 },
+"Back to the list": {
+"part": "journey",
+"fmt": true,
+"at": [
+"dash_profile.html:3",
+"app/routes/member.py:231",
+"app/routes/member.py:341"
+]
+},
 "Income": {
 "part": "journey",
 "fmt": true,
@@ -4613,6 +4918,20 @@
 ]
 },
 "%(lo)s to %(hi)s": {
+"part": "journey",
+"fmt": false,
+"at": [
+"js/controls.js"
+]
+},
+"%(lo)s to %(hi)s cm": {
+"part": "journey",
+"fmt": false,
+"at": [
+"js/controls.js"
+]
+},
+"%(n)s cm": {
 "part": "journey",
 "fmt": false,
 "at": [
@@ -5610,6 +5929,20 @@
 "match.html:18"
 ]
 },
+"Their photo": {
+"part": "journey",
+"fmt": true,
+"at": [
+"match.html:11"
+]
+},
+"Their photo, blurred": {
+"part": "journey",
+"fmt": true,
+"at": [
+"match.html:11"
+]
+},
 "They said yes too · %(name)s": {
 "part": "journey",
 "fmt": true,
@@ -6090,7 +6423,9 @@
 "part": "journey",
 "fmt": true,
 "at": [
-"message.html:8"
+"message.html:8",
+"app/routes/member.py:231",
+"app/routes/member.py:341"
 ]
 },
 "Open profile": {
@@ -9610,13 +9945,6 @@
 "fmt": true,
 "at": [
 "dash_profile.html:38"
-]
-},
-"Back to the list": {
-"part": "partner",
-"fmt": true,
-"at": [
-"dash_profile.html:3"
 ]
 },
 "Code %(code)s · %(gender)s, %(age)s ·": {

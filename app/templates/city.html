@@ -8,7 +8,7 @@
 <p class="lede">{{ _('No names or photos here. Answer a few questions and you get five picks every morning, with photos, chosen around what you want.') }}</p>
 <div class="row" style="margin-top:22px"><a class="btn" href="/start">{{ _('Create your profile') }}</a><a class="btn ghost" href="/#map">{{ _('See the map') }}</a></div>
 <div class="grid3">
-{% for p in people %}<div class="card"><h3>{{ p.gender }}, {{ p.age }}</h3><p>{{ [p.work_field, p.education_degree]|select|join(' · ') or _('Member') }}</p><p style="margin-top:10px">{% if p.income_status == 'verified' %}{{ badge(_('Income verified'), 'good') }} {% endif %}<a href="/intro/{{ p.code }}">{{ _('Ask to be introduced') }}</a></p></div>{% endfor %}
+{% for p in people %}<div class="card"><h3>{{ p.gender|t }}, {{ p.age }}</h3><p>{{ [p.work_field|t, p.education_degree|t]|select|join(' · ') or _('Member') }}</p><p style="margin-top:10px">{% if p.income_status == 'verified' %}{{ badge(_('Income verified'), 'good') }} {% endif %}<a href="/intro/{{ p.code }}">{{ _('Ask to be introduced') }}</a></p></div>{% endfor %}
 </div>
 </div></section>
 {% endblock %}

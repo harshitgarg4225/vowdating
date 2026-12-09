@@ -42,7 +42,7 @@ def dt(v):
     """A date for people in India. Times are stored in UTC, so a late-evening event is shown on the right day."""
     if isinstance(v, datetime):
         v = v + timedelta(hours=5, minutes=30)
-    return v.strftime("%d %b %Y") if v else ""
+    return i18n.day(v) if v else ""
 
 
 def badge(text, tone=None):
@@ -86,19 +86,25 @@ def js_text():
     return {w: i18n.gettext(w) for w in SCRIPT_WORDS if i18n.gettext(w) != w}
 
 
+def shown_as(options) -> dict:
+    """{stored value: what the reader sees} for the options that read differently in their language, for controls
+    that are drawn by a script (the chips for languages). What is stored stays in English."""
+    return {o: i18n.gettext(o) for o in options or [] if isinstance(o, str) and i18n.gettext(o) != o}
+
+
 def t(text):
     """A stored sentence (an option, a step's title) in the reader's language. Empty stays empty."""
     return i18n.gettext(text) if isinstance(text, str) and text else text
 
 
-templates.env.filters.update(inr=inr, dt=dt, discreet=discreet, t=t)
+templates.env.filters.update(inr=inr, dt=dt, discreet=discreet, t=t, tl=i18n.listed)
 def _globals():
     from . import geo, why
     from .onboarding import public_facts
     from .services.photos import photo_url
     return dict(choices=choices, settings=settings, asset_v=str(int(time.time())), badge=badge, photo_url=photo_url,
                 public_facts=public_facts, page_colour=PAGE, why_lines=why.lines, lang=i18n.current, text_dir=i18n.direction,
-                languages=i18n.LANGUAGES, lang_names=i18n.NAMES, lang_url=lang_url, js_text=js_text, cities_url="/api/cities.json?n=" + str(len(geo.SPOT)))
+                languages=i18n.LANGUAGES, lang_names=i18n.NAMES, lang_url=lang_url, js_text=js_text, shown_as=shown_as, cities_url="/api/cities.json?n=" + str(len(geo.SPOT)))
 
 
 templates.env.globals.update(_globals())

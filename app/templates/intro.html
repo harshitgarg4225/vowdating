@@ -4,17 +4,17 @@
 {% block content %}
 <section class="band"><div class="wrap narrow stack" style="gap:28px">
 <div><p class="eyebrow">{{ _('Ask for an introduction') }}</p>
-<h1 style="margin-top:8px">{% trans gender=p.gender, age=p.age, split=p.current_city.split(',')[0] %}{{ gender }}, {{ age }}, near {{ split }}{% endtrans %}</h1></div>
+<h1 style="margin-top:8px">{% trans gender=p.gender|t, age=p.age, split=p.current_city.split(',')[0] %}{{ gender }}, {{ age }}, near {{ split }}{% endtrans %}</h1></div>
 <div class="card">
 {% if p.is_demo %}<p style="margin-bottom:14px"><span class="demo-note">{{ _('Sample profile, not a real person.') }}</span></p>{% endif %}
 <ul class="facts">
-{% if p.work_field %}<li><b>{{ _('Works in:') }}</b> {{ p.work_field }}</li>{% endif %}
-{% if p.education_degree %}<li><b>{{ _('Education:') }}</b> {{ p.education_degree }}</li>{% endif %}
+{% if p.work_field %}<li><b>{{ _('Works in:') }}</b> {{ p.work_field|t }}</li>{% endif %}
+{% if p.education_degree %}<li><b>{{ _('Education:') }}</b> {{ p.education_degree|t }}</li>{% endif %}
 {% if p.height_cm %}<li>{% trans height_cm=p.height_cm %}<b>Height:</b> {{ height_cm }} cm{% endtrans %}</li>{% endif %}
-{% if p.diet %}<li><b>{{ _('Diet:') }}</b> {{ p.diet }}</li>{% endif %}
-{% if p.marital_status %}<li><b>{{ _('Marital status:') }}</b> {{ p.marital_status }}</li>{% endif %}
-{% if p.language %}<li><b>{{ _('Language:') }}</b> {{ p.language }}</li>{% endif %}
-{% if p.time_to_settle %}<li><b>{{ _('Time to settle:') }}</b> {{ p.time_to_settle }}</li>{% endif %}
+{% if p.diet %}<li><b>{{ _('Diet:') }}</b> {{ p.diet|t }}</li>{% endif %}
+{% if p.marital_status %}<li><b>{{ _('Marital status:') }}</b> {{ p.marital_status|t }}</li>{% endif %}
+{% if p.language %}<li><b>{{ _('Language:') }}</b> {{ p.language|discreet|tl }}</li>{% endif %}
+{% if p.time_to_settle %}<li><b>{{ _('Time to settle:') }}</b> {{ p.time_to_settle|t }}</li>{% endif %}
 <li><b>{{ _('Income:') }}</b> {{ _('Verified by the team') if p.income_status == 'verified' else _('Not yet verified') }}</li>
 </ul>
 </div>

@@ -7,7 +7,7 @@ import json
 
 from . import geo
 from .choices import DIET, F, FAMILY_TYPE, LANGUAGES, MARITAL, RELIGION, TOP_CITIES, WORK_FIELD
-from .i18n import _
+from .i18n import N_, _
 
 MAX_CRITERIA = 3
 EDU_RANK = {"Diploma": 0, "Bachelors": 1, "Masters": 2, "Professional (CA, CS, MBBS, LLB)": 2, "Doctorate": 3}
@@ -47,7 +47,7 @@ CRITERIA = {
 
 # criteria answered with two thumbs on one track instead of two number boxes
 RANGES = {
-    "age": dict(lo="min", hi="max", min=18, max=65, format="plain", unit="years"),
+    "age": dict(lo="min", hi="max", min=18, max=65, format="plain", say=N_("%(lo)s to %(hi)s years")),
     "height": dict(lo="min_cm", hi="max_cm", min=137, max=203, format="height", lo_label="4 ft 6 in", hi_label="6 ft 8 in"),
 }
 

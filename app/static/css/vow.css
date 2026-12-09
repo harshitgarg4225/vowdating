@@ -29,7 +29,8 @@ h3{font-size:1.35rem;font-weight:700;letter-spacing:-.025em;line-height:1.15}
    The system's own fonts draw them (Satoshi has Latin letters only). */
 html:not([lang=en]) :is(h1,h2,h3,legend,.q,.readout,.price,.btn,.choice,.opt,.svc b,.door b,.snap b,.tile b,.who h3,.site-foot strong){letter-spacing:0;line-height:1.3}
 html:not([lang=en]) h1{font-size:clamp(2.3rem,6.4vw,4.6rem)} html:not([lang=en]) .q{font-size:clamp(2rem,7.6vw,2.9rem)}
-html:not([lang=en]) body{line-height:1.6}
+html:not([lang=en]) body{line-height:1.6;overflow-wrap:anywhere}   /* one word can be as long as a line (Malayalam, Tamil): let it break */
+html:not([lang=en]) .rows :is(a,summary,.row-fixed) > span:first-child{min-width:0}
 html[lang=ur] body{font-family:'Noto Nastaliq Urdu','Jameel Noori Nastaleeq','Noto Naskh Arabic',var(--sans);line-height:1.9}
 /* Translations run longer than English, and several Indian languages build very long words. Nothing may push the page
    wider than the phone: words may break, buttons may wrap onto two lines, grid columns may shrink. */

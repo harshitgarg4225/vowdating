@@ -39,7 +39,7 @@
 {% if both %}
 <h2 class="sub first" id="yes">{{ _('You both said yes.') }}</h2>
 <div class="rows">
-{% for pk, introduced in both %}<a href="{{ here }}/match/{{ pk.id }}"><span><b>{{ pk.candidate.gender }}, {{ pk.candidate.age }}, {{ pk.candidate.current_city.split(',')[0] }}</b>{% if introduced %}{{ _('Introduced. Carry on from WhatsApp.') }}{% else %}{{ _('We are introducing the two of you on WhatsApp. It usually takes a day.') }}{% endif %}</span>{{ icon('arrow', 18) }}</a>
+{% for pk, introduced in both %}<a href="{{ here }}/match/{{ pk.id }}"><span><b>{{ pk.candidate.gender|t }}, {{ pk.candidate.age }}, {{ pk.candidate.current_city.split(',')[0] }}</b>{% if introduced %}{{ _('Introduced. Carry on from WhatsApp.') }}{% else %}{{ _('We are introducing the two of you on WhatsApp. It usually takes a day.') }}{% endif %}</span>{{ icon('arrow', 18) }}</a>
 {% endfor %}</div>
 {% endif %}
 

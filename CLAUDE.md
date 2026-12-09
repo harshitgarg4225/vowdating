@@ -6,9 +6,10 @@ Checklists for whoever (or whichever Claude session) changes this code next. Rec
 ## Before you finish any change
 
 1. `. .venv/bin/activate && python -m pytest -q` passes. The tests run the real routes in order and share one database, so a new test goes after the ones whose people it uses.
-2. Look at the page you changed in a browser at 390 px and 1280 px wide. Tests do not see layout.
-3. If you added a column, do nothing else: `app/db.py` adds missing columns at start-up. Never rename or drop one.
-4. Push to `main`. Railway deploys it. Check `/healthz` and the page you changed on the live site.
+2. Look at the page you changed in a browser at 390 px and 1280 px wide. Tests do not see layout. If you changed words or layout, look once more in a language with long words (`?lang=ta`) and in Urdu (`?lang=ur`, right to left) at 320 px: nothing may make the page scroll sideways.
+3. If you changed any text a person reads: `python scripts/i18n.py sync`, then `python scripts/i18n.py check`. A test fails when the list of sentences is stale.
+4. If you added a column, do nothing else: `app/db.py` adds missing columns at start-up. Never rename or drop one.
+5. Push to `main`. Railway deploys it. Check `/healthz` and the page you changed on the live site.
 
 ## Where things go
 
@@ -33,6 +34,13 @@ Checklists for whoever (or whichever Claude session) changes this code next. Rec
 | A picture, the app icon or the share image | drawn in code under `scripts/art/`; `python scripts/art/make.py` writes `app/static/img` |
 | A pair of colours a partner can tap | `PALETTES` in `app/routes/partner.py` (main colour, second colour); look at `/p/<slug>` in each new pair |
 | A public form | call `throttle.allow("name:" + throttle.who(request), limit, seconds)` before it does anything |
+| Text a person reads | Write it in English where it is shown: `{{ _("...") }}` or `{% trans %}...{% endtrans %}` in a template, `i18n._("... %(n)s", n=n)` in Python, `T('...')` in a script. Text held in data (options, questions, criteria) goes through the `t` filter where it is printed. Then `python scripts/i18n.py sync` |
+| A translation | `app/locales/<code>.json`: the English sentence, then that language. `python scripts/i18n.py todo <code>` lists what is missing; `check` must pass |
+| A language | one row in `LANGUAGES` in `app/i18n.py` and a file `app/locales/<code>.json` holding `{}` |
+| Plainer words for a label or option that is stored | `app/locales/en.json` (the stored value stays; only what is shown changes) |
+| A reason shown on a pick | a code in `app/why.py` (`in_common`), produced in `agents/recommender.py` or `agents/matchmaker.py`. Never store the sentence |
+| A phrase the wish reader should understand | `PHRASES`, `RELIGIONS` or `INTERESTS` in `agents/wish.py`, and a sentence in its test |
+| An idea the growth engine may propose | one row in `PLAYBOOK` in `agents/growth.py` |
 
 ## Rules that are easy to break
 
@@ -51,6 +59,10 @@ Checklists for whoever (or whichever Claude session) changes this code next. Rec
 - A page that tells a visitor whether a number or an email has an account (sign-in, reset) must answer the same either way.
 - Deleting a person is `services/erase.py`, run by a person who types the profile's code. If you add a table that copies a name or a number, scrub it there too.
 - Free text one member wrote is shown to another only through `discreet` (`_card.html`, `public_facts`).
+- What is stored and compared stays in English (`value="Woman"`, `p.gender == 'Woman'`); translate only where it is printed. Never wrap a compared or stored value in `_()`.
+- A sentence is written whole. Never join fragments (`n ~ ' ' ~ ('person' if n == 1 else 'people')`): other languages order words differently. Use `{% trans count=n %}...{% pluralize %}...{% endtrans %}` or `i18n._n`.
+- Inside `{% trans %}` only plain names are allowed; anything with a dot, a filter or a call goes in the opening tag (`{% trans n=items|length %}{{ n }} items{% endtrans %}`).
+- If a script can do it, a script does it. Claude is called only for what needs reading (a scan, a wish the word list cannot parse, an odd reply), once, with a cap in `agents/llm.py`.
 
 ## What failed before, so it is not tried again
 
@@ -59,6 +71,11 @@ Checklists for whoever (or whichever Claude session) changes this code next. Rec
 - **Styling a Leaflet marker's outer element**: Leaflet overwrites its transform. Put the shape on an inner `<span>` (see `map.js`).
 - **Loading fonts, map tiles or scripts from another site while testing here**: the build sandbox blocks them. Leaflet is vendored under `static/vendor`. Satoshi comes from Fontshare and map tiles from OpenStreetMap, so both only show on the live site; when taking pictures here, give the test browser a stand-in font for the Fontshare requests or you are judging system fonts.
 - **Copying Satoshi's files into the repository**: its licence is not an open one. Keep the Fontshare link.
+- **Parking the skip link at `left:-999px`**: on a right-to-left page that made the whole page scroll a thousand pixels sideways. It is parked above the page now.
+- **Adding one more thing to the header**: the language button with its name made the English header 25 px too wide at 360 px, and a longer button label ("Not for me") pushed a card 3 px wide. Run the width check in step 2 after any change to a header, a tab bar or a button label.
+- **Long labels in tabs and header buttons**: "Browse" in Tamil is two long words and pushed the tab bar off the screen. Tabs and the header button take one short word in every language.
+- **Faith-specific idioms in a translation** ("seven vows", "lavan"): members are of every faith. Translate the plain meaning.
+- **Gendered first-person verbs** in Hindi, Punjabi, Marathi and Urdu ("I would move" as a man would say it): members answer for themselves, so word such lines as a noun phrase that fits anyone.
 - **Three earlier looks** (flat burgundy and cream with a serif; navy-to-burgundy gradients with gold; then sand with lime and mint pops): the first two rejected by the owner, the third replaced by Beach Bliss. Do not drift back toward any of them.
 - **Using the Beach Bliss colours solid on big surfaces**: turquoise and sea green are dusty mid-tones, and a full card of either looks muddy. Big surfaces take the wash.
 - **Naming a small marker after a big component** (`.dot.svc` beside the `.svc` services tile): the marker picked up the tile's padding and grew to 44 px. Check a new class name is not already in the stylesheet.

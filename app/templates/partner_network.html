@@ -19,7 +19,7 @@
 <div class="teasers">
 {% for p, pts, why in cards %}
 <div class="card stack" style="gap:10px">
-<h3>{{ p.gender }}, {{ p.age }} · {{ p.current_city.split(',')[0] }}</h3>
+<h3>{{ p.gender|t }}, {{ p.age }} · {{ p.current_city.split(',')[0] }}</h3>
 <p>{{ [p.work_field, p.education_degree, p.marital_status]|select|join(' · ') }}</p>
 <p>{{ badge(_('Broker profile'), 'warn') if p.partner_id else badge(_('VOW profile')) }} {{ badge(_('Income verified'), 'good') if p.income_status == 'verified' else badge(_('Income not verified')) }} {{ badge(p.photos|length ~ ' photos') }}</p>
 {% if why %}<p class="fine">{{ why }}</p>{% endif %}

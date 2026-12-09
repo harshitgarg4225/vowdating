@@ -155,7 +155,7 @@ def my_services(request: Request, token: str, slug: str | None = None, db=Depend
     mine = db.query(VasEnquiry).filter(VasEnquiry.profile_id == m.id, VasEnquiry.status != "closed").order_by(VasEnquiry.id.desc()).all()
     cards = [dict(e=e, s=CATALOGUE.get(e.service) or dict(key=e.service, title=e.service), summary=vas.summary(e), stage=vas.stage(e),
                   pay=pay_block(db, brand, m, e) if e.status == "quoted" and e.quote_inr else None,
-                  about=f"{e.about.gender}, {e.about.age}, {e.about.current_city.split(',')[0]}" if e.about else "") for e in mine]
+                  about=f"{i18n.gettext(e.about.gender)}, {e.about.age}, {e.about.current_city.split(',')[0]}" if e.about else "") for e in mine]
     return render(request, "services.html", brand=brand, bare=True, m=m, here=f"{brand.base}/me/{m.token}", items=list(CATALOGUE.values()),
                   prices=vas.prices(db), mine=cards, stages=[label for _, label in vas.STAGES],
                   news=news(db, m, membership.allowance(db, m)), tab="you")

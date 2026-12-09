@@ -249,7 +249,8 @@ def map_page(request: Request, slug: str | None = None, db=Depends(get_db), user
         return go(brand, "/start")
     step = dict(key="map", title="May we show you on the map?", choice=True, optional=False,
                 help="As a dot with no name: your age, your kind of work and a rough area. No name, no photo, no number.",
-                fields=[choices.F("show", "Show me", "select", options=["Yes, show my pin", "No, keep me off the map"])])
+                fields=[choices.F("show", "Show me", "select",
+                                  options=[i18n.N_("Yes, show my dot"), i18n.N_("No, keep me off the map")])])
     return render(request, "wiz_step.html", brand=brand, bare=True, step=step, values={}, errors={}, progress=94,
                   back="/start/photos", skip="")
 

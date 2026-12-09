@@ -34,7 +34,7 @@ PARTNER_T = {"partners.html", "dash.html", "_table.html", "dash_base.html", "das
              "login.html", "reset.html", "_profile_form.html"}
 OWNER_T = {"setup.html", "forgot.html", "summary.html"}
 JOURNEY_PY = {"app/onboarding.py", "app/prefs.py", "app/why.py", "app/routes/onboard.py", "app/routes/member.py", "app/routes/own.py",
-              "app/membership.py", "app/text.py", "app/ui.py"}
+              "app/membership.py", "app/text.py", "app/ui.py", "app/i18n.py"}
 PARTNER_PY = {"app/routes/partner.py", "app/routes/biodata.py", "app/dash.py", "app/tenancy.py"}
 OWNER_PY = {"app/routes/admin.py", "app/routes/reports.py", "app/summary.py", "app/jobs.py", "app/track.py", "app/memory.py", "app/seed.py",
             "app/config.py", "app/db.py", "app/main.py", "app/services/rates.py", "app/services/erase.py", "app/services/sheets.py"}

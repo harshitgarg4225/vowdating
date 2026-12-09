@@ -8,7 +8,7 @@
 <header class="me-top">
 <p class="hello"><a href="{{ here }}/profile/{{ pk.id }}">{{ _('Back to the profile') }}</a></p>
 <h1>{{ _('What is wrong?') }}</h1>
-<p class="lede">{% trans gender=pk.candidate.gender, age=pk.candidate.age, split=pk.candidate.current_city.split(',')[0] %}About {{ gender }}, {{ age }}, {{ split }}. They are not told who reported them.{% endtrans %}</p>
+<p class="lede">{% trans gender=pk.candidate.gender|t, age=pk.candidate.age, split=pk.candidate.current_city.split(',')[0] %}About {{ gender }}, {{ age }}, {{ split }}. They are not told who reported them.{% endtrans %}</p>
 </header>
 {% if error %}<p class="flash bad" role="alert">{{ error|t }}</p>{% endif %}
 <form method="post" action="{{ here }}/report/{{ pk.id }}" class="card stack askform">

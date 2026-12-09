@@ -228,7 +228,8 @@ def match(request: Request, token: str, pick_id: int, slug: str | None = None, d
         Pick.viewer_id == cand.id, Pick.candidate_id == m.id, Pick.action == "interested").first()
     if not both:
         return up(request, "/match/")
-    place = {"scroll": ("/explore", "Back to my scroll"), "map": ("/map", "Back to the map")}.get(pick.source, ("", "Back to my picks"))
+    place = {"scroll": ("/explore", i18n.N_("Back to the list")), "map": ("/map", i18n.N_("Back to the map"))}.get(
+        pick.source, ("", i18n.N_("Back to today")))
     return render(request, "match.html", brand=brand_for(request, db, slug, m, user), bare=True, m=m, cand=cand, pick_id=pick.id,
                   same=daily.shared(m, cand)[:3], back=request.url.path.rsplit("/match/", 1)[0] + place[0], back_label=place[1])
 
@@ -337,7 +338,8 @@ def one_profile(request: Request, token: str, pick_id: int, slug: str | None = N
     pick = db.get(Pick, pick_id)
     if not pick or pick.viewer_id != m.id:
         raise HTTPException(404)
-    back = {"scroll": ("/explore", "Back to my scroll"), "map": ("/map", "Back to the map")}.get(pick.source, ("", "Back to today"))
+    back = {"scroll": ("/explore", i18n.N_("Back to the list")), "map": ("/map", i18n.N_("Back to the map"))}.get(
+        pick.source, ("", i18n.N_("Back to today")))
     return render(request, "profile_one.html", brand=brand_for(request, db, slug, m, user), bare=True, m=m, pk=pick,
                   same=daily.shared(m, pick.candidate)[:2], back=back, tab="map" if pick.source == "map" else "")
 

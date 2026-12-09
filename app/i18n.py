@@ -119,6 +119,28 @@ def N_(text: str) -> str:
     return text
 
 
+MONTHS = [N_("Jan"), N_("Feb"), N_("Mar"), N_("Apr"), N_("May"), N_("Jun"), N_("Jul"), N_("Aug"), N_("Sep"), N_("Oct"), N_("Nov"), N_("Dec")]
+
+
+def day(d) -> str:
+    """A date as people write it, "09 Dec 2026", with the month in the reader's language."""
+    return f"{d.day:02d} {gettext(MONTHS[d.month - 1])} {d.year}" if d else ""
+
+
+def listed(text: str) -> str:
+    """A stored list ("Hindi, English"; "Roka; Hindi; This month") with each part in the reader's language. Parts
+    that are not ours to translate (a city, a company, what someone typed) stay as they are."""
+    if not isinstance(text, str) or not text:
+        return text
+    whole = gettext(text)
+    if whole != text:
+        return whole
+    for sep in ("; ", ", "):
+        if sep in text:
+            return sep.join(gettext(part) for part in text.split(sep))
+    return text
+
+
 def choose(asked: str = "", cookie: str = "", accept: str = "") -> str:
     """Which language a request should get. `accept` is the browser's Accept-Language header."""
     for code in (asked, cookie):

@@ -8,6 +8,7 @@ from datetime import date
 from . import geo
 from .choices import PLAN_KINDS
 from .models import Partner, Plan, Profile, Vendor, now
+from .onboarding import SAMPLE_ABOUT
 
 
 def ensure_plans(db, partner_id=None):
@@ -60,7 +61,7 @@ def seed_demo(db):
                        height_cm=158 + (i * 3) % 14 if gender == "Woman" else 170 + (i * 3) % 16,
                        smoke="No", drink="Occasionally" if i % 3 else "No", relocation="Open to relocate",
                        kundli_matters="No" if i % 2 else "Yes", manglik="No", family_type="Nuclear",
-                       about="Made-up profile, here so you can see how the map and dashboard look.",
+                       about=SAMPLE_ABOUT,
                        lat=lat, lng=lng, show_on_map=True, status="active",
                        income_status="verified" if verified else "unverified",
                        consent_at=now(), is_demo=True, source="web"))

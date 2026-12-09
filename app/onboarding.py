@@ -5,6 +5,7 @@ from the biodata, each on its own screen and each skippable, offered after the p
 already seen their first picks. Order here is the order people see.
 """
 from .choices import PROFILE_FIELDS
+from .i18n import N_, _
 from .text import discreet
 
 FIELD = {f["name"]: f for f in PROFILE_FIELDS}
@@ -89,9 +90,29 @@ SHOWN = ["height_cm", "religion", "caste", "marital_status", "diet", "smoke", "d
          "brothers", "sisters", "language", "hometown", "kundli_matters", "manglik", "own_home", "own_car"]
 
 
+# What every sample profile says about itself (seed.py). It is stored on the live site in these words, so the words a
+# member reads are set in app/locales (en.json rewords it; the other languages translate it).
+SAMPLE_ABOUT = N_("Made-up profile, here so you can see how the map and dashboard look.")
+
+# What a card calls each answer when another member reads it: a few words about that person, not the question we asked
+# them ("Works at", not "Where you work"). Every answer in SHOWN has one.
+FACT = {
+    "height_cm": N_("Height"), "religion": N_("Religion"), "caste": N_("Community"), "marital_status": N_("Marital status"),
+    "diet": N_("Food"), "smoke": N_("Smoking"), "drink": N_("Drinking"), "education_degree": N_("Highest degree"),
+    "college": N_("College"), "work_field": N_("Kind of work"), "designation": N_("Job title"), "company": N_("Works at"),
+    "annual_income_lpa": N_("Yearly income"), "time_to_settle": N_("Wants to marry"), "relocation": N_("Moving cities"),
+    "staying_after_marriage": N_("After marriage"), "family_type": N_("Family"), "living_with_parents": N_("Lives with parents"),
+    "father_occupation": N_("Father's work"), "mother_occupation": N_("Mother's work"), "brothers": N_("Brothers"),
+    "sisters": N_("Sisters"), "language": N_("Language"), "hometown": N_("Home town"), "kundli_matters": N_("Kundli matters"),
+    "manglik": N_("Manglik"), "own_home": N_("Own home"), "own_car": N_("Own car"),
+}
+
+
 def public_facts(profile) -> list:
     """What another member may read about this person: everything useful, never the name,
-    the number, the email, the birth details or the exact place."""
+    the number, the email, the birth details or the exact place. -> [(label, value)], both still in English where
+    they are stored answers (the card translates them); height and income are sentences, so they are made here in
+    the reader's language."""
     out = []
     for name in SHOWN:
         v = getattr(profile, name)
@@ -99,10 +120,11 @@ def public_facts(profile) -> list:
             continue
         if name == "height_cm":
             inches = round(v / 2.54)
-            v = f"{inches // 12} ft {inches % 12} in"
+            v = _("%(ft)s ft %(inch)s in", ft=inches // 12, inch=inches % 12)
         elif name == "annual_income_lpa":
-            v = f"{v:g} LPA" + (" (verified)" if profile.income_status == "verified" else "")
+            v = _("₹%(lakh)s lakh a year, verified", lakh=f"{v:g}") if profile.income_status == "verified" else \
+                _("₹%(lakh)s lakh a year", lakh=f"{v:g}")
         elif isinstance(v, str):
             v = discreet(v)                       # a number typed into "designation" is not a way around the introduction
-        out.append((FIELD[name]["label"].replace(" (cm)", "").replace(" (LPA)", "").rstrip("?"), v))
+        out.append((FACT.get(name) or FIELD[name]["label"].rstrip("?"), v))
     return out

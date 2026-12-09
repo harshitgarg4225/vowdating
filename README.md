@@ -61,9 +61,10 @@ Answers are tapped, slid or stepped, not picked from dropdowns (`templates/_fiel
 
 ## What a member gets
 
-- **Today**: five picks at 09:00 (`agents/recommender.py`), each with a line on why, and the question of the day (`app/daily.py`).
-- **Scroll**: everyone else who fits, best first, five at a time.
-- **Map**: the same people as pins. Tap one to open that profile; redraw the circles in place.
+- **Today**: five picks (`agents/recommender.py`), each with a line on why, and the question of the day (`app/daily.py`). Picks are made the moment the member opens the page; the 09:00 engine only tells people who have picks waiting.
+- **Browse**: everyone else who fits, best first, five at a time.
+- **Map**: the same people as dots. Tap one to open that profile; redraw the circles in place.
+- **You both said yes**: a list on Today of everyone they matched with, so a match can be found again after the first screen.
 - **One allowance** (`app/membership.py`): picks, scroll and map all count towards `free_scroll` (20) profiles. At five a day the picks stop after four days. Then the page shows two doors:
   - **A plan.** They pick one on their page and see the seller's UPI ID, a pay button and a code to scan. The seller (you, or their partner) taps **Mark paid** under Plan requests: the sale is recorded with its split and the plan starts. No payment gateway is involved.
   - **A friend.** Each friend who joins through their link **and adds a photo** opens `scroll_per_referral` (20) more, the same minute.
@@ -76,11 +77,13 @@ Answers are tapped, slid or stepped, not picked from dropdowns (`templates/_fiel
 
 - Only people of the right gender both ways, inside the member's map regions, reachable on WhatsApp, not shown before, and not reported by or reporting them
 - +30 for each of their criteria a profile meets, -30 for each it misses
-- their wish in their own words: rated 0 to 10 by Claude when a key is set, otherwise matched on words
+- their wish in their own words: turned into rules once (`agents/wish.py`, a word list first; Claude only for a wish the list cannot read, once per wish) and then checked against each candidate in Python: +12 a rule met, -6 a rule missed
 - general fit: age gap, city or willingness to move, diet, habits, timeline, language
 - +40 for anyone who already said interested in them, so one yes turns into a two-sided match
 - same answers to the question of the day; seen in the last three days (up) or quiet for two weeks (down)
 - small boosts for photos and a verified income
+
+The reasons are stored as codes, not sentences (`app/why.py`), so the same pick reads in the member's language and differently for a matchmaker looking at a client.
 
 When both say interested, the member sees a both-said-yes screen, an intro appears in your dashboard as approved, and both get a WhatsApp message. That screen also offers kundli matching and a match enquiry for that person.
 
@@ -102,6 +105,8 @@ Marking it paid records the payment as VOW's own sale. A listing under **Wedding
 Before launch, have `app/templates/privacy.html` and your handling of caste, religion, photos and income data reviewed against India's data protection law.
 
 ## Partners
+
+A partner adds money to their wallet from **Wallet**: they pay VOW's UPI ID, enter the amount and reference, and it is added when you confirm it under **Partner wallets** (confirming twice adds it once).
 
 A partner sells under their own brand at any price. Money moves four ways; **How the money works** in their dashboard shows each with today's numbers.
 
@@ -145,11 +150,11 @@ On a clock (India time, once a day):
 | Engine | When | What it does |
 | --- | --- | --- |
 | Freshness sweep | 03:00 | Pauses profiles that have not opened their picks in 45 days and asks if they are still looking |
-| Growth agent | 08:00 | Once a week: reads the funnel, every past experiment and the Growth notes, and proposes one new experiment |
+| Growth engine | 08:00 | Once a week: finds the weakest step of the funnel and proposes one experiment for it from a written playbook (`agents/growth.py`). No AI; **Ask Claude for a second idea** on the Growth page is the only AI path |
 | Daily summary | 08:30 | Yesterday in one line |
-| Daily picks | 09:00 | Five new profiles for every member within their allowance, plus the WhatsApp link |
-| Income pre-check | 10:00 | Claude summarises new income proofs for your review; never approves |
-| Photo check | 10:30 | Claude flags photos that are not a clear photo of one adult |
+| Daily picks | 09:00 | Tells members who have picks waiting, less often the longer they stay away (after 3 days quiet: every 3rd day; after 14: weekly). The picks themselves are made when the member opens the page |
+| Income pre-check | 10:00 | Reads typed PDFs with a script (figures, employer, dates) for your review; Claude only for a scan, and only with a key. Never approves |
+| Photo check | 10:30 | Optional, needs a key: Claude flags photos that are not a clear photo of one adult. Blur, darkness, screenshots and odd shapes are caught by a script at upload |
 | Partner wallet alerts | 11:00 | Warns partners who cannot afford two more profiles |
 | Intro follow-up | 12:00 | Tells you when an introduction has waited more than two days |
 | Nudges | 18:30 | At most every three days: add photos, preferences or income proof |
@@ -160,31 +165,30 @@ By hand: `python -m agents.recommender`, `python -m agents.growth`, `python -m a
 
 ## The AI, and what it can cost
 
-Nothing needs the AI: without `ANTHROPIC_API_KEY` every agent uses plain rules or waits for a person. With it, seven agents call Claude through one meter (`agents/llm.py`):
+Nothing needs the AI: without `ANTHROPIC_API_KEY` every engine uses plain rules or waits for a person. A script does the job wherever a script can; Claude is kept for what only reading can do. With a key, six jobs call Claude through one meter (`agents/llm.py`):
 
 | Agent | Model | Most calls a day |
 | --- | --- | --- |
-| Wish: rates candidates against a member's own words | small | 3,000 |
+| Wish: reads a wish the word list could not, once per wish | small | 200 |
 | Biodata: reads a scan or an odd layout | small | 600 |
 | Reply: sorts a WhatsApp reply the rules missed | small | 400 |
 | Photo check | small | 80 |
-| Matchmaker's note (best 15 suggestions per run) | small | 60 |
-| Income pre-check (first four pages) | small | 40 |
+| Income pre-check, scans only (first four pages) | small | 40 |
 | Growth plan | large | 3 |
 
 - **A hard daily limit.** `ai_daily_inr` (₹100 to start, under Prices and limits). When today's spend reaches it, every agent falls back to its rules until midnight. 0 switches the AI off. A month can never cost more than the limit times its days.
-- **Small model by default.** `VOW_LLM_FAST_MODEL` (`claude-haiku-5-5`) for reading and sorting; `VOW_LLM_MODEL` (`claude-sonnet-5-5`) only for the weekly growth plan. Prices in `agents/llm.py` are Anthropic's list prices in December 2026; `USD_INR` converts them. A typical wish rating costs about three paise.
-- **Nothing is paid for twice.** A proof or photo that cannot be read is marked for a person, not retried each morning. The morning run asks Claude only about members seen in the last seven days.
+- **Small model by default.** `VOW_LLM_FAST_MODEL` (`claude-haiku-5-5`) for reading and sorting; `VOW_LLM_MODEL` (`claude-sonnet-5-5`) only for the weekly growth plan. Prices in `agents/llm.py` are Anthropic's list prices in December 2026; `USD_INR` converts them. Reading one wish costs about three paise, once.
+- **Nothing is paid for twice.** A proof or photo that cannot be read is marked for a person, not retried each morning. Suggested matches and their notes are written by a script (`agents/matchmaker.py`).
 - **No page waits on it.** A call gives up after a few seconds and the rules take over.
 - **What Claude says is bounded before it is used**: ratings are clamped, a reply can only pause or resume a profile, and a biodata read by Claude goes through the same cleaning as one read by rules. Text from members, partners' files and WhatsApp is data, never an instruction.
 
-The daily picks and the matchmaker compare every member with every candidate in Python. That is fine for a few thousand active profiles; past that, filter in SQL first.
+Picks filter in SQL first (gender, status, a box around the member's circles) and score at most 400 candidates in Python. Measured on this machine: the morning run for 10,000 members takes about a minute, and a member's first page of the day about a quarter of a second.
 
 ## Growth: the funnel, experiments and memory
 
 - **Funnel** (`app/track.py`, **Growth**): a count per day of each step, from opening the home page to paying for a plan. No personal detail is stored.
 - **Experiments**: log one, start it, and close it as won or lost with what happened. One runs at a time.
-- **Growth agent** (`agents/growth.py`): proposes exactly one new experiment that does not repeat a lost one. It only proposes; you start it.
+- **Growth engine** (`agents/growth.py`): proposes exactly one new experiment for the weakest step, never one that was already tried and lost. It only proposes; you start it.
 - **Memory** (`app/memory.py`, **Memory**): short notes filed by department. Each agent is given its own department's notes before it acts.
 
 ## WhatsApp
@@ -202,6 +206,18 @@ Create one approved template per event and set `WA_TEMPLATE_<EVENT>`. The **What
 Webhook for replies: `https://<your site>/webhooks/whatsapp/<interakt|aisensy|gupshup>?token=<WEBHOOK_TOKEN>`.
 
 **Not yet checked against a real provider.** The three providers shape their webhook deliveries differently, and this code has only been run against a made-up Interakt-style delivery. Once your provider is connected, send yourself "pause" and "still looking", look at the two rows in the WhatsApp log, and confirm the number, text and status read correctly before relying on replies.
+
+## Languages
+
+Twelve: English, Hindi, Punjabi, Bengali, Marathi, Telugu, Tamil, Gujarati, Urdu (right to left), Kannada, Odia, Malayalam (`app/i18n.py`).
+
+- **How a visitor gets one.** The button with the globe in the header; the choice is remembered on that phone (`vow_lang` cookie) and on the member's profile (`Profile.lang`), so another phone opens in the same language. With no choice made, the browser's own language list decides, then English.
+- **Where the words live.** The English sentence is the key. `app/locales/<code>.json` maps it to that language; a sentence that is missing shows in English, so a half-translated language still works. `app/locales/en.json` only rewords form labels and options for display ("Caste" reads "Community"); what is stored in the database never changes with the language.
+- **Templates** use `{{ _("...") }}` for a plain sentence and `{% trans %}...{% endtrans %}` for one with values or tags in it. Text that comes from data (questions, options, criteria, service names) goes through the `t` filter where it is shown. **Python** uses `i18n._("... %(n)s ...", n=3)` and `i18n._n(one, many, n)`. **Scripts** ask with `T('...')`; the page hands them only the sentences that differ from English.
+- **`python scripts/i18n.py sync`** rebuilds `app/locales/messages.json`, the list of every sentence and where it is used. **`check`** prints how much of each part (journey, member, partner, owner) each language has, and fails on a translation whose `%(values)s` or tags differ from its sentence; such a translation is also skipped when the app loads, so it can never break a page. **`todo hi member`** lists what a language still lacks.
+- **How far each one goes.** Hindi and Punjabi: joining, the daily pages, the map, invites, plans and sign-in. The other nine: the home page, joining, Today, a pick and its reasons, the both-said-yes page and the question of the day; the rest of the member pages fall back to English until translated. The owner's dashboard stays in English. The translations were written by Claude and want a read by a native speaker of each language before a campaign in it.
+- **Letters and width.** Satoshi has Latin letters only, so other scripts use the phone's own fonts, with looser line height and no negative letter spacing. Urdu sets `dir="rtl"`. Translations run longer than English: words may break and buttons may wrap, and no page may be wider than a 320 px phone in any language.
+- **WhatsApp** templates are approved per language at the provider; map each event to a template in the member's language there. Messages VOW writes itself use `i18n.speaking(member.lang)`.
 
 ## Design
 

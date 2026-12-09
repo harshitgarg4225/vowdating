@@ -45,7 +45,7 @@ def shown(f, v) -> str:
     if f["name"] == "annual_income_lpa":
         return i18n._("₹%(lakh)s lakh a year", lakh=f"{v:g}")
     if f["name"] == "dob":
-        return v.strftime("%d %b %Y")
+        return i18n.day(v)
     return str(v)
 
 
