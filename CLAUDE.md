@@ -9,7 +9,8 @@ Checklists for whoever (or whichever Claude session) changes this code next. Rec
 2. Look at the page you changed in a browser at 390 px and 1280 px wide. Tests do not see layout. If you changed words or layout, look once more in a language with long words (`?lang=ta`) and in Urdu (`?lang=ur`, right to left) at 320 px: nothing may make the page scroll sideways. Then let the script look at every page: `python scripts/pagecheck.py width http://127.0.0.1:8000 --member <token>` (twelve languages, one pixel above every breakpoint, language menu open) must find 0, and after a change of words `python scripts/pagecheck.py words ... --lang hi` must list only names.
 3. If you changed any text a person reads: `python scripts/i18n.py sync`, then `python scripts/i18n.py check`. A test fails when the list of sentences is stale.
 4. If you added a column, do nothing else: `app/db.py` adds missing columns at start-up. Never rename or drop one.
-5. Push to `main`. Railway deploys it. Check `/healthz` and the page you changed on the live site.
+5. Before a release that adds a column or a table, or changes a query, run the tests once more on an empty Postgres database (`TEST_DATABASE_URL=postgresql://... python -m pytest -q`) and rehearse the start on old rows (`scripts/rehearse.py`; its first lines say how).
+6. Push to `main`. Railway deploys it, and keeps the old version serving if `/healthz` does not answer. Check `/healthz` and the page you changed on the live site.
 
 ## Where things go
 
@@ -82,6 +83,7 @@ Checklists for whoever (or whichever Claude session) changes this code next. Rec
 - **Letting the links in the wide header wrap**: between 861 and 965 px every English link broke onto two lines, and in Tamil the squeezed language button opened its menu off the screen. The header now shows the links that fit on one line and drops the rest (`.site-head nav`); do not give it `flex-wrap` without the clipping, or a fixed height.
 - **Left and right in the stylesheet**: in Urdu the language button sat beside the logo, options were left-aligned, sliders drew their bar at one end and the thumbs at the other, "+91" read "91+", and a soft circle parked at `left:-4%` made every member page scroll sideways on a tablet (a right-to-left page scrolls to the left, so only that side counts). See the rule above.
 - **Walking through the product only as a free member**: someone on a paid plan read "Monthly plan, to 29 Dec" on Hindi pages. When checking a language, also put the test member on a plan (`plan_kind`, `plan_until`); the language test does.
+- **Trusting tests that start from an empty SQLite file**: production is Postgres, which is stricter, and its rows were written by older versions, so a new column is NULL in every one of them. Nothing broke, but nothing had checked either. Step 5 does: the same tests on Postgres, then this version opened page by page on a database the live version filled.
 - **Measuring the language menu closed**: a closed menu takes no room, so a menu that would open off the screen passed every width check. `pagecheck.py` opens it first.
 - **Faith-specific idioms in a translation** ("seven vows", "lavan"): members are of every faith. Translate the plain meaning.
 - **Gendered first-person verbs** in Hindi, Punjabi, Marathi and Urdu ("I would move" as a man would say it): members answer for themselves, so word such lines as a noun phrase that fits anyone.
