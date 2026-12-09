@@ -82,10 +82,10 @@ p{margin:0} a{color:inherit;text-decoration-thickness:2px;text-underline-offset:
 .site-head nav{display:flex;align-items:center;gap:6px 26px}
 /* the language switch: a pill that opens a short menu, each language in its own letters */
 details.lang{position:relative;margin:0 0 0 auto;padding:0;background:none;border-radius:0}
-details.lang summary{display:inline-flex;align-items:center;gap:7px;min-height:42px;padding:0 14px;border-radius:999px;background:#fff;font-weight:700;font-size:.94rem;letter-spacing:0}
+details.lang summary{display:inline-flex;align-items:center;gap:7px;min-height:42px;padding:0 14px;border-radius:999px;background:#fff;color:var(--ink);font-weight:700;font-size:.94rem;letter-spacing:0}
 details.lang summary::after{display:none}
 .langmenu{position:absolute;z-index:70;right:0;top:48px;display:grid;grid-template-columns:1fr 1fr;gap:2px;width:max-content;max-width:calc(100vw - 32px);padding:8px;border-radius:22px;background:#fff;box-shadow:var(--lift)}
-.langmenu a{padding:11px 16px;border-radius:14px;text-decoration:none;font-weight:500;line-height:1.3}
+.langmenu a{padding:11px 16px;border-radius:14px;color:var(--ink);text-decoration:none;font-weight:500;line-height:1.3}   /* the pill is white wherever it sits, so its words are always ink: on the dark dashboard menu they were white on white */
 .langmenu a:hover{background:var(--primary-soft)} .langmenu a[aria-current]{background:var(--ink);color:#fff;font-weight:700}
 .site-head nav + .lang,.site-head .lang + nav{margin-left:0}
 [dir=rtl] .langmenu{right:auto;left:0}

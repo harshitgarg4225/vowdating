@@ -29,7 +29,6 @@
 "You said no.": "ଆପଣ ନା କହିଲେ।",
 "You said yes.": "ଆପଣ ହଁ କହିଲେ।",
 "Your pages": "ଆପଣଙ୍କ ପୃଷ୍ଠା",
-"%(lo_value)s to %(hi_value)s": "%(lo_value)s ରୁ %(hi_value)s",
 "Choose": "ବାଛନ୍ତୁ",
 "Cities to tap": "ସହର ବାଛିବାକୁ ଟ୍ୟାପ୍ କରନ୍ତୁ",
 "Common answers": "ସାଧାରଣ ଉତ୍ତର",
@@ -539,7 +538,6 @@
 "Main": "ମୁଖ୍ୟ",
 "Runs on VOW": "VOW ଉପରେ ଚାଲେ",
 "Skip to content": "ସିଧା ପୃଷ୍ଠାକୁ ଯାଆନ୍ତୁ",
-"Team and partner login": "ଟିମ୍ ଓ ପାର୍ଟନର ଲଗଇନ୍",
 "The map": "ମାନଚିତ୍ର",
 "Wedding services": "ବାହାଘର ସେବା",
 "Create your profile": "ଆପଣଙ୍କ ପ୍ରୋଫାଇଲ୍ ତିଆରି କରନ୍ତୁ",
@@ -628,7 +626,6 @@
 "Question of the day": "ଆଜିର ପ୍ରଶ୍ନ",
 "Questions people ask.": "ଲୋକେ ପ୍ରାୟ ପଚାରନ୍ତି।",
 "Say yes, get introduced": "ହଁ କୁହନ୍ତୁ, ପରିଚୟ ପାଆନ୍ତୁ",
-"See how partners work": "ଦେଖନ୍ତୁ ପାର୍ଟନରମାନେ କେମିତି କାମ କରନ୍ତି",
 "See who fits": "ଦେଖନ୍ତୁ କିଏ ମେଳ ଖାଉଛି",
 "See who is nearby": "ଦେଖନ୍ତୁ ପାଖରେ କିଏ ଅଛନ୍ତି",
 "Show on the map": "ମାନଚିତ୍ରରେ ଦେଖାନ୍ତୁ",
@@ -816,5 +813,7 @@
 "No, keep me off the map": "ନା, ମୋତେ ମାନଚିତ୍ରରେ ଦେଖାନ୍ତୁ ନାହିଁ",
 "Yes, show my dot": "ହଁ, ମୋ ବିନ୍ଦୁ ଦେଖାନ୍ତୁ",
 "%(lo)s to %(hi)s cm": "%(lo)s ରୁ %(hi)s ସେ.ମି.",
-"%(n)s cm": "%(n)s ସେ.ମି."
+"%(n)s cm": "%(n)s ସେ.ମି.",
+"Team and matchmaker login": "ଟିମ୍ ଓ ମ୍ୟାଚମେକର ଲଗଇନ୍",
+"See how matchmakers work": "ଦେଖନ୍ତୁ ମ୍ୟାଚମେକରମାନେ କେମିତି କାମ କରନ୍ତି"
 }

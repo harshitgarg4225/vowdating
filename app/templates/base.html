@@ -37,7 +37,7 @@
 {% if bare %}<p class="fine app-foot"><a href="{{ brand.base }}/privacy">{{ _('How we handle your details') }}</a></p>
 {% else %}<footer class="site-foot"><div class="wrap">
 <div><strong>{{ brand.name }}</strong>{{ brand.tagline|t }}{% if not brand.is_platform %}<br>{{ _('Runs on VOW') }}{% endif %}</div>
-<div><a href="{{ brand.base }}/privacy">{{ _('How we handle your details') }}</a><br><a href="/login">{{ _('Team and partner login') }}</a></div>
+<div><a href="{{ brand.base }}/privacy">{{ _('How we handle your details') }}</a><br><a href="/login">{{ _('Team and matchmaker login') }}</a></div>
 </div></footer>{% endif %}
 <script>window.VOW_T={{ js_text()|tojson }};function T(s,v){var t=window.VOW_T[s]||s;return v?t.replace(/%\((\w+)\)s/g,function(m,k){return v[k]}):t}</script>
 <script src="/static/js/controls.js?v={{ asset_v }}"></script>

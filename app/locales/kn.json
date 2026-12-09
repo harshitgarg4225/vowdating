@@ -29,7 +29,6 @@
 "You said no.": "ನೀವು ಬೇಡ ಎಂದಿರಿ.",
 "You said yes.": "ನೀವು ಸರಿ ಎಂದಿರಿ.",
 "Your pages": "ನಿಮ್ಮ ಪುಟಗಳು",
-"%(lo_value)s to %(hi_value)s": "%(lo_value)s ರಿಂದ %(hi_value)s",
 "Choose": "ಆರಿಸಿ",
 "Cities to tap": "ನಗರ ಆರಿಸಲು ಟ್ಯಾಪ್ ಮಾಡಿ",
 "Common answers": "ಸಾಮಾನ್ಯ ಉತ್ತರಗಳು",
@@ -539,7 +538,6 @@
 "Main": "ಮುಖ್ಯ",
 "Runs on VOW": "VOW ಮೇಲೆ ನಡೆಯುತ್ತದೆ",
 "Skip to content": "ನೇರವಾಗಿ ಪುಟಕ್ಕೆ ಹೋಗಿ",
-"Team and partner login": "ತಂಡ ಮತ್ತು ಪಾರ್ಟ್ನರ್ ಲಾಗಿನ್",
 "The map": "ನಕ್ಷೆ",
 "Wedding services": "ಮದುವೆ ಸೇವೆಗಳು",
 "Create your profile": "ನಿಮ್ಮ ಪ್ರೊಫೈಲ್ ಮಾಡಿ",
@@ -628,7 +626,6 @@
 "Question of the day": "ಇಂದಿನ ಪ್ರಶ್ನೆ",
 "Questions people ask.": "ಜನ ಕೇಳುವ ಪ್ರಶ್ನೆಗಳು.",
 "Say yes, get introduced": "ಸರಿ ಎನ್ನಿ, ಪರಿಚಯ ಪಡೆಯಿರಿ",
-"See how partners work": "ಪಾರ್ಟ್ನರ್‌ಗಳು ಹೇಗೆ ಕೆಲಸ ಮಾಡುತ್ತಾರೆ ನೋಡಿ",
 "See who fits": "ಯಾರು ಹೊಂದುತ್ತಾರೆ ನೋಡಿ",
 "See who is nearby": "ಹತ್ತಿರದಲ್ಲಿ ಯಾರಿದ್ದಾರೆ ನೋಡಿ",
 "Show on the map": "ನಕ್ಷೆಯಲ್ಲಿ ತೋರಿಸಿ",
@@ -816,5 +813,7 @@
 "No, keep me off the map": "ಬೇಡ, ನನ್ನನ್ನು ನಕ್ಷೆಯಲ್ಲಿ ತೋರಿಸಬೇಡಿ",
 "Yes, show my dot": "ಹೌದು, ನನ್ನ ಚುಕ್ಕೆ ತೋರಿಸಿ",
 "%(lo)s to %(hi)s cm": "%(lo)s ರಿಂದ %(hi)s ಸೆಂ.ಮೀ.",
-"%(n)s cm": "%(n)s ಸೆಂ.ಮೀ."
+"%(n)s cm": "%(n)s ಸೆಂ.ಮೀ.",
+"Team and matchmaker login": "ತಂಡ ಮತ್ತು ಮ್ಯಾಚ್‌ಮೇಕರ್ ಲಾಗಿನ್",
+"See how matchmakers work": "ಮ್ಯಾಚ್‌ಮೇಕರ್‌ಗಳು ಹೇಗೆ ಕೆಲಸ ಮಾಡುತ್ತಾರೆ ನೋಡಿ"
 }

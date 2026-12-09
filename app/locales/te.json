@@ -29,7 +29,6 @@
 "You said no.": "మీరు వద్దన్నారు.",
 "You said yes.": "మీరు సరే అన్నారు.",
 "Your pages": "మీ పేజీలు",
-"%(lo_value)s to %(hi_value)s": "%(lo_value)s నుండి %(hi_value)s",
 "Choose": "ఎంచుకోండి",
 "Cities to tap": "నగరం ఎంచుకోవడానికి ట్యాప్ చేయండి",
 "Common answers": "సాధారణ జవాబులు",
@@ -539,7 +538,6 @@
 "Main": "ప్రధాన",
 "Runs on VOW": "VOW పై నడుస్తుంది",
 "Skip to content": "నేరుగా పేజీకి వెళ్లండి",
-"Team and partner login": "టీమ్, పార్టనర్ లాగిన్",
 "The map": "మ్యాప్",
 "Wedding services": "పెళ్లి సేవలు",
 "Create your profile": "మీ ప్రొఫైల్ తయారు చేయండి",
@@ -628,7 +626,6 @@
 "Question of the day": "నేటి ప్రశ్న",
 "Questions people ask.": "అందరూ అడిగే ప్రశ్నలు.",
 "Say yes, get introduced": "సరే అనండి, పరిచయం పొందండి",
-"See how partners work": "పార్టనర్లు ఎలా పని చేస్తారో చూడండి",
 "See who fits": "ఎవరు సరిపోతారో చూడండి",
 "See who is nearby": "దగ్గర్లో ఎవరున్నారో చూడండి",
 "Show on the map": "మ్యాప్‌లో చూపించండి",
@@ -816,5 +813,7 @@
 "No, keep me off the map": "వద్దు, నన్ను మ్యాప్ లో చూపించవద్దు",
 "Yes, show my dot": "అవును, నా చుక్కను చూపించండి",
 "%(lo)s to %(hi)s cm": "%(lo)s నుండి %(hi)s సెం.మీ.",
-"%(n)s cm": "%(n)s సెం.మీ."
+"%(n)s cm": "%(n)s సెం.మీ.",
+"Team and matchmaker login": "టీమ్, మ్యాచ్‌మేకర్ లాగిన్",
+"See how matchmakers work": "మ్యాచ్‌మేకర్లు ఎలా పని చేస్తారో చూడండి"
 }

@@ -29,7 +29,6 @@
 "You said no.": "আপনি না বলেছেন।",
 "You said yes.": "আপনি হ্যাঁ বলেছেন।",
 "Your pages": "আপনার পাতা",
-"%(lo_value)s to %(hi_value)s": "%(lo_value)s থেকে %(hi_value)s",
 "Choose": "বেছে নিন",
 "Cities to tap": "শহর বাছতে ট্যাপ করুন",
 "Common answers": "সাধারণ উত্তর",
@@ -539,7 +538,6 @@
 "Main": "মূল",
 "Runs on VOW": "VOW-তে চলে",
 "Skip to content": "সরাসরি পাতায় যান",
-"Team and partner login": "টিম ও পার্টনার লগইন",
 "The map": "ম্যাপ",
 "Wedding services": "বিয়ের পরিষেবা",
 "Create your profile": "আপনার প্রোফাইল বানান",
@@ -628,7 +626,6 @@
 "Question of the day": "আজকের প্রশ্ন",
 "Questions people ask.": "লোকে যা জিজ্ঞেস করেন।",
 "Say yes, get introduced": "হ্যাঁ বলুন, আলাপ হোক",
-"See how partners work": "দেখুন পার্টনাররা কীভাবে কাজ করেন",
 "See who fits": "দেখুন কে মেলে",
 "See who is nearby": "দেখুন কাছাকাছি কে আছেন",
 "Show on the map": "ম্যাপে দেখান",
@@ -816,5 +813,7 @@
 "No, keep me off the map": "না, আমাকে ম্যাপে দেখাবেন না",
 "Yes, show my dot": "হ্যাঁ, আমার বিন্দু দেখান",
 "%(lo)s to %(hi)s cm": "%(lo)s থেকে %(hi)s সেমি",
-"%(n)s cm": "%(n)s সেমি"
+"%(n)s cm": "%(n)s সেমি",
+"Team and matchmaker login": "টিম ও ঘটক লগইন",
+"See how matchmakers work": "দেখুন ঘটকরা কীভাবে কাজ করেন"
 }

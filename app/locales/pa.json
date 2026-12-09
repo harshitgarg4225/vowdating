@@ -29,7 +29,6 @@
 "You said no.": "ਤੁਸੀਂ ਨਾਂਹ ਕਿਹਾ।",
 "You said yes.": "ਤੁਸੀਂ ਹਾਂ ਕਿਹਾ।",
 "Your pages": "ਤੁਹਾਡੇ ਪੇਜ",
-"%(lo_value)s to %(hi_value)s": "%(lo_value)s ਤੋਂ %(hi_value)s",
 "Choose": "ਚੁਣੋ",
 "Cities to tap": "ਸ਼ਹਿਰ ਚੁਣਨ ਲਈ ਟੈਪ ਕਰੋ",
 "Common answers": "ਆਮ ਜਵਾਬ",
@@ -575,7 +574,6 @@
 "Main": "ਮੁੱਖ",
 "Runs on VOW": "VOW 'ਤੇ ਚੱਲਦਾ ਹੈ",
 "Skip to content": "ਸਿੱਧੇ ਪੇਜ 'ਤੇ ਜਾਓ",
-"Team and partner login": "ਟੀਮ ਅਤੇ ਪਾਰਟਨਰ ਲੌਗਇਨ",
 "The map": "ਨਕਸ਼ਾ",
 "Wedding services": "ਵਿਆਹ ਦੀਆਂ ਸੇਵਾਵਾਂ",
 "Ask to be introduced": "ਜਾਣ-ਪਛਾਣ ਲਈ ਕਹੋ",
@@ -710,7 +708,6 @@
 "Question of the day": "ਅੱਜ ਦਾ ਸਵਾਲ",
 "Questions people ask.": "ਲੋਕ ਅਕਸਰ ਪੁੱਛਦੇ ਹਨ।",
 "Say yes, get introduced": "ਹਾਂ ਕਹੋ, ਜਾਣ-ਪਛਾਣ ਪਾਓ",
-"See how partners work": "ਦੇਖੋ ਪਾਰਟਨਰ ਕਿਵੇਂ ਕੰਮ ਕਰਦੇ ਹਨ",
 "See who fits": "ਦੇਖੋ ਕੌਣ ਮੇਲ ਖਾਂਦਾ ਹੈ",
 "See who is nearby": "ਦੇਖੋ ਨੇੜੇ-ਤੇੜੇ ਕੌਣ ਹੈ",
 "Show on the map": "ਨਕਸ਼ੇ 'ਤੇ ਦਿਖਾਓ",
@@ -850,7 +847,6 @@
 "Carry on as %(first_name)s.": "%(first_name)s ਵਜੋਂ ਜਾਰੀ ਰੱਖੋ।",
 "Check WhatsApp.": "WhatsApp ਦੇਖੋ।",
 "If that number has a profile, its link is on the way.": "ਜੇ ਉਸ ਨੰਬਰ 'ਤੇ ਕੋਈ ਪ੍ਰੋਫ਼ਾਈਲ ਹੈ, ਤਾਂ ਉਸ ਦਾ ਲਿੰਕ ਭੇਜਿਆ ਜਾ ਰਿਹਾ ਹੈ।",
-"New here? <a href=\"%(base)s/start\">Create your profile</a>. On the team, or a partner? <a href=\"/login\">Log in here</a>.": "ਇੱਥੇ ਨਵੇਂ ਹੋ? <a href=\"%(base)s/start\">ਆਪਣੀ ਪ੍ਰੋਫ਼ਾਈਲ ਬਣਾਓ</a>। ਟੀਮ ਵਿੱਚ ਹੋ, ਜਾਂ ਪਾਰਟਨਰ? <a href=\"/login\">ਇੱਥੇ ਲੌਗ ਇਨ ਕਰੋ</a>।",
 "Nothing arrived? The number may be different from the one you joined with. <a href=\"%(base)s/signin\">Try another number</a>.": "ਕੁਝ ਨਹੀਂ ਆਇਆ? ਹੋ ਸਕਦਾ ਹੈ ਇਹ ਨੰਬਰ ਉਸ ਨੰਬਰ ਤੋਂ ਵੱਖਰਾ ਹੋਵੇ ਜਿਸ ਨਾਲ ਤੁਸੀਂ ਜੁੜੇ ਸੀ। <a href=\"%(base)s/signin\">ਦੂਜਾ ਨੰਬਰ ਅਜ਼ਮਾਓ</a>।",
 "Open your profile": "ਆਪਣੀ ਪ੍ਰੋਫ਼ਾਈਲ ਖੋਲ੍ਹੋ",
 "Open your profile · %(name)s": "ਆਪਣੀ ਪ੍ਰੋਫ਼ਾਈਲ ਖੋਲ੍ਹੋ · %(name)s",
@@ -1213,5 +1209,8 @@
 "No, keep me off the map": "ਨਹੀਂ, ਮੈਨੂੰ ਨਕਸ਼ੇ 'ਤੇ ਨਾ ਦਿਖਾਓ",
 "Yes, show my dot": "ਹਾਂ, ਮੇਰੀ ਬਿੰਦੀ ਦਿਖਾਓ",
 "%(lo)s to %(hi)s cm": "%(lo)s ਤੋਂ %(hi)s ਸੈਂਟੀਮੀਟਰ",
-"%(n)s cm": "%(n)s ਸੈਂਟੀਮੀਟਰ"
+"%(n)s cm": "%(n)s ਸੈਂਟੀਮੀਟਰ",
+"Team and matchmaker login": "ਟੀਮ ਅਤੇ ਮੈਚਮੇਕਰ ਲੌਗਇਨ",
+"See how matchmakers work": "ਦੇਖੋ ਮੈਚਮੇਕਰ ਕਿਵੇਂ ਕੰਮ ਕਰਦੇ ਹਨ",
+"New here? <a href=\"%(base)s/start\">Create your profile</a>. On the team, or a matchmaker? <a href=\"/login\">Log in here</a>.": "ਇੱਥੇ ਨਵੇਂ ਹੋ? <a href=\"%(base)s/start\">ਆਪਣੀ ਪ੍ਰੋਫ਼ਾਈਲ ਬਣਾਓ</a>। ਟੀਮ ਵਿੱਚ ਹੋ, ਜਾਂ ਮੈਚਮੇਕਰ ਹੋ? <a href=\"/login\">ਇੱਥੇ ਲੌਗ ਇਨ ਕਰੋ</a>।"
 }

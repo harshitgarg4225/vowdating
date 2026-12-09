@@ -29,7 +29,6 @@
 "You said no.": "तुम्ही नाही म्हटले.",
 "You said yes.": "तुम्ही हो म्हटले.",
 "Your pages": "तुमची पाने",
-"%(lo_value)s to %(hi_value)s": "%(lo_value)s ते %(hi_value)s",
 "Choose": "निवडा",
 "Cities to tap": "शहर निवडण्यासाठी टॅप करा",
 "Common answers": "नेहमीची उत्तरे",
@@ -539,7 +538,6 @@
 "Main": "मुख्य",
 "Runs on VOW": "VOW वर चालते",
 "Skip to content": "थेट पानावर जा",
-"Team and partner login": "टीम आणि पार्टनर लॉगिन",
 "The map": "नकाशा",
 "Wedding services": "लग्नाच्या सेवा",
 "Create your profile": "तुमची प्रोफाइल बनवा",
@@ -628,7 +626,6 @@
 "Question of the day": "आजचा प्रश्न",
 "Questions people ask.": "लोक नेहमी विचारतात.",
 "Say yes, get introduced": "हो म्हणा, ओळख मिळवा",
-"See how partners work": "पार्टनर कसे काम करतात ते पाहा",
 "See who fits": "कोण जुळते ते पाहा",
 "See who is nearby": "जवळपास कोण आहे ते पाहा",
 "Show on the map": "नकाशावर दाखवा",
@@ -816,5 +813,7 @@
 "No, keep me off the map": "नाही, मला नकाशावर दाखवू नका",
 "Yes, show my dot": "हो, माझा ठिपका दाखवा",
 "%(lo)s to %(hi)s cm": "%(lo)s ते %(hi)s सेमी",
-"%(n)s cm": "%(n)s सेमी"
+"%(n)s cm": "%(n)s सेमी",
+"Team and matchmaker login": "टीम आणि मॅचमेकर लॉगिन",
+"See how matchmakers work": "मॅचमेकर कसे काम करतात ते पाहा"
 }

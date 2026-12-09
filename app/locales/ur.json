@@ -29,7 +29,6 @@
 "You said no.": "آپ نے نہیں کہا۔",
 "You said yes.": "آپ نے ہاں کہا۔",
 "Your pages": "آپ کے صفحات",
-"%(lo_value)s to %(hi_value)s": "%(lo_value)s سے %(hi_value)s",
 "Choose": "منتخب کریں",
 "Cities to tap": "شہر چننے کے لیے ٹیپ کریں",
 "Common answers": "عام جوابات",
@@ -539,7 +538,6 @@
 "Main": "مرکزی",
 "Runs on VOW": "VOW پر چلتا ہے",
 "Skip to content": "سیدھے صفحے پر جائیں",
-"Team and partner login": "ٹیم اور پارٹنر لاگ اِن",
 "The map": "نقشہ",
 "Wedding services": "شادی کی خدمات",
 "Create your profile": "اپنا پروفائل بنائیں",
@@ -628,7 +626,6 @@
 "Question of the day": "آج کا سوال",
 "Questions people ask.": "لوگ اکثر پوچھتے ہیں۔",
 "Say yes, get introduced": "ہاں کہیں، تعارف پائیں",
-"See how partners work": "دیکھیں پارٹنرز کیسے کام کرتے ہیں",
 "See who fits": "دیکھیں کون میل کھاتا ہے",
 "See who is nearby": "دیکھیں آس پاس کون ہے",
 "Show on the map": "نقشے پر دکھائیں",
@@ -816,5 +813,7 @@
 "No, keep me off the map": "نہیں، مجھے نقشے پر نہ دکھائیں",
 "Yes, show my dot": "ہاں، میرا نقطہ دکھائیں",
 "%(lo)s to %(hi)s cm": "%(lo)s سے %(hi)s سینٹی میٹر",
-"%(n)s cm": "%(n)s سینٹی میٹر"
+"%(n)s cm": "%(n)s سینٹی میٹر",
+"Team and matchmaker login": "ٹیم اور میچ میکر لاگ اِن",
+"See how matchmakers work": "دیکھیں میچ میکرز کیسے کام کرتے ہیں"
 }
