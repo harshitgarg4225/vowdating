@@ -349,6 +349,7 @@ fieldset{border:0;padding:0;margin:0 0 34px} legend{padding:0;margin-bottom:16px
 .marks{display:flex;flex-wrap:wrap;gap:6px}
 .why{padding:14px 16px;border-radius:20px;background:var(--primary-soft);color:var(--ink)}
 .why b{display:block;margin-bottom:2px;font-weight:900;letter-spacing:-.02em}
+.why span{display:block} .why span + span{margin-top:3px}
 .same{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
 .same li{padding:7px 14px;border-radius:99px;background:var(--accent-soft);color:var(--ink);font-size:.94rem}
 .about{color:var(--muted)}

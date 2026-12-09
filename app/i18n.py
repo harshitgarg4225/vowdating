@@ -1,0 +1,131 @@
+"""Languages. Every sentence the product shows goes through here and comes back in the reader's language.
+
+    _("Create your profile")                                   a plain sentence
+    _("%(n)s of %(m)s profiles left", n=1, m=16)               with values (a real percent sign is written %%)
+    _n("%(n)s friend joined", "%(n)s friends joined", n)       one or many
+
+The English sentence is the key. app/locales/<code>.json maps it to that language; a sentence that is not there yet
+is shown in English, so a half-translated language still works. en.json exists only to reword a stored value for
+display. Templates use the same catalogue through Jinja's own {% trans %} and _() (see ui.py).
+
+The language of a request is kept in a context variable, set by the middleware in main.py from, in order:
+?lang=xx in the address (which is then remembered in a cookie), the cookie, the browser's own list, English.
+Code that runs outside a request (a morning engine writing to a member) wraps itself in `speaking(code)`.
+
+This module imports nothing from the app, so anything may import it.
+"""
+import contextvars
+import json
+import os
+from contextlib import contextmanager
+
+# code, the language's own name (shown in the switch), its English name. Order: English, then by number of speakers
+# in India, with Punjabi moved up next to Hindi because VOW started there.
+LANGUAGES = [("en", "English", "English"), ("hi", "हिन्दी", "Hindi"), ("pa", "ਪੰਜਾਬੀ", "Punjabi"), ("bn", "বাংলা", "Bengali"),
+             ("mr", "मराठी", "Marathi"), ("te", "తెలుగు", "Telugu"), ("ta", "தமிழ்", "Tamil"), ("gu", "ગુજરાતી", "Gujarati"),
+             ("ur", "اردو", "Urdu"), ("kn", "ಕನ್ನಡ", "Kannada"), ("or", "ଓଡ଼ିଆ", "Odia"), ("ml", "മലയാളം", "Malayalam")]
+CODES = [code for code, _, _ in LANGUAGES]
+NAMES = {code: own for code, own, _ in LANGUAGES}
+RTL = {"ur"}                       # written right to left; base.html sets dir="rtl" for these
+COOKIE = "vow_lang"
+HERE = os.path.join(os.path.dirname(__file__), "locales")
+
+_lang = contextvars.ContextVar("vow_lang", default="en")
+CATALOG: dict[str, dict] = {}
+
+
+def load():
+    """Read every catalogue from disk. Called once at import; tests call it again after writing a file."""
+    CATALOG.clear()
+    for code in CODES:
+        path = os.path.join(HERE, code + ".json")
+        try:
+            with open(path, encoding="utf-8") as f:
+                CATALOG[code] = {k: v for k, v in json.load(f).items() if isinstance(v, str) and v}
+        except (OSError, ValueError):
+            CATALOG[code] = {}
+
+
+def current() -> str:
+    return _lang.get()
+
+
+def use(code: str):
+    """Switch this request (or task) to a language. -> a token for `reset`."""
+    return _lang.set(code if code in CODES else "en")
+
+
+def reset(token):
+    _lang.reset(token)
+
+
+@contextmanager
+def speaking(code: str):
+    """`with speaking("pa"): ...` for code that writes to one person outside their own request."""
+    token = use(code or "en")
+    try:
+        yield
+    finally:
+        reset(token)
+
+
+def direction() -> str:
+    return "rtl" if current() in RTL else "ltr"
+
+
+def gettext(text: str) -> str:
+    """The sentence in the current language, or itself. This is what Jinja calls."""
+    return CATALOG.get(current(), {}).get(text, text)
+
+
+def ngettext(one: str, many: str, n) -> str:
+    try:
+        single = int(n) == 1
+    except (TypeError, ValueError):
+        single = False
+    return gettext(one if single else many)
+
+
+def _(text: str, **values) -> str:
+    """For Python code: translate, then fill in the values. The result is plain text; a template escapes it as usual."""
+    out = gettext(text)
+    try:
+        return out % values if values else out.replace("%%", "%")
+    except (KeyError, ValueError, TypeError):            # a translation with a broken placeholder must never break a page
+        return text % values if values else text.replace("%%", "%")
+
+
+def _n(one: str, many: str, n, **values) -> str:
+    out = ngettext(one, many, n)
+    values.setdefault("n", n)
+    try:
+        return out % values
+    except (KeyError, ValueError, TypeError):
+        return (one if n == 1 else many) % values
+
+
+def N_(text: str) -> str:
+    """Marks a sentence that is stored now and translated later, where it is shown (step titles, option lists)."""
+    return text
+
+
+def choose(asked: str = "", cookie: str = "", accept: str = "") -> str:
+    """Which language a request should get. `accept` is the browser's Accept-Language header."""
+    for code in (asked, cookie):
+        if code in CODES:
+            return code
+    for part in (accept or "").split(","):
+        code = part.split(";")[0].strip().lower().split("-")[0]
+        if code in CODES:
+            return code
+    return "en"
+
+
+def coverage(code: str, keys) -> float:
+    """How much of `keys` this language has, 0..1."""
+    keys = list(keys)
+    have = CATALOG.get(code, {})
+    return 1.0 if code == "en" or not keys else sum(1 for k in keys if k in have) / len(keys)
+
+
+load()

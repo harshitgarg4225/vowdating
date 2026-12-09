@@ -7,6 +7,7 @@ import json
 
 from . import geo
 from .choices import DIET, F, FAMILY_TYPE, LANGUAGES, MARITAL, RELIGION, TOP_CITIES, WORK_FIELD
+from .i18n import _
 
 MAX_CRITERIA = 3
 EDU_RANK = {"Diploma": 0, "Bachelors": 1, "Masters": 2, "Professional (CA, CS, MBBS, LLB)": 2, "Doctorate": 3}
@@ -73,40 +74,60 @@ def save(profile, items):
     profile.pref_criteria = json.dumps(items[:MAX_CRITERIA])
 
 
-def describe(c) -> str:
-    """One criterion in plain words, for the member, the matchmaker and the 'why this pick' line."""
+def feet(cm) -> str:
+    inches = round(cm / 2.54)
+    return _("%(ft)s ft %(inch)s in", ft=inches // 12, inch=inches % 12)
+
+
+def phrase(c):
+    """One criterion as a few words that sit inside a sentence, in the reader's language: "age 26 to 32", "vegetarian",
+    "works in tech". None when the member picked the criterion but has not filled it in yet."""
     k = c.get("key")
     if k == "age" and c.get("min"):
-        return f"Age {c['min']} to {c['max']}"
+        return _("age %(lo)s to %(hi)s", lo=c["min"], hi=c.get("max") or c["min"])
     if k == "city" and c.get("mode"):
-        return f"Lives in {c.get('cities')}" if c["mode"] == "These cities" and c.get("cities") else c["mode"]
+        if c["mode"] == "These cities" and c.get("cities"):
+            return _("lives in %(cities)s", cities=c["cities"])
+        return {"Same city as me": _("same city as me"), "My city, or willing to move here": _("my city, or willing to move here"),
+                "These cities": None}.get(c["mode"], c["mode"])
     if k == "religion" and c.get("religion"):
-        return c["religion"] + (", same community" if c.get("same_community") else "")
+        return _(c["religion"]) + (_(", same community") if c.get("same_community") else "")
     if k == "education" and c.get("min"):
-        return f"{c['min']} or higher"
+        return _("%(level)s or higher", level=_(c["min"]))
     if k == "work" and c.get("field"):
-        return f"Works in {c['field'].lower()}"
+        return _("works in %(field)s", field=_(c["field"]).lower())
     if k == "income" and c.get("min_lpa"):
-        return f"Earns {c['min_lpa']} LPA or more"
+        return _("earns ₹%(lakh)s lakh a year or more", lakh=f"{c['min_lpa']:g}" if isinstance(c["min_lpa"], float) else c["min_lpa"])
     if k == "height" and (c.get("min_cm") or c.get("max_cm")):
-        return "Height " + " to ".join(f"{c[x]} cm" for x in ("min_cm", "max_cm") if c.get(x))
+        if c.get("min_cm") and c.get("max_cm"):
+            return _("height %(lo)s to %(hi)s", lo=feet(c["min_cm"]), hi=feet(c["max_cm"]))
+        return _("height %(lo)s or more", lo=feet(c["min_cm"])) if c.get("min_cm") else _("height up to %(hi)s", hi=feet(c["max_cm"]))
     if k == "diet" and c.get("diet"):
-        return c["diet"]
+        return _(c["diet"]).lower()
     if k == "habits" and c.get("rule"):
-        return c["rule"]
+        return {"A non-smoker": _("a non-smoker"), "A non-drinker": _("a non-drinker"), "Both": _("neither smokes nor drinks")}.get(c["rule"], c["rule"])
     if k == "marital" and c.get("status"):
-        return c["status"]
+        return _(c["status"]).lower()
     if k == "language" and c.get("language"):
-        return f"Speaks {c['language']}"
+        return _("speaks %(language)s", language=_(c["language"]))
     if k == "family" and c.get("type"):
-        return f"{c['type']} family"
+        return _("%(kind)s family", kind=_(c["type"]).lower())
     if k == "kundli" and c.get("rule"):
-        return c["rule"]
-    return CRITERIA[k][0] + " (not set yet)"
+        return {"Should not be manglik": _("should not be manglik"), "Should be manglik": _("should be manglik"),
+                "Kundli must match": _("kundli must match")}.get(c["rule"], c["rule"])
+    return None
+
+
+def describe(c) -> str:
+    """One criterion on a line of its own, for the member's own page and the dashboard: "Age 26 to 32"."""
+    said = phrase(c)
+    if said is None:
+        return _("%(what)s (not set yet)", what=_(CRITERIA[c.get("key")][0]))
+    return said[:1].upper() + said[1:]
 
 
 def is_set(c) -> bool:
-    return not describe(c).endswith("(not set yet)")
+    return phrase(c) is not None
 
 
 def _city(p):
@@ -207,4 +228,6 @@ def describe_region(r) -> str:
     """One circle in plain words: "30 km around Patiala"."""
     city = geo.nearest(r["lat"], r["lng"])
     away = round(geo.km(r["lat"], r["lng"], *geo.SPOT[city.lower()]))
-    return f"{r['km']} km around {city}" if away <= 12 else f"{r['km']} km around a spot {away} km from {city}"
+    if away <= 12:
+        return _("%(km)s km around %(city)s", km=r["km"], city=city)
+    return _("%(km)s km around a spot %(away)s km from %(city)s", km=r["km"], away=away, city=city)

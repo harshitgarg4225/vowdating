@@ -18,7 +18,7 @@
 <div class="pick-body">
 {% if p.income_status == 'verified' or p.is_demo %}<p class="marks">{% if p.income_status == 'verified' %}{{ badge('Income verified', 'good') }}{% endif %}{% if p.is_demo %}{{ badge('Demo profile', 'muted') }}{% endif %}</p>{% endif %}
 {% if blur and p.photos %}<p class="fine">Their photos are blurred until you add yours.</p>{% endif %}
-{% if why %}<p class="why"><b>Why this pick</b>{{ why }}</p>{% endif %}
+{% set said = why_lines(why) %}{% if said %}<div class="why"><b>Why this pick</b>{% for line in said %}<span>{{ line }}</span>{% endfor %}</div>{% endif %}
 {% if same %}<ul class="same" aria-label="You answered the same">{% for question, choice in same %}<li>You both said <b>{{ choice }}</b></li>{% endfor %}</ul>{% endif %}
 <ul class="facts">{% for label, value in public_facts(p) %}<li><b>{{ label }}:</b> {{ value }}</li>{% endfor %}</ul>
 {% if p.about %}<p class="about">{{ p.about|discreet }}</p>{% endif %}

@@ -1,7 +1,7 @@
 """The one place the agents talk to the Claude API, and the meter on what that costs. Needs ANTHROPIC_API_KEY.
 
-Two models. Reading and sorting (wishes, photos, income proofs, biodatas, WhatsApp replies, the matchmaker's notes)
-goes to the small fast one. Judgement (the weekly growth plan) goes to the larger one. Change them with
+Two models. Reading and sorting (a wish in another language, scanned income proofs and biodatas, WhatsApp replies
+the rules did not understand) goes to the small fast one. Judgement (the weekly growth plan) goes to the larger one. Change them with
 VOW_LLM_FAST_MODEL and VOW_LLM_MODEL.
 
 Every call is written to ai_calls with the tokens it used and what that cost. Before a call, today's total is
@@ -29,12 +29,11 @@ UNLISTED = (10.0, 50.0)
 
 # what each agent is for, and the most calls it may make in a day (the rupee limit applies on top)
 JOBS = {
-    "wish": ("Rates how well each candidate fits a member's wish in their own words", 3000),
+    "wish": ("Reads a wish the script could not (another language, say) into plain rules, once per wish", 200),
     "photo": ("Checks that a new photo is a clear picture of one adult", 80),
     "income": ("Pre-reads an income proof for the person who approves it", 40),
     "biodata": ("Reads a scanned or oddly laid out biodata a partner uploaded", 600),
     "reply": ("Sorts a WhatsApp reply the plain rules did not understand", 400),
-    "match": ("Writes the matchmaker's two-sentence note on a suggested pair", 60),
     "growth": ("Proposes one growth experiment a week", 3),
     "other": ("Anything else", 50),
 }

@@ -107,12 +107,15 @@ class Profile(Base):
     # what they want: up to three criteria (JSON list) and, or instead, one thing in their own words
     pref_criteria = Column(Text, default="")
     pref_unique = Column(Text, default="")
+    pref_unique_rules = Column(Text, default="")         # the wish read into plain rules, once (agents/wish.py)
 
     # private link (/me/<token>) that works as the member's login
     token = Column(String(40), default=new_token, index=True)
     referred_by = S(8)                                    # code of the member who invited them
     last_seen_at = Column(DateTime, nullable=True)
     last_nudge_at = Column(DateTime, nullable=True)
+    picks_told_at = Column(DateTime, nullable=True)      # when the morning "someone new to see" message last went out
+    lang = S(5)                                          # the language they read and are written to in (app/i18n.py)
     wa_opt_out = Column(Boolean, default=False)           # replied STOP
     wa_fails = Column(Integer, default=0)                 # sends in a row that failed
     wa_unreachable = Column(Boolean, default=False)       # three failures: stop messaging and stop showing them

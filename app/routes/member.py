@@ -67,7 +67,7 @@ def seen_now(request, db, m):
 def waiting_for(db, m) -> int:
     """People who fit this member and have not been shown to them yet."""
     from agents import recommender
-    return len(recommender.candidates(db, m)) if m.status != "paused" else 0
+    return recommender.waiting(db, m)
 
 
 def question_state(db, m) -> dict:

@@ -296,14 +296,16 @@ def network_pool(db, partner_id):
 
 @router.get("/network")
 def network(request: Request, looking: str = "", city: str = "", client: int = 0, db=Depends(get_db), user=Depends(partner_required)):
-    from agents import recommender
+    from agents import recommender, wish
+    from .. import why as _why
     mine = db.query(Profile).filter(Profile.partner_id == user.partner_id).order_by(Profile.full_name).all()
     for_client = next((c for c in mine if c.id == client), None)
     people = network_pool(db, user.partner_id).all()
     if for_client:
         people = [p for p in people if recommender.fits(for_client, p)]
-        scored = sorted(((recommender.rate(for_client, p, set(), {}), p) for p in people), key=lambda t: -t[0][0])
-        cards = [(p, pts, why) for (pts, why), p in scored]
+        rules = wish.rules_for(db, for_client)
+        scored = sorted(((recommender.rate(for_client, p, set(), rules), p) for p in people), key=lambda t: -t[0][0])
+        cards = [(p, pts, _why.text(reasons, neutral=True)) for (pts, reasons), p in scored]
     else:
         if looking in choices.GENDER:
             people = [p for p in people if p.gender == looking]

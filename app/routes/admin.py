@@ -912,8 +912,7 @@ def matches(request: Request, db=Depends(get_db), user=Depends(admin_required)):
                 [act(s.capitalize(), f"/admin/matches/{m.id}", status=s) for s in ("sent", "accepted", "declined") if s != m.status])
             for m in db.query(Match).order_by(Match.status.desc(), Match.score.desc()).limit(300)]
     run = form("", "/admin/matches/run", [F("top", "Suggestions per person", "number", min=1, max=10)], "Suggest matches",
-               {"top": 3}, "Runs the matchmaker agent over active profiles. It proposes pairs with reasons; you decide what to send."
-               + ("" if settings.anthropic_api_key else " Add ANTHROPIC_API_KEY for a written note on each pair."))
+               {"top": 3}, "Runs the matchmaker over active profiles. It proposes pairs with its reasons; you decide what to send.")
     return page(request, user, "Matches", forms=[run],
                 tables=[table("Suggested pairs", ["Person", "Match", "Score", "Why", "Status"], rows, "No suggestions yet.")])
 
@@ -922,7 +921,7 @@ def matches(request: Request, db=Depends(get_db), user=Depends(admin_required)):
 async def matches_run(request: Request, db=Depends(get_db), user=Depends(admin_required)):
     from agents import matchmaker
     top = as_int((await request.form()).get("top"), 1, 10) or 3
-    made = matchmaker.run(db, top=top, use_llm=bool(settings.anthropic_api_key))
+    made = matchmaker.run(db, top=top)
     return back(request, "/matches", f"{made} new suggestions.")
 
 

@@ -57,11 +57,11 @@ def lines(*parts):
 
 templates.env.filters.update(inr=inr, dt=dt, discreet=discreet)
 def _globals():
-    from . import geo
+    from . import geo, why
     from .onboarding import public_facts
     from .services.photos import photo_url
     return dict(choices=choices, settings=settings, asset_v=str(int(time.time())), badge=badge, photo_url=photo_url,
-                public_facts=public_facts, page_colour=PAGE, cities_url="/api/cities.json?n=" + str(len(geo.SPOT)))
+                public_facts=public_facts, page_colour=PAGE, why_lines=why.lines, cities_url="/api/cities.json?n=" + str(len(geo.SPOT)))
 
 
 templates.env.globals.update(_globals())

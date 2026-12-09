@@ -25,9 +25,7 @@ def _picks(db):
 
 
 def _income(db):
-    from agents import income_verifier, llm
-    if not llm.available():
-        return "skipped: ANTHROPIC_API_KEY not set"
+    from agents import income_verifier
     return income_verifier.precheck(db)
 
 
@@ -68,12 +66,13 @@ JOBS = [
      "proposes one new experiment a week. Never repeats one that lost.", _growth),
     ("daily_summary", "Daily summary", time(8, 30), "Adds up yesterday in one line: new profiles, who matched whom (by "
      "code), money and what is waiting for you. The full page is Daily summary.", _summary),
-    ("daily_picks", "Daily picks", time(9, 0), f"Chooses {settings.picks_per_day} new profiles for every member from their "
-     "top criteria and sends the WhatsApp link.", _picks),
-    ("income_precheck", "Income pre-check", time(10, 0), "Claude reads new income proofs and writes a summary, so your "
-     "review takes seconds. It never approves anything.", _income),
-    ("photo_check", "Photo check", time(10, 30), "Claude looks at new photos and flags ones that are not a clear photo "
-     "of one adult.", _upkeep("photos")),
+    ("daily_picks", "Daily picks", time(9, 0), f"Tells each member who has someone new to see, with their link. The "
+     f"{settings.picks_per_day} picks are chosen the moment they open it. People who have stopped opening hear less often.", _picks),
+    ("income_precheck", "Income pre-check", time(10, 0), "Reads new income proofs and writes a summary, so your review takes "
+     "seconds: a script for typed PDFs, Claude only for scans and photos. It never approves anything.", _income),
+    ("photo_check", "Photo check", time(10, 30), "Optional, needs the AI key. Every photo is already measured by a script the "
+     "moment it is uploaded (blurry, dark, a screenshot). This asks Claude the one thing a script cannot see: is it one adult?",
+     _upkeep("photos")),
     ("nudges", "Finish-your-profile nudges", time(18, 30), "Reminds people, at most every three days, to add photos, "
      "preferences or income proof.", _upkeep("nudges")),
     ("wallet_alerts", "Partner wallet alerts", time(11, 0), "Warns partners whose wallet cannot cover two more profiles.",
