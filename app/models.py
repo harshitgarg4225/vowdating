@@ -331,6 +331,7 @@ class Pick(Base):
     action = Column(String(12), default="")               # "" | interested | pass
     source = Column(String(8), default="pick")            # pick (the daily five) | scroll | map (opened from a pin)
     acted_at = Column(DateTime, nullable=True)
+    matched_told = Column(Boolean, default=False)         # they said yes too, and this member has been told so on a page
     viewer = relationship("Profile", foreign_keys=[viewer_id])
     candidate = relationship("Profile", foreign_keys=[candidate_id])
 
@@ -368,6 +369,20 @@ class Unlock(Base):
     owner_share_inr = Column(Integer, default=0)
     created_at = Column(DateTime, default=now)
     profile = relationship("Profile")
+
+
+class WalletTopup(Base):
+    """A partner says they have paid VOW to fill their wallet. A person at VOW checks the money arrived and
+    confirms it, which adds the wallet entry; nothing reaches the wallet on the partner's word alone."""
+    __tablename__ = "wallet_topups"
+    id = Column(Integer, primary_key=True)
+    partner_id = Column(Integer, ForeignKey("partners.id"), nullable=False, index=True)
+    amount_inr = Column(Integer, nullable=False)
+    reference = S(80)
+    status = Column(String(10), default="new")            # new | confirmed | dropped
+    created_at = Column(DateTime, default=now)
+    decided_at = Column(DateTime, nullable=True)
+    partner = relationship("Partner")
 
 
 class WalletEntry(Base):

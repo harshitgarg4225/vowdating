@@ -5,6 +5,7 @@
 <section class="wiz">
 <div class="bar" role="progressbar" aria-valuenow="{{ progress }}" aria-valuemin="0" aria-valuemax="100" aria-label="How far along you are"><span style="width:{{ progress }}%"></span></div>
 <form method="post" action="{{ brand.base }}/start/{{ step.key }}" class="stack" style="gap:22px">
+{% if count %}<p class="fine howmany">Question {{ count[0] }} of {{ count[1] }}. Answer what you like; each one sharpens your picks.</p>{% endif %}
 <h1 class="q">{{ step.title }}</h1>
 {% if step.help %}<p class="lede">{{ step.help }}</p>{% endif %}
 {% if step.choice %}
@@ -31,7 +32,7 @@
 {% if door %}
 <p class="fine wiz-door">{% if google %}<a href="/auth/google?intent=join&amp;base={{ brand.base }}">Continue with Google</a> to skip typing your name. {% endif %}Already have a profile? <a href="{{ brand.base }}/signin">Open it</a>.</p>
 {% endif %}
-<div class="row wiz-foot">{% if back %}<a href="{{ brand.base }}{{ back }}">Back</a>{% else %}<span></span>{% endif %}{% if skip %}<a href="{{ brand.base }}{{ skip }}">Skip</a>{% endif %}</div>
+<div class="row wiz-foot">{% if back %}<a href="{{ brand.base }}{{ back }}">{% if leave %}Enough for now{% else %}Back{% endif %}</a>{% else %}<span></span>{% endif %}{% if skip %}<a href="{{ brand.base }}{{ skip }}">Skip this one</a>{% endif %}</div>
 </section>
 {% endblock %}
 {% block scripts %}<script>(function(){var el=document.querySelector('.wiz input[type=text], .wiz input[type=tel], .wiz input[type=number], .wiz input:not([type]), .wiz textarea');if(el&&!el.value&&!el.closest('.stepper'))el.focus();})();</script>{% endblock %}

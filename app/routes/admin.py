@@ -14,7 +14,7 @@ from ..config import settings
 from ..dash import F, act, as_int, form, page, row, table
 from ..db import get_db
 from ..models import (AiCall, Biodata, ErrorLog, Experiment, IncomeDocument, IntroRequest, JobRun, Match, Note, Partner, Payment, Pick,
-                      Plan, PlanRequest, Profile, Report, Unlock, User, VasEnquiry, Vendor, WalletEntry, WhatsAppMessage, now)
+                      Plan, PlanRequest, Profile, Report, Unlock, User, VasEnquiry, Vendor, WalletEntry, WalletTopup, WhatsAppMessage, now)
 from ..security import admin_required
 from ..services import ledger, rates, wallet, whatsapp
 from ..ui import badge, dt, flash, inr, lines, link, render
@@ -771,7 +771,11 @@ def wallets(request: Request, db=Depends(get_db), user=Depends(admin_required)):
         F("partner_id", "Partner", "select", options=options, required=True),
         F("credit_limit_inr", "May go below zero by (₹)", "number", min=0, max=1000000, required=True)], "Save limit",
         intro="Zero means prepaid only. A limit lets a trusted partner open profiles first and pay you later.")
+    asked = [row([dt(t.created_at), t.partner.brand_name, inr(t.amount_inr), t.reference],
+                 [act("Money received", f"/admin/wallets/topup/{t.id}", "good", ok="1"), act("Not received", f"/admin/wallets/topup/{t.id}")])
+             for t in db.query(WalletTopup).filter(WalletTopup.status == "new").order_by(WalletTopup.id)]
     return page(request, user, "Partner wallets", forms=[add, limit],
+                top_tables=[table("Top-ups to confirm", ["When", "Partner", "They say they paid", "UPI reference"], asked)] if asked else [],
                 tables=[table("Balances", ["Partner", "Balance", "May go below zero by", "Profiles opened", "Status"], rows, "No partners yet."),
                         table("Activity", ["When", "Partner", "What", "Note", "Amount"], entries, "Nothing yet.")])
 
@@ -791,6 +795,21 @@ async def wallet_add(request: Request, db=Depends(get_db), user=Depends(admin_re
             return back(request, "/wallets", f"{partner.brand_name}'s wallet only holds {inr(wallet.balance(db, partner.id))}.", "bad")
     wallet.add_entry(db, partner.id, kind, amount, f.get("note") or "", user.id)
     return back(request, "/wallets", f"{partner.brand_name}'s wallet is now {inr(wallet.balance(db, partner.id))}.")
+
+
+@router.post("/wallets/topup/{tid}")
+async def wallet_topup_decide(request: Request, tid: int, db=Depends(get_db), user=Depends(admin_required)):
+    """A partner said they paid. Check your bank or UPI app for the reference, then confirm or drop it."""
+    t = db.get(WalletTopup, tid)
+    if not t or t.status != "new":
+        return back(request, "/wallets", "That top-up was already decided.", "bad")
+    ok = bool((await request.form()).get("ok"))
+    t.status, t.decided_at = ("confirmed" if ok else "dropped"), now()
+    db.commit()
+    if not ok:
+        return back(request, "/wallets", f"Dropped. {t.partner.brand_name}'s wallet is unchanged.")
+    wallet.add_entry(db, t.partner_id, "topup", t.amount_inr, f"UPI ref {t.reference}", user.id)
+    return back(request, "/wallets", f"{t.partner.brand_name}'s wallet is now {inr(wallet.balance(db, t.partner_id))}.")
 
 
 @router.post("/wallets/limit")

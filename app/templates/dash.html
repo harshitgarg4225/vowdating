@@ -19,6 +19,7 @@
 {% if fm.title %}<h2>{{ fm.title }}</h2>{% endif %}
 <form method="post" action="{{ fm.action }}" class="card" style="margin-top:14px">
 {% if fm.intro %}<p class="fine" style="margin-bottom:16px">{{ fm.intro }}</p>{% endif %}
+{% if fm.aside %}<div class="qrrow" style="margin-bottom:18px">{{ fm.aside }}</div>{% endif %}
 <div class="form-grid">{% for f in fm.fields %}{{ field(f, fm['values'].get(f.name, '')) }}{% endfor %}</div>
 <div class="row" style="margin-top:18px"><button class="btn small" type="submit">{{ fm.submit }}</button></div>
 </form>

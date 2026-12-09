@@ -17,8 +17,9 @@ def act(label, url, tone="", **fields):
     return dict(label=label, url=url, tone=tone, fields=fields)
 
 
-def form(title, action, fields, submit="Save", values=None, intro=""):
-    return dict(title=title, action=action, fields=fields, submit=submit, values=values or {}, intro=intro)
+def form(title, action, fields, submit="Save", values=None, intro="", aside=""):
+    """`aside` is ready-made markup shown above the fields: a code to scan, say."""
+    return dict(title=title, action=action, fields=fields, submit=submit, values=values or {}, intro=intro, aside=aside)
 
 
 def page(request, user, title, **kw):

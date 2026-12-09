@@ -57,8 +57,9 @@ def next_path(request, m) -> str:
     """Where this member should go next."""
     if not prefs.load(m) and not m.pref_unique:
         return "/start/prefs"
-    if not prefs.regions(m) and "regions" not in skipped(request):
-        return "/start/regions"
+    said_where = any(c["key"] == "city" and prefs.is_set(c) for c in prefs.load(m))
+    if not prefs.regions(m) and "regions" not in skipped(request) and not said_where:
+        return "/start/regions"          # asked only if "where they live" was not one of their three; the map page has it later
     if not m.photos and "photos" not in skipped(request):
         return "/start/photos"
     step = next_more(m, skipped(request))
@@ -328,6 +329,7 @@ def create_from_wiz(request, db, brand, wiz):
 
 
 def step_view(request, brand, step, values, errors, m, status=200):
+    count, leave = None, False
     if step["key"] in ESSENTIAL_KEYS:
         n = ESSENTIAL_KEYS.index(step["key"])
         back, progress, skip = ("/start/" + ESSENTIAL_KEYS[n - 1] if n else ""), 6 + n * 9, ""
@@ -335,11 +337,12 @@ def step_view(request, brand, step, values, errors, m, status=200):
         todo = [s for s in MORE if s["when"] is None or s["when"](m)]
         n = [s["key"] for s in todo].index(step["key"]) if step in todo else 0
         back, progress, skip = f"/me/{m.token}", round(100 * n / max(1, len(todo))), f"/start/{step['key']}/skip"
+        count, leave = (n + 1, len(todo)), True          # these are optional: say how many there are, and offer the way out
         if request.session.get("edit"):
-            back, skip = f"/me/{m.token}/details", ""
+            back, skip, count, leave = f"/me/{m.token}/details", "", None, False
     first = step["key"] == ESSENTIAL_KEYS[0] and not request.session.get("google")
     return render(request, "wiz_step.html", status_code=status, brand=brand, bare=True, step=step, values=values, errors=errors,
-                  progress=progress, back=back, skip=skip, door=first, google=first and google.here(request))
+                  progress=progress, back=back, skip=skip, door=first, google=first and google.here(request), count=count, leave=leave)
 
 
 @route("GET", "/start/{key}/skip")

@@ -14,6 +14,7 @@
 <ul class="pills">
 {% if fresh %}<li class="hot">{{ fresh }} new today</li>{% endif %}
 {% if fans %}<li class="hot">{{ fans }} {{ 'person is' if fans == 1 else 'people are' }} interested in you</li>{% endif %}
+{% if unanswered %}<li>{{ unanswered }} yes from you, waiting to hear back</li>{% endif %}
 {% if q.streak %}<li>{{ q.streak }}-day streak</li>{% endif %}
 <li><a href="{{ here }}/you#allowance">{% if a.unlimited %}{{ a.plan }} plan, to {{ a.until.strftime('%d %b') }}{% else %}{{ a.left }} of {{ a.allowed }} profiles left{% endif %}</a></li>
 </ul>
@@ -33,6 +34,13 @@
 <form method="post" action="{{ here }}/resume" class="card warn stack"><h3>Your profile is paused</h3><p>Nobody is being shown your profile and there are no new picks.</p><div><button class="btn" type="submit">I am still looking</button></div></form>
 {% elif m.status == 'new' %}
 <p class="fine note">Your own profile is being reviewed before others see it. Save this page: it is your private link.</p>
+{% endif %}
+
+{% if both %}
+<h2 class="sub first" id="yes">You both said yes.</h2>
+<div class="rows">
+{% for pk, introduced in both %}<a href="{{ here }}/match/{{ pk.id }}"><span><b>{{ pk.candidate.gender }}, {{ pk.candidate.age }}, {{ pk.candidate.current_city.split(',')[0] }}</b>{% if introduced %}Introduced. Carry on from WhatsApp.{% else %}We are introducing the two of you on WhatsApp. It usually takes a day.{% endif %}</span>{{ icon('arrow', 18) }}</a>
+{% endfor %}</div>
 {% endif %}
 
 <section class="today" id="today" aria-labelledby="qtitle">

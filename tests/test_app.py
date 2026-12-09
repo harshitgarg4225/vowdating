@@ -18,7 +18,7 @@ from app import daily, geo, membership, memory, prefs, track, vas
 from app.config import settings
 from app.main import app
 from app.models import (Answer, Biodata, Event, Experiment, IncomeDocument, IntroRequest, Note, Partner, Payment, Photo, Pick,
-                        PlanRequest, Profile, Unlock, VasEnquiry, Vendor, WhatsAppMessage, now)
+                        PlanRequest, Profile, Unlock, VasEnquiry, Vendor, WalletTopup, WhatsAppMessage, now)
 from app.services import rates, wallet, whatsapp
 from app.tenancy import Brand
 
@@ -181,9 +181,16 @@ def test_one_question_at_a_time(client, db):
     client.post("/start/pref/0", data={"min": "26", "max": "32"})
     r = client.post("/start/pref/1", data={"mode": "Same city as me"}, follow_redirects=False)
     assert r.headers["location"] == "/start/pref/2"
-    assert client.get("/start/pref/2", follow_redirects=False).headers["location"] == "/start/regions"
+    # she has just said where they should live, so the map of circles is not asked straight after
+    assert client.get("/start/pref/2", follow_redirects=False).headers["location"] == "/start/photos"
     db.refresh(asha)
     assert [prefs.describe(c) for c in prefs.load(asha)] == ["Age 26 to 32", "Same city as me"]
+    saved = asha.pref_criteria
+    asha.pref_criteria = json.dumps([c for c in prefs.load(asha) if c["key"] != "city"])     # had she not, it would be
+    db.commit()
+    assert client.get("/start/next", follow_redirects=False).headers["location"] == "/start/regions"
+    asha.pref_criteria = saved
+    db.commit()
 
     # where they should live: at most three circles, inside India, with a sane radius
     assert "Where should they live" in client.get("/start/regions").text
@@ -1538,4 +1545,70 @@ def test_growth_funnel_experiments_and_shared_memory(client, db, monkeypatch):
 
     client.post(f"/admin/memory/{note.id}/delete")
     assert db.query(Note).filter(Note.id == note.id).count() == 0
+    client.post("/logout")
+
+
+def test_fixes_from_the_december_review(client, db):
+    """What the end-to-end review changed: a member can find the people they matched with again, the optional questions
+    say how many there are and offer a way out, and a partner can report a wallet top-up that the owner confirms."""
+    # both said yes: listed on Today with where the introduction stands, and the one who said yes first is told once
+    kiran = make(db, "Kiran Review", "Woman", "919700000101", "Mohali")
+    dev = make(db, "Dev Review", "Man", "919700000102", "Mohali")
+    kc, dc = TestClient(app), TestClient(app)
+    kc.get(f"/me/{kiran.token}")
+    dc.get(f"/me/{dev.token}")
+    mine = db.query(Pick).filter(Pick.viewer_id == kiran.id, Pick.candidate_id == dev.id).first()
+    his = db.query(Pick).filter(Pick.viewer_id == dev.id, Pick.candidate_id == kiran.id).first()
+    if not mine:
+        mine = Pick(viewer_id=kiran.id, candidate_id=dev.id, day=date.today(), source="pick")
+        db.add(mine)
+    if not his:
+        his = Pick(viewer_id=dev.id, candidate_id=kiran.id, day=date.today(), source="pick")
+        db.add(his)
+    db.commit()
+    kc.post(f"/me/{kiran.token}/pick/{mine.id}", data={"action": "interested"})
+    page = kc.get(f"/me/{kiran.token}").text
+    assert "1 yes from you, waiting to hear back" in page and "You both said yes" not in page
+    r = dc.post(f"/me/{dev.token}/pick/{his.id}", data={"action": "interested"}, follow_redirects=False)
+    assert r.headers["location"].endswith(f"/match/{his.id}")
+    page = dc.get(f"/me/{dev.token}").text                              # he was shown the match page, so no second announcement
+    assert "You both said yes." in page and "We are introducing the two of you" in page and "has said yes too" not in page
+    assert "Kiran" not in page and "919700000101" not in page          # still no name or number before the introduction
+    page = kc.get(f"/me/{kiran.token}").text                            # she said yes first: told once, with the way to see who
+    assert "Someone you said yes to has said yes too" in page and f"/match/{mine.id}" in page and "You both said yes." in page
+    assert "has said yes too" not in kc.get(f"/me/{kiran.token}").text
+    intro = db.query(IntroRequest).filter(IntroRequest.requester_code == dev.code, IntroRequest.profile_id == kiran.id).one()
+    intro.status = "connected"
+    db.commit()
+    assert "Introduced. Carry on from WhatsApp." in kc.get(f"/me/{kiran.token}").text
+    assert "Introduced. Carry on from WhatsApp." in dc.get(f"/me/{dev.token}").text
+
+    # the optional questions: how many, and a way out that is not called Back
+    page = kc.get("/start/religion").text
+    assert "Question 1 of " in page and "Enough for now" in page and "Skip this one" in page
+    assert "Question 1 of" not in kc.get("/start/religion?edit=1").text          # changing one answer is not the run of questions
+
+    # a partner reports a top-up; nothing reaches the wallet until the owner has seen the money
+    client.post("/login", data=ADMIN)
+    client.post("/admin/rates/upi", data={"upi_id": "vow@okbank", "upi_name": "VOW"})
+    client.post("/logout")
+    gupta = TestClient(app)
+    gupta.post("/login", data={"email": "gupta@example.com", "password": "another-password"})
+    gupta_p = db.query(Partner).filter(Partner.slug == "gupta-rishtey").one()
+    before = wallet.balance(db, gupta_p.id)
+    page = gupta.get("/partner/wallet").text
+    assert "Add money" in page and "vow@okbank" in page and "upi://pay?pa=vow%40okbank" in page and "<svg" in page
+    assert "Enter the amount you paid" in gupta.post("/partner/wallet/topup", data={"amount_inr": "50", "reference": "1"}, follow_redirects=True).text
+    r = gupta.post("/partner/wallet/topup", data={"amount_inr": "1000", "reference": "4127 8890 1123"}, follow_redirects=True)
+    assert "₹1,000 goes into your wallet as soon as we see the money" in r.text and "Waiting for VOW to confirm" in r.text
+    assert wallet.balance(db, gupta_p.id) == before
+    assert "already with us" in gupta.post("/partner/wallet/topup", data={"amount_inr": "1000", "reference": "412788901123"}, follow_redirects=True).text
+    ask = db.query(WalletTopup).filter(WalletTopup.partner_id == gupta_p.id).one()
+    assert gupta.post(f"/admin/wallets/topup/{ask.id}", data={"ok": "1"}, follow_redirects=False).headers["location"] == "/login"
+    client.post("/login", data=ADMIN)
+    assert "Top-ups to confirm" in client.get("/admin/wallets").text and "partner top-up to confirm" in client.get("/admin/summary").text
+    r = client.post(f"/admin/wallets/topup/{ask.id}", data={"ok": "1"}, follow_redirects=True)
+    assert wallet.balance(db, gupta_p.id) == before + 1000 and "Top-ups to confirm" not in r.text
+    assert "already decided" in client.post(f"/admin/wallets/topup/{ask.id}", data={"ok": "1"}, follow_redirects=True).text
+    assert wallet.balance(db, gupta_p.id) == before + 1000                      # confirming twice adds the money once
     client.post("/logout")

@@ -82,10 +82,32 @@ def shared_map(m, picks) -> dict:
     return {pk.id: daily.shared(m, pk.candidate)[:2] for pk in picks}
 
 
+def yeses(db, m) -> tuple:
+    """Everyone this member said yes to. -> (both, waiting): `both` is [(pick, introduced?)] for the people who
+    said yes back, newest first; `waiting` is how many have not answered yet."""
+    mine = db.query(Pick).filter(Pick.viewer_id == m.id, Pick.action == "interested").order_by(Pick.acted_at.desc()).all()
+    back = {v for (v,) in db.query(Pick.viewer_id).filter(Pick.candidate_id == m.id, Pick.action == "interested")}
+    both = [pk for pk in mine if pk.candidate_id in back and pk.candidate and pk.candidate.status in ("new", "active", "paused")]
+    codes = {pk.candidate.code: pk.candidate_id for pk in both}
+    done = set()
+    if both:
+        for r in db.query(IntroRequest).filter(IntroRequest.status == "connected"):
+            if r.profile_id == m.id and r.requester_code in codes:
+                done.add(codes[r.requester_code])
+            elif r.requester_code == m.code and r.profile_id in codes.values():
+                done.add(r.profile_id)
+    return [(pk, pk.candidate_id in done) for pk in both], sum(1 for pk in mine if pk.candidate_id not in back)
+
+
 def news(db, m, a) -> list:
-    """Things that changed since they last looked, each said once: a friend's join opened more, a plan started,
-    or a wedding service they asked for has a price or is booked."""
+    """Things that changed since they last looked, each said once: someone said yes back, a friend's join opened
+    more, a plan started, or a wedding service they asked for has a price or is booked."""
     out = []
+    here = ("/p/" + m.partner.slug if m.partner and m.partner.status == "active" else "") + "/me/" + m.token
+    for pk, _ in yeses(db, m)[0]:
+        if not pk.matched_told:                                  # they were the first to say yes; the other has now said it too
+            out.append(Markup('Someone you said yes to has said yes too. <a href="%s/match/%d">See who</a>') % (here, pk.id))
+            pk.matched_told = True
     told = m.friends_seen or 0
     if a["friends"] > told:
         opened = (a["friends"] - told) * a["per"]
@@ -96,7 +118,6 @@ def news(db, m, a) -> list:
         out.append(f"Payment received. {req.quantity} more profiles are open for you." if req.plan_kind == "per_profile"
                    else f"Payment received. Your {label.lower()} plan is on until {m.plan_until:%d %b %Y}.")
         req.told = True
-    here = ("/p/" + m.partner.slug if m.partner and m.partner.status == "active" else "") + "/me/" + m.token
     for e in db.query(VasEnquiry).filter(VasEnquiry.profile_id == m.id, VasEnquiry.status.in_(("quoted", "booked"))):
         if (e.told or "") != e.status:                           # a wedding service they asked for has moved on
             words = "the price is in" if e.status == "quoted" else "payment received, and it is booked"
@@ -143,8 +164,11 @@ def home(request: Request, token: str, slug: str | None = None, welcome: int = 0
     # people who said interested in this member and are still waiting for an answer
     fans = {v for (v,) in db.query(Pick.viewer_id).filter(Pick.candidate_id == m.id, Pick.action == "interested")}
     decided = {c for (c,) in db.query(Pick.candidate_id).filter(Pick.viewer_id == m.id, Pick.action != "")}
+    told = news(db, m, a)                                        # before the list below, so a new yes is marked as told
+    both, unanswered = yeses(db, m)
     return render(request, "me.html", brand=brand, bare=True, m=m, picks=today_picks, earlier=earlier, welcome=welcome,
-                  q=question_state(db, m), a=a, waiting=waiting, wall=wall, news=news(db, m, a), fans=len(fans - decided),
+                  q=question_state(db, m), a=a, waiting=waiting, wall=wall, news=told, fans=len(fans - decided),
+                  both=both, unanswered=unanswered,
                   regions=bool(prefs.regions(m)), has_plans=bool(membership.plans_for(db, m)),
                   same=shared_map(m, today_picks + earlier), today=track.today(), tab="today")
 
@@ -175,6 +199,8 @@ async def act(request: Request, token: str, pick_id: int, slug: str | None = Non
                             message="Both said interested."))
         db.commit()
         track.hit(db, "mutual")
+        pick.matched_told = True                                 # this member sees the match page now; the other is told on theirs
+        db.commit()
         for person in (m, cand):
             whatsapp.send_event(db, "mutual_interest", person.whatsapp, [person.first_name], name=person.full_name)
         whatsapp.ops_alert(db, f"Mutual interest: {m.code} and {cand.code}. Introduce them.")

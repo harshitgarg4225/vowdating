@@ -13,7 +13,7 @@ from sqlalchemy import func
 
 from . import choices, track
 from .models import (Biodata, ErrorLog, IncomeDocument, IntroRequest, Match, Payment, Pick, PlanRequest, Profile, Report, Setting,
-                     VasEnquiry)
+                     VasEnquiry, WalletTopup)
 
 IST_AHEAD = timedelta(hours=5, minutes=30)      # times are stored in UTC; a "day" here is an India day
 FEEDS = {"daily": "One row a day for the last 90 days: new profiles, matches, requests and money.",
@@ -101,6 +101,8 @@ def waiting(db) -> list:
             (db.query(Match).filter(Match.status == "proposed").count(), "matchmaker suggestion to look at",
              "matchmaker suggestions to look at", "/admin/matches"),
             (db.query(Report).filter(Report.status == "new").count(), "report to look at", "reports to look at", "/admin/reports"),
+            (db.query(WalletTopup).filter(WalletTopup.status == "new").count(), "partner top-up to confirm", "partner top-ups to confirm",
+             "/admin/wallets"),
             (real.filter(Profile.link_asked_at.isnot(None)).count(), "member asking for their link", "members asking for their link",
              "/admin/profiles?asked=1"),
             (real.filter(Profile.delete_asked_at.isnot(None), Profile.status != "deleted").count(), "member asking to be deleted",

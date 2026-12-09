@@ -18,9 +18,12 @@ from .. import choices, seed
 from ..config import settings
 from ..dash import F, act, as_int, form, page, row, table
 from ..db import get_db
-from ..models import Biodata, IntroRequest, Partner, Payment, Plan, PlanRequest, Profile, Unlock, WalletEntry
+from markupsafe import Markup
+
+from .. import membership
+from ..models import Biodata, IntroRequest, Partner, Payment, Plan, PlanRequest, Profile, Unlock, WalletEntry, WalletTopup, now
 from ..security import partner_required
-from ..services import ledger, rates, wallet, whatsapp
+from ..services import ledger, qr, rates, wallet, whatsapp
 from ..tenancy import HEX, INK, WASH, Brand, look, resolve_brand
 from ..ui import badge, dt, flash, inr, lines, link, render
 from .admin import (UPI, decide_request, due, edit_page, edit_save, plan_fields, read_sale, request_rows, save_plans, split_rows,
@@ -442,12 +445,43 @@ def wallet_page(request: Request, db=Depends(get_db), user=Depends(partner_requi
     tiles = [("Balance", inr(wallet.balance(db, p.id)), "#"), ("You can spend", inr(max(0, wallet.spendable(db, p))), "#"),
              ("Cost per profile", inr(price), "#")]
     tiles.append(("Earned from other brokers", inr(wallet.earned(db, p.id)), "#"))
-    return page(request, user, "Wallet", tiles=tiles,
-                intro=f"Opening a network profile costs {inr(price)}, taken from this wallet. To add money, pay VOW and send "
-                      "us the reference; your balance updates when we record it. When another broker opens one of your "
-                      "clients, or shares a sale with you, your part lands here: spend it on profiles, or ask us to pay it "
+    vpa, payee = rates.text(db, "upi_id"), rates.text(db, "upi_name") or "VOW"
+    forms, notice = [], ""
+    if vpa:                                  # pay VOW from any UPI app, then say how much and give the reference
+        pay = membership.upi_link(vpa, payee, 0, f"Wallet {p.slug}").replace("&am=0", "")
+        aside = Markup('<span class="qr">%s</span><p class="fine">Pay <b>%s</b> at <b class="copy" style="display:inline-block">%s</b> from any UPI '
+                       'app, or point your phone camera at the code. <a class="nb" href="%s">Open my UPI app</a></p>') % (qr.svg(pay, 4), payee, vpa, pay)
+        forms.append(form("Add money", "/partner/wallet/topup", [
+            F("amount_inr", "How much did you pay? (₹)", "number", min=100, max=500000, required=True, ui="amount", unit="rupees",
+              quick=[500, 1000, 2500, 5000]),
+            F("reference", "UPI reference number", required=True, maxlength=80, placeholder="12 digits, from your UPI app",
+              help="So we can find your payment. Your wallet goes up when we see the money, usually the same day.")],
+            "I have paid", aside=aside))
+    else:
+        notice = "VOW has not set where to pay yet. Message us and we will add money to your wallet by hand."
+    asked = [row([dt(t.created_at), inr(t.amount_inr), t.reference, badge("pending")])
+             for t in db.query(WalletTopup).filter(WalletTopup.partner_id == p.id, WalletTopup.status == "new").order_by(WalletTopup.id.desc())]
+    return page(request, user, "Wallet", tiles=tiles, forms=forms, notice=notice,
+                intro=f"Opening a network profile costs {inr(price)}, taken from this wallet. When another broker opens one of "
+                      "your clients, or shares a sale with you, your part lands here: spend it on profiles, or ask us to pay it "
                       "out. Your own sales are separate: see Your sales.",
+                top_tables=[table("Waiting for VOW to confirm", ["When", "Amount", "Reference", ""], asked)] if asked else [],
                 tables=[table("Activity", ["When", "What", "Note", "Amount"], rows, "Nothing yet.")])
+
+
+@router.post("/wallet/topup")
+async def wallet_topup(request: Request, db=Depends(get_db), user=Depends(partner_required)):
+    """The partner has paid VOW from their UPI app. Nothing is added yet: a person at VOW confirms the money came."""
+    p, f = user.partner, await request.form()
+    amount, ref = as_int(f.get("amount_inr"), 100, 500000), re.sub(r"\s+", "", f.get("reference") or "")[:80]
+    if not amount or len(ref) < 6:
+        return back(request, "/wallet", "Enter the amount you paid and the reference number from your UPI app.", "bad")
+    if db.query(WalletTopup).filter(WalletTopup.reference == ref).first():
+        return back(request, "/wallet", "That reference is already with us. If it is still waiting, we are checking it.", "bad")
+    db.add(WalletTopup(partner_id=p.id, amount_inr=amount, reference=ref))
+    db.commit()
+    whatsapp.ops_alert(db, f"{p.brand_name} says they paid {inr(amount)} into their wallet (ref {ref}). Confirm it under Partner wallets.")
+    return back(request, "/wallet", f"Thank you. {inr(amount)} goes into your wallet as soon as we see the money, usually the same day.")
 
 
 @router.get("/sales")

@@ -126,7 +126,12 @@
     var pool = options.filter(function (o) { return skip.indexOf(o.toLowerCase()) < 0; });
     if (!t) return [];
     var starts = pool.filter(function (o) { return o.toLowerCase().indexOf(t) === 0; });
-    var inside = pool.filter(function (o) { return o.toLowerCase().indexOf(t) > 0; });
+    // a name that only has the letters somewhere inside it ("lud" in Haludbani) is offered when it starts a word
+    // (New Delhi for "del"), or once enough has been typed for it to be meant
+    var inside = pool.filter(function (o) {
+      var at = o.toLowerCase().indexOf(t);
+      return at > 0 && (t.length >= 4 || /[\s-]/.test(o.charAt(at - 1)));
+    });
     return starts.concat(inside).slice(0, 6);
   }
   function chips(box, names, pick) {
