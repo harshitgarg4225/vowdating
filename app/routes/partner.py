@@ -14,11 +14,12 @@ import re
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse, Response
 
-from .. import choices, seed
+from .. import choices, i18n, seed
 from ..config import settings
 from ..dash import F, act, as_int, form, page, row, table
 from ..db import get_db
-from markupsafe import Markup
+from ..i18n import N_, _
+from markupsafe import Markup, escape
 
 from .. import membership
 from ..models import Biodata, IntroRequest, Partner, Payment, Plan, PlanRequest, Profile, Unlock, WalletEntry, WalletTopup, now
@@ -34,9 +35,11 @@ router = APIRouter(prefix="/partner", include_in_schema=False)
 
 
 # two colours that work together, to tap instead of picking from a wheel: (name, main, accent)
-PALETTES = [("Sea and coral", Brand.primary, Brand.accent), ("Marigold and rose", "#FFC53D", "#FFB3C7"), ("Indigo and peach", "#3D3BF3", "#FFC9A8"),
-            ("Forest and sand", "#1F5F4A", "#F2D8A7"), ("Plum and lilac", "#5B2A86", "#E2C7FF"), ("Teal and coral", "#0E8C8C", "#FF8A73"),
-            ("Navy and gold", "#14244B", "#F0C24B"), ("Maroon and cream", "#7A1F3D", "#F6E7C8"), ("Lime and mint", "#EBFF57", "#9EF8E8")]
+PALETTES = [(N_("Sea and coral"), Brand.primary, Brand.accent), (N_("Marigold and rose"), "#FFC53D", "#FFB3C7"),
+            (N_("Indigo and peach"), "#3D3BF3", "#FFC9A8"), (N_("Forest and sand"), "#1F5F4A", "#F2D8A7"),
+            (N_("Plum and lilac"), "#5B2A86", "#E2C7FF"), (N_("Teal and coral"), "#0E8C8C", "#FF8A73"),
+            (N_("Navy and gold"), "#14244B", "#F0C24B"), (N_("Maroon and cream"), "#7A1F3D", "#F6E7C8"),
+            (N_("Lime and mint"), "#EBFF57", "#9EF8E8")]
 
 
 def terms(db):
@@ -56,32 +59,34 @@ def overview(request: Request, db=Depends(get_db), user=Depends(partner_required
     share, price = terms(db)
     clients_n = db.query(Profile).filter(Profile.partner_id == p.id).count()
     priced = db.query(Plan).filter(Plan.partner_id == p.id, Plan.active.is_(True), Plan.price_inr.isnot(None)).count()
-    steps = [(bool(p.tagline), "Make the page yours", "Tagline, logo letters and two colours.", "/partner/brand"),
-             (bool(priced), "Set your prices", "Tick the plans you offer and price them.", "/partner/plans"),
-             (bool(p.upi_id), "Say where clients pay you", "Your UPI ID, shown when a client asks for a plan.", "/partner/brand"),
-             (bool(clients_n), "Add your first clients", "Upload their biodatas, send them your link, or fill the form.", "/partner/biodatas"),
-             (wallet.balance(db, p.id) > 0, "Put money in your wallet", f"Opening a network profile costs {inr(price)}.", "/partner/wallet"),
-             (p.status == "active", "Get approved", "We review every new partner. Your page goes live the moment we do.", "/partner/how")]
-    tiles = [("Clients", clients_n, "/partner/clients"),
-             ("You collected", inr(total(db, Payment.amount_inr, Payment.partner_id == p.id)), "/partner/sales"),
-             ("Yours to keep", inr(total(db, Payment.partner_share_inr, Payment.partner_id == p.id)), "/partner/sales"),
-             ("Earned from other brokers", inr(wallet.earned(db, p.id)), "/partner/wallet"),
-             ("Due to VOW", inr(due(db, p.id)), "/partner/sales"),
-             ("Introductions to answer", db.query(IntroRequest).filter(IntroRequest.partner_id == p.id, IntroRequest.status == "new").count(),
-              "/partner/intros"),
-             ("Plan requests to confirm", db.query(PlanRequest).filter(PlanRequest.partner_id == p.id, PlanRequest.status == "new").count(),
-              "/partner/requests"),
-             ("Wallet balance", inr(wallet.balance(db, p.id)), "/partner/wallet"),
-             ("Network profiles opened", db.query(Unlock).filter(Unlock.partner_id == p.id).count(), "/partner/network")]
-    notice = {"pending": "Your application is being reviewed. Set up your brand and prices now; your page goes live once approved.",
-              "suspended": "Your page is paused. Message us to sort it out."}.get(p.status, "")
+    steps = [(bool(p.tagline), _("Make the page yours"), _("Tagline, logo letters and two colours."), "/partner/brand"),
+             (bool(priced), _("Set your prices"), _("Tick the plans you offer and price them."), "/partner/plans"),
+             (bool(p.upi_id), _("Say where clients pay you"), _("Your UPI ID, shown when a client asks for a plan."), "/partner/brand"),
+             (bool(clients_n), _("Add your first clients"), _("Upload their biodatas, send them your link, or fill the form."),
+              "/partner/biodatas"),
+             (wallet.balance(db, p.id) > 0, _("Put money in your wallet"), _("Opening a network profile costs %(price)s.", price=inr(price)),
+              "/partner/wallet"),
+             (p.status == "active", _("Get approved"), _("We review every new partner. Your page goes live the moment we do."), "/partner/how")]
+    tiles = [(_("Clients"), clients_n, "/partner/clients"),
+             (_("You collected"), inr(total(db, Payment.amount_inr, Payment.partner_id == p.id)), "/partner/sales"),
+             (_("Yours to keep"), inr(total(db, Payment.partner_share_inr, Payment.partner_id == p.id)), "/partner/sales"),
+             (_("Earned from other brokers"), inr(wallet.earned(db, p.id)), "/partner/wallet"),
+             (_("Due to VOW"), inr(due(db, p.id)), "/partner/sales"),
+             (_("Introductions to answer"),
+              db.query(IntroRequest).filter(IntroRequest.partner_id == p.id, IntroRequest.status == "new").count(), "/partner/intros"),
+             (_("Plan requests to confirm"),
+              db.query(PlanRequest).filter(PlanRequest.partner_id == p.id, PlanRequest.status == "new").count(), "/partner/requests"),
+             (_("Wallet balance"), inr(wallet.balance(db, p.id)), "/partner/wallet"),
+             (_("Network profiles opened"), db.query(Unlock).filter(Unlock.partner_id == p.id).count(), "/partner/network")]
+    notice = {"pending": _("Your application is being reviewed. Set up your brand and prices now; your page goes live once approved."),
+              "suspended": _("Your page is paused. Message us to sort it out.")}.get(p.status, "")
     return page(request, user, p.brand_name, tiles=tiles, notice=notice, steps=[] if all(s[0] for s in steps) else steps,
-                intro=lines(f"Your page: {settings.public_url}/p/{p.slug}",
-                            f"Clients who join through it are yours. Charge them what you like: you keep {100 - share}% "
-                            f"and VOW's share is {share}%.",
-                            f"Opening a profile from the network costs {inr(price)} from your wallet, on top."),
-                links=[("Open your page", f"/p/{p.slug}"), ("Find profiles for a client", "/partner/network"),
-                       ("Sell your plans", "/partner/sell"), ("How the money works", "/partner/how")])
+                intro=lines(_("Your page: %(link)s", link=f"{settings.public_url}/p/{p.slug}"),
+                            _("Clients who join through it are yours. Charge them what you like: you keep %(keep)s%% and VOW's share "
+                              "is %(share)s%%.", keep=100 - share, share=share),
+                            _("Opening a profile from the network costs %(price)s from your wallet, on top.", price=inr(price))),
+                links=[(_("Open your page"), f"/p/{p.slug}"), (_("Find profiles for a client"), "/partner/network"),
+                       (_("Sell your plans"), "/partner/sell"), (_("How the money works"), "/partner/how")])
 
 
 @router.get("/how")
@@ -150,8 +155,8 @@ def plans(request: Request, db=Depends(get_db), user=Depends(partner_required)):
     seed.ensure_plans(db, user.partner_id)
     fields, values = plan_fields(db.query(Plan).filter(Plan.partner_id == user.partner_id).all())
     return page(request, user, "Your prices",
-                intro="What you charge your clients. Tick the plans you offer; they show on your page. Clients pay you "
-                      f"directly; you keep {100 - terms(db)[0]}% of each sale.",
+                intro=_("What you charge your clients. Tick the plans you offer; they show on your page. Clients pay you "
+                        "directly; you keep %(keep)s%% of each sale.", keep=100 - terms(db)[0]),
                 forms=[form("", "/partner/plans", fields, "Save prices", values)])
 
 
@@ -174,26 +179,28 @@ def pitches(p, link, plans, free, per) -> list:
     name = (p.contact_name or "").strip()
     first = name.split()[0] if name else ""
     me = name if len(first.strip(".")) < 3 else first                       # "S. Kohli" stays whole; "Sunita Kohli" is Sunita
-    hello = f"Namaste. This is {me} from {p.brand_name}." if me else f"Namaste from {p.brand_name}."
-    price = lambda pl: f"{choices.PLAN_LABEL[pl.kind]}: Rs {pl.price_inr:,}"   # noqa: E731
-    prices = "\n".join(price(pl) + (" (paid only when an introduction happens)" if pl.kind == "per_match" else "") for pl in plans)
+    hello = _("Namaste. This is %(me)s from %(brand)s.", me=me, brand=p.brand_name) if me else _("Namaste from %(brand)s.", brand=p.brand_name)
+    price = lambda pl: _("%(plan)s: Rs %(price)s", plan=i18n.gettext(choices.PLAN_LABEL[pl.kind]), price=f"{pl.price_inr:,}")   # noqa: E731
+    prices = "\n".join(price(pl) + (" " + _("(paid only when an introduction happens)") if pl.kind == "per_match" else "") for pl in plans)
     on_page = "\n".join(price(pl) for pl in plans if pl.kind != "per_match")   # what a client can ask for on their own page
-    out = [("To someone new",
-            f"{hello} Our matchmaking now runs on a private site, so your name, number and photos are never public. "
-            f"It takes about five minutes, one question at a time, and you get five matching profiles every morning. "
-            f"The first {free} are free.\n{link}"),
-           ("To a client who has started but not finished",
-            f"{hello} Your profile is half done. Add a photo and say what matters most to you, and your first five profiles "
-            f"arrive tomorrow morning. It is two minutes from where you stopped.\n{link}")]
+    out = [(_("To someone new"),
+            _("%(hello)s Our matchmaking now runs on a private site, so your name, number and photos are never public. "
+              "It takes about five minutes, one question at a time, and you get five matching profiles every morning. "
+              "The first %(free)s are free.", hello=hello, free=free) + "\n" + link),
+           (_("To a client who has started but not finished"),
+            _("%(hello)s Your profile is half done. Add a photo and say what matters most to you, and your first five profiles "
+              "arrive tomorrow morning. It is two minutes from where you stopped.", hello=hello) + "\n" + link)]
     if on_page:
-        out.append(("When their free profiles run out",
-                    f"{hello} You have seen your {free} free profiles. To keep getting five new ones every morning, open your page "
-                    f"and choose a plan:\n{on_page}\nPay by UPI and it is switched on the same day. "
-                    f"Or invite a friend from your page and {per} more open for free."))
+        out.append((_("When their free profiles run out"),
+                    _("%(hello)s You have seen your %(free)s free profiles. To keep getting five new ones every morning, open your page "
+                      "and choose a plan:", hello=hello, free=free) + "\n" + on_page + "\n"
+                    + _("Pay by UPI and it is switched on the same day. Or invite a friend from your page and %(per)s more open for free.",
+                        per=per)))
     if plans:
-        out.append(("Your price list",
-                    f"{p.brand_name} plans\n{prices}\n\nEvery plan: five picks each morning, photos and full biodata, and income shown "
-                    f"only when it has been checked. Start free:\n{link}"))
+        out.append((_("Your price list"),
+                    _("%(brand)s plans", brand=p.brand_name) + "\n" + prices + "\n\n"
+                    + _("Every plan: five picks each morning, photos and full biodata, and income shown only when it has been checked. "
+                        "Start free:") + "\n" + link))
     return out
 
 
@@ -203,15 +210,15 @@ def sell(request: Request, db=Depends(get_db), user=Depends(partner_required)):
     from .. import membership
     from ..services import qr
     p = user.partner
-    share, _ = terms(db)
+    share = terms(db)[0]
     link = f"{settings.public_url}/p/{p.slug}"
     plans = priced_plans(db, p.id)
     rows = [dict(label=choices.PLAN_LABEL[pl.kind], gives=membership.gives(pl.kind, 1), price=pl.price_inr,
                  vow=ledger.split(pl.price_inr, share)[0], yours=ledger.split(pl.price_inr, share)[1]) for pl in plans]
-    todo = [(p.status == "active", "Your page is not live yet", "Only you can open it until VOW approves you. Set everything up meanwhile.",
-             "/partner/how"),
-            (bool(plans), "Price at least one plan", "Without a price, a client's page has nothing to ask you for.", "/partner/plans"),
-            (bool(p.upi_id), "Add your UPI ID", "It is shown with a pay button when a client asks for a plan.", "/partner/brand")]
+    todo = [(p.status == "active", _("Your page is not live yet"),
+             _("Only you can open it until VOW approves you. Set everything up meanwhile."), "/partner/how"),
+            (bool(plans), _("Price at least one plan"), _("Without a price, a client's page has nothing to ask you for."), "/partner/plans"),
+            (bool(p.upi_id), _("Add your UPI ID"), _("It is shown with a pay button when a client asks for a plan."), "/partner/brand")]
     mine = db.query(Profile).filter(Profile.partner_id == p.id)
     return render(request, "partner_sell.html", user=user, title="Sell your plans", p=p, link=link, code=qr.svg(link, 6), rows=rows,
                   share=share, todo=[t for t in todo if not t[0]], joined=mine.filter(Profile.source == "web").count(),
@@ -230,12 +237,13 @@ def sell_code(db=Depends(get_db), user=Depends(partner_required)):
 # ---------------------------------------------------------------- clients
 @router.get("/clients")
 def clients(request: Request, db=Depends(get_db), user=Depends(partner_required)):
-    rows = [row([lines(link(f"/partner/clients/{c.id}", c.code), c.full_name), f"{c.gender}, {c.age}", c.current_city,
-                 badge(c.income_status), badge(c.status), "You added them" if c.source == "partner" else "Your link",
-                 link(f"/partner/network?client={c.id}", "Find matches"), dt(c.created_at)])
+    rows = [row([lines(link(f"/partner/clients/{c.id}", c.code), c.full_name), who(c), c.current_city,
+                 badge(c.income_status), badge(c.status), _("You added them") if c.source == "partner" else _("Your link"),
+                 link(f"/partner/network?client={c.id}", _("Find matches")), dt(c.created_at)])
             for c in db.query(Profile).filter(Profile.partner_id == user.partner_id).order_by(Profile.id.desc())]
-    return page(request, user, "Your clients", links=[("Add a client", "/partner/clients/new")],
-                intro=f"Or send clients your link and they answer a few questions themselves: {settings.public_url}/p/{user.partner.slug}/start",
+    return page(request, user, "Your clients", links=[(_("Add a client"), "/partner/clients/new")],
+                intro=_("Or send clients your link and they answer a few questions themselves: %(link)s",
+                        link=f"{settings.public_url}/p/{user.partner.slug}/start"),
                 tables=[table("", ["Client", "Who", "City", "Income", "Status", "Came via", "Network", "Joined"], rows,
                               "No clients yet. Add one, or share your page link.")])
 
@@ -252,7 +260,7 @@ async def client_create(request: Request, db=Depends(get_db), user=Depends(partn
     if again:
         return render(request, "dash_client_new.html", status_code=422, user=user, title="Add a client",
                       values=again[0], errors=again[1], brand=resolve_brand(request, db, user.partner.slug, user))
-    return back(request, "/clients", f"Added {profile.full_name}. Their code is {profile.code}.")
+    return back(request, "/clients", _("Added %(name)s. Their code is %(code)s.", name=profile.full_name, code=profile.code))
 
 
 @router.get("/clients/{pid}")
@@ -340,7 +348,7 @@ def network_view(pid: int, request: Request, db=Depends(get_db), user=Depends(pa
     mine = db.query(Profile).filter(Profile.partner_id == user.partner_id).order_by(Profile.full_name).all()
     asked = db.query(IntroRequest).filter(IntroRequest.profile_id == p.id, IntroRequest.from_partner_id == user.partner_id).order_by(
         IntroRequest.id.desc()).first()
-    return render(request, "partner_profile.html", user=user, title=f"Profile {p.code}", p=p, mine=mine, asked=asked,
+    return render(request, "partner_profile.html", user=user, title=_("Profile %(code)s", code=p.code), p=p, mine=mine, asked=asked,
                   owner=p.partner if p.partner_id else None)
 
 
@@ -361,16 +369,22 @@ async def network_intro(pid: int, request: Request, db=Depends(get_db), user=Dep
     if p.partner_id:        # another broker's client: it is theirs to ask
         whatsapp.send_event(db, "broker_intro", p.partner.whatsapp, [p.partner.contact_name or p.partner.brand_name, p.code,
                                                                      user.partner.brand_name], name=p.partner.contact_name)
-        return back(request, f"/network/{pid}", f"Request sent to {p.partner.brand_name}. They ask their client and answer "
-                                                 "under Introductions.")
+        return back(request, f"/network/{pid}", _("Request sent to %(brand)s. They ask their client and answer under Introductions.",
+                                                  brand=p.partner.brand_name))
     whatsapp.ops_alert(db, f"{user.partner.brand_name} asked for an intro to {p.code} for client {client.code}")
     return back(request, f"/network/{pid}", "Request sent. VOW asks them first and comes back to you with their answer.")
 
 
 # ---------------------------------------------------------------- introductions: asked of their clients, and asked by them
+def who(p) -> str:
+    """"Woman, 29" in the reader's language."""
+    return _("%(gender)s, %(age)s", gender=i18n.gettext(p.gender or ""), age=p.age)
+
+
 def intro_summary(p) -> str:
     """One line a broker may read about someone who is not their client: no name, no number."""
-    return ", ".join(str(x) for x in (f"{p.gender}, {p.age}", p.current_city.split(",")[0], p.work_field, p.education_degree) if x)
+    return ", ".join(str(x) for x in (who(p), p.current_city.split(",")[0], i18n.gettext(p.work_field or ""),
+                                      i18n.gettext(p.education_degree or "")) if x)
 
 
 @router.get("/intros")
@@ -382,12 +396,12 @@ def intros(request: Request, db=Depends(get_db), user=Depends(partner_required))
         asker = db.query(Profile).filter(Profile.code == r.requester_code).first() if r.requester_code else None
         broker = brands.get(r.from_partner_id)
         who_asks = lines(broker.brand_name, f"WhatsApp +{broker.whatsapp}" if r.status in ("approved", "connected") else "") if broker \
-            else "A member of VOW" if asker else "A visitor to the map"
+            else _("A member of VOW") if asker else _("A visitor to the map")
         acts = [act("My client says yes", f"/partner/intros/{r.id}", "good", status="approved"),
                 act("Decline", f"/partner/intros/{r.id}", status="declined")] if r.status == "new" else \
             [act("We have introduced them", f"/partner/intros/{r.id}", status="connected")] if r.status == "approved" and broker else []
         incoming.append(row([dt(r.created_at), lines(link(f"/partner/clients/{r.profile_id}", r.profile.code), r.profile.full_name),
-                             who_asks, lines(intro_summary(asker), link(f"/partner/intros/{r.id}", "See their card")) if asker else "",
+                             who_asks, lines(intro_summary(asker), link(f"/partner/intros/{r.id}", _("See their card"))) if asker else "",
                              r.message if broker else "", badge(r.status)], acts))
     for r in db.query(IntroRequest).filter(IntroRequest.from_partner_id == me).order_by(IntroRequest.id.desc()).limit(200):
         owner = brands.get(r.partner_id)
@@ -413,7 +427,8 @@ def intro_card(rid: int, request: Request, db=Depends(get_db), user=Depends(part
     asker = db.query(Profile).filter(Profile.code == r.requester_code).first() if r and r.requester_code else None
     if not r or r.partner_id != user.partner_id or not asker:
         raise HTTPException(404)
-    return render(request, "partner_profile.html", user=user, title=f"Asking to meet {r.profile.code}", p=asker, mine=[], asked=None,
+    return render(request, "partner_profile.html", user=user, title=_("Asking to meet %(code)s", code=r.profile.code), p=asker, mine=[],
+                  asked=None,
                   owner=None, request_for=r)
 
 
@@ -433,40 +448,41 @@ async def intro_answer(rid: int, request: Request, db=Depends(get_db), user=Depe
                             name=asker.contact_name)
     if status == "approved" and not asker:
         whatsapp.ops_alert(db, f"{user.partner.brand_name}'s client {r.profile.code} said yes to an introduction. Connect them.")
-    return back(request, "/intros", {"approved": "Marked yes." + (f" You and {asker.brand_name} can now see each other's WhatsApp."
-                                                                   if asker else " VOW will connect the two of them."),
-                                     "declined": "Declined.", "connected": "Marked as introduced."}[status])
+    yes = _("Marked yes. You and %(brand)s can now see each other's WhatsApp.", brand=asker.brand_name) if asker \
+        else _("Marked yes. VOW will connect the two of them.")
+    return back(request, "/intros", {"approved": yes, "declined": _("Declined."), "connected": _("Marked as introduced.")}[status])
 
 
 @router.get("/wallet")
 def wallet_page(request: Request, db=Depends(get_db), user=Depends(partner_required)):
     p = user.partner
-    rows = [row([dt(e.created_at), wallet.KINDS.get(e.kind, e.kind), e.note, inr(e.amount_inr)])
+    rows = [row([dt(e.created_at), wallet.KINDS.get(e.kind, e.kind), wallet.say(e.note), inr(e.amount_inr)])
             for e in db.query(WalletEntry).filter(WalletEntry.partner_id == p.id).order_by(WalletEntry.id.desc()).limit(300)]
     price = terms(db)[1]
-    tiles = [("Balance", inr(wallet.balance(db, p.id)), "#"), ("You can spend", inr(max(0, wallet.spendable(db, p))), "#"),
-             ("Cost per profile", inr(price), "#")]
-    tiles.append(("Earned from other brokers", inr(wallet.earned(db, p.id)), "#"))
+    tiles = [(_("Balance"), inr(wallet.balance(db, p.id)), "#"), (_("You can spend"), inr(max(0, wallet.spendable(db, p))), "#"),
+             (_("Cost per profile"), inr(price), "#"), (_("Earned from other brokers"), inr(wallet.earned(db, p.id)), "#")]
     vpa, payee = rates.text(db, "upi_id"), rates.text(db, "upi_name") or "VOW"
     forms, notice = [], ""
     if vpa:                                  # pay VOW from any UPI app, then say how much and give the reference
         pay = membership.upi_link(vpa, payee, 0, f"Wallet {p.slug}").replace("&am=0", "")
-        aside = Markup('<span class="qr">%s</span><p class="fine">Pay <b>%s</b> at <b class="copy" style="display:inline-block">%s</b> from any UPI '
-                       'app, or point your phone camera at the code. <a class="nb" href="%s">Open my UPI app</a></p>') % (qr.svg(pay, 4), payee, vpa, pay)
+        how = Markup(escape(i18n.gettext("Pay %(payee)s at %(vpa)s from any UPI app, or point your phone camera at the code."))) % {
+            "payee": Markup("<b>%s</b>") % payee, "vpa": Markup('<b class="copy" style="display:inline-block">%s</b>') % vpa}
+        aside = Markup('<span class="qr">%s</span><p class="fine">%s <a class="nb" href="%s">%s</a></p>') % (
+            qr.svg(pay, 4), how, pay, _("Open my UPI app"))
         forms.append(form("Add money", "/partner/wallet/topup", [
-            F("amount_inr", "How much did you pay? (₹)", "number", min=100, max=500000, required=True, ui="amount", unit="rupees",
+            F("amount_inr", "How much did you pay? (₹)", "number", min=100, max=500000, required=True, ui="amount", unit=_("rupees"),
               quick=[500, 1000, 2500, 5000]),
             F("reference", "UPI reference number", required=True, maxlength=80, placeholder="12 digits, from your UPI app",
               help="So we can find your payment. Your wallet goes up when we see the money, usually the same day.")],
             "I have paid", aside=aside))
     else:
-        notice = "VOW has not set where to pay yet. Message us and we will add money to your wallet by hand."
+        notice = _("VOW has not set where to pay yet. Message us and we will add money to your wallet by hand.")
     asked = [row([dt(t.created_at), inr(t.amount_inr), t.reference, badge("pending")])
              for t in db.query(WalletTopup).filter(WalletTopup.partner_id == p.id, WalletTopup.status == "new").order_by(WalletTopup.id.desc())]
     return page(request, user, "Wallet", tiles=tiles, forms=forms, notice=notice,
-                intro=f"Opening a network profile costs {inr(price)}, taken from this wallet. When another broker opens one of "
-                      "your clients, or shares a sale with you, your part lands here: spend it on profiles, or ask us to pay it "
-                      "out. Your own sales are separate: see Your sales.",
+                intro=_("Opening a network profile costs %(price)s, taken from this wallet. When another broker opens one of "
+                        "your clients, or shares a sale with you, your part lands here: spend it on profiles, or ask us to pay it "
+                        "out. Your own sales are separate: see Your sales.", price=inr(price)),
                 top_tables=[table("Waiting for VOW to confirm", ["When", "Amount", "Reference", ""], asked)] if asked else [],
                 tables=[table("Activity", ["When", "What", "Note", "Amount"], rows, "Nothing yet.")])
 
@@ -483,7 +499,8 @@ async def wallet_topup(request: Request, db=Depends(get_db), user=Depends(partne
     db.add(WalletTopup(partner_id=p.id, amount_inr=amount, reference=ref))
     db.commit()
     whatsapp.ops_alert(db, f"{p.brand_name} says they paid {inr(amount)} into their wallet (ref {ref}). Confirm it under Partner wallets.")
-    return back(request, "/wallet", f"Thank you. {inr(amount)} goes into your wallet as soon as we see the money, usually the same day.")
+    return back(request, "/wallet", _("Thank you. %(amount)s goes into your wallet as soon as we see the money, usually the same day.",
+                                      amount=inr(amount)))
 
 
 @router.get("/sales")
@@ -494,17 +511,17 @@ def sales(request: Request, db=Depends(get_db), user=Depends(partner_required)):
         F("amount_inr", "Amount you collected (₹)", "number", min=1, required=True),
         F("method", "How", "select", options=choices.PAY_METHODS), F("reference", "Reference", placeholder="UPI ref, receipt no."),
         F("shared_code", "Shared with another broker? Their client's code", placeholder="Leave empty if not",
-          help=f"When the match was with another broker's client. {rates.get(db, 'broker_split_pct')}% of your share goes to "
-               "them through VOW, so neither of you has to chase the other."),
+          help=_("When the match was with another broker's client. %(pct)s%% of your share goes to them through VOW, so neither "
+                 "of you has to chase the other.", pct=rates.get(db, "broker_split_pct"))),
         F("note", "Note")], "Record sale",
-        intro=f"Record each payment a client makes to you. You keep {100 - terms(db)[0]}%; VOW's share is {terms(db)[0]}%, "
-              "fixed when you record the sale. It shows as due until VOW marks it received. If the client code is given, "
-              "their plan starts at once.")
+        intro=_("Record each payment a client makes to you. You keep %(keep)s%%; VOW's share is %(share)s%%, fixed when you record "
+                "the sale. It shows as due until VOW marks it received. If the client code is given, their plan starts at once.",
+                keep=100 - terms(db)[0], share=terms(db)[0]))
     q = db.query(Payment).filter(Payment.partner_id == user.partner_id)
     pid = user.partner_id
-    tiles = [("You collected", inr(total(db, Payment.amount_inr, Payment.partner_id == pid)), "#"),
-             ("Yours to keep", inr(total(db, Payment.partner_share_inr, Payment.partner_id == pid)), "#"),
-             ("Due to VOW", inr(due(db, pid)), "#")]
+    tiles = [(_("You collected"), inr(total(db, Payment.amount_inr, Payment.partner_id == pid)), "#"),
+             (_("Yours to keep"), inr(total(db, Payment.partner_share_inr, Payment.partner_id == pid)), "#"),
+             (_("Due to VOW"), inr(due(db, pid)), "#")]
     return page(request, user, "Your sales", tiles=tiles, forms=[rec],
                 tables=[table("", ["When", "Client", "Plan", "Collected", "You keep", "VOW's share", "How", "VOW's share is"],
                               split_rows(q, mine=True), "No sales recorded yet.")])
@@ -516,7 +533,7 @@ async def sale_add(request: Request, db=Depends(get_db), user=Depends(partner_re
     if err:
         return back(request, "/sales", err, "bad")
     payment = ledger.record_sale(db, user_id=user.id, **kw)
-    return back(request, "/sales", "Sale recorded." + start_from_sale(db, payment))
+    return back(request, "/sales", " ".join(x for x in (_("Sale recorded."), start_from_sale(db, payment)) if x))
 
 
 # ---------------------------------------------------------------- plan requests from their clients
@@ -524,10 +541,10 @@ async def sale_add(request: Request, db=Depends(get_db), user=Depends(partner_re
 def plan_requests(request: Request, db=Depends(get_db), user=Depends(partner_required)):
     p = user.partner
     return page(request, user, "Plan requests",
-                intro="Clients who asked for one of your plans on their page. They pay you directly. When the money has "
-                      f"reached you, mark it paid: the sale is recorded, you keep {100 - terms(db)[0]}%, and their plan starts.",
-                notice="" if p.upi_id else "Your clients cannot see where to pay yet. Add your UPI ID under Your brand.",
-                links=[("Your prices", "/partner/plans"), ("Your brand", "/partner/brand")],
+                intro=_("Clients who asked for one of your plans on their page. They pay you directly. When the money has reached "
+                        "you, mark it paid: the sale is recorded, you keep %(keep)s%%, and their plan starts.", keep=100 - terms(db)[0]),
+                notice="" if p.upi_id else _("Your clients cannot see where to pay yet. Add your UPI ID under Your brand."),
+                links=[(_("Your prices"), "/partner/plans"), (_("Your brand"), "/partner/brand")],
                 tables=[table("", ["Asked", "Client", "Plan", "Amount", "UPI reference", "Status"],
                               request_rows(db.query(PlanRequest).filter(PlanRequest.partner_id == p.id), "/partner"),
                               "No client has asked for a plan yet. They can, from their own page, once your prices are set.")])
@@ -536,4 +553,4 @@ def plan_requests(request: Request, db=Depends(get_db), user=Depends(partner_req
 @router.post("/requests/{rid}")
 async def plan_request_decide(rid: int, request: Request, db=Depends(get_db), user=Depends(partner_required)):
     msg = decide_request(db, rid, (await request.form()).get("action"), user, partner_id=user.partner_id)
-    return back(request, "/requests", msg or "That request is not open.", "ok" if msg else "bad")
+    return back(request, "/requests", msg or _("That request is not open."), "ok" if msg else "bad")

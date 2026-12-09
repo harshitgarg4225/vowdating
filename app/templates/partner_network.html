@@ -9,19 +9,19 @@
 </div>
 <form method="get" action="/partner/network" class="card form-grid">
 <div class="field"><label for="client">{{ _('Rank for one of your clients') }}</label><select id="client" name="client"><option value="0">{{ _('No, just browse') }}</option>{% for c in mine %}<option value="{{ c.id }}"{% if for_client and for_client.id == c.id %} selected{% endif %}>{{ c.full_name }} ({{ c.code }})</option>{% endfor %}</select><small>{{ _('Sorts the network by how well each person fits what that client asked for.') }}</small></div>
-<div class="field"><span class="label" id="l-looking">{{ _('Or show only') }}</span><div class="seg" role="radiogroup" aria-labelledby="l-looking">{% for value, label in [('', _('Everyone')), ('Woman', _('Women')), ('Man', _('Men'))] %}<label><input type="radio" name="looking" value="{{ value|t }}"{% if value == looking %} checked{% endif %}><span>{{ label|t }}</span></label>{% endfor %}</div></div>
+<div class="field"><span class="label" id="l-looking">{{ _('Or show only') }}</span><div class="seg" role="radiogroup" aria-labelledby="l-looking">{% for value, label in [('', _('Everyone')), ('Woman', _('Women')), ('Man', _('Men'))] %}<label><input type="radio" name="looking" value="{{ value }}"{% if value == looking %} checked{% endif %}><span>{{ label|t }}</span></label>{% endfor %}</div></div>
 <div class="field"><label for="city">{{ _('City') }}</label><input id="city" name="city" value="{{ city }}" placeholder="{{ _('Any') }}"></div>
 <div class="field" style="justify-content:flex-end"><button class="btn small" type="submit">{{ _('Show') }}</button></div>
 </form>
-{% if for_client %}<h2>{% trans full_name=for_client.full_name %}Best fits for {{ full_name }}{% endtrans %}</h2>{% else %}<h2>{% trans cards=cards|length, v='' if cards|length == 1 else 's' %}{{ cards }} profile{{ v }}{% endtrans %}</h2>{% endif %}
+{% if for_client %}<h2>{% trans full_name=for_client.full_name %}Best fits for {{ full_name }}{% endtrans %}</h2>{% else %}<h2>{% trans count=cards|length %}{{ count }} profile{% pluralize %}{{ count }} profiles{% endtrans %}</h2>{% endif %}
 <p class="fine">{% trans owner_gets=owner_gets|inr, price=price|inr %}Only brokers see which profiles belong to another broker. When you open one of those, {{ owner_gets }} of the {{ price }} goes to their broker, and it works the same way when someone opens yours.{% endtrans %}</p>
 {% if cards %}
 <div class="teasers">
 {% for p, pts, why in cards %}
 <div class="card stack" style="gap:10px">
 <h3>{{ p.gender|t }}, {{ p.age }} · {{ p.current_city.split(',')[0] }}</h3>
-<p>{{ [p.work_field, p.education_degree, p.marital_status]|select|join(' · ') }}</p>
-<p>{{ badge(_('Broker profile'), 'warn') if p.partner_id else badge(_('VOW profile')) }} {{ badge(_('Income verified'), 'good') if p.income_status == 'verified' else badge(_('Income not verified')) }} {{ badge(p.photos|length ~ ' photos') }}</p>
+<p>{% for v in [p.work_field, p.education_degree, p.marital_status]|select %}{{ v|t }}{% if not loop.last %} · {% endif %}{% endfor %}</p>
+<p>{{ badge(_('Broker profile'), 'warn') if p.partner_id else badge(_('VOW profile')) }} {{ badge(_('Income verified'), 'good') if p.income_status == 'verified' else badge(_('Income not verified')) }} {% set photos %}{% trans count=p.photos|length %}{{ count }} photo{% pluralize %}{{ count }} photos{% endtrans %}{% endset %}{{ badge(photos) }}</p>
 {% if why %}<p class="fine">{{ why }}</p>{% endif %}
 {% if p.id in opened %}<div><a class="btn small ghost" href="/partner/network/{{ p.id }}">{{ _('View profile') }}</a></div>
 {% else %}<form method="post" action="/partner/network/{{ p.id }}/open"><button class="btn small" type="submit">{% trans price=price|inr %}Open for {{ price }}{% endtrans %}</button></form>{% endif %}

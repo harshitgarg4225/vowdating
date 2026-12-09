@@ -3,8 +3,8 @@
 {% block content %}
 <p><a href="/partner/biodatas">{{ _('Back to your uploads') }}</a></p>
 <h1>{{ _('Finish this one') }}</h1>
-<p class="lede">{{ b.filename }}. {% if b.missing %}{% trans missing=b.missing %}We could not read: {{ missing }}.{% endtrans %}{% endif %} {{ _('Fill in what is missing and the profile is made.') }}</p>
-{% if b.note %}<p class="flash" style="margin-top:14px">{{ b.note }}</p>{% endif %}
+<p class="lede">{{ b.filename }}. {% if b.missing %}{% trans missing=b.missing|tl %}We could not read: {{ missing }}.{% endtrans %}{% endif %} {{ _('Fill in what is missing and the profile is made.') }}</p>
+{% if b.note %}<p class="flash" style="margin-top:14px">{{ note(b) }}</p>{% endif %}
 {% if errors %}<p class="flash bad" style="margin-top:14px">{{ _('Some answers need another look.') }}</p>{% endif %}
 <div class="brandgrid">
 <form method="post" action="/partner/biodatas/{{ b.id }}" class="card stack">

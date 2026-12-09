@@ -14,9 +14,10 @@ from datetime import timedelta
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from fastapi.responses import FileResponse, RedirectResponse
 
-from .. import track
+from .. import i18n, track
 from ..db import get_db
 from ..forms import age_error, parse_fields
+from ..i18n import _, _n
 from ..models import Biodata, now
 from ..onboarding import FIELD
 from ..security import current_user, partner_required
@@ -59,8 +60,14 @@ def values_of(b) -> dict:
 def summary(b) -> str:
     """One line on what was read: "Simran Kaur Gill, Woman, born 1998, Chandigarh"."""
     v = values_of(b)
-    return ", ".join(str(x) for x in (v.get("full_name"), v.get("gender"), f"born {v['dob'][:4]}" if v.get("dob") else "",
-                                      v.get("current_city")) if x)
+    return ", ".join(str(x) for x in (v.get("full_name"), i18n.gettext(v.get("gender") or ""),
+                                      _("born %(year)s", year=v["dob"][:4]) if v.get("dob") else "", v.get("current_city")) if x)
+
+
+def note(b) -> str:
+    """What the reader wrote beside this file, in the language of whoever is looking."""
+    from agents import biodata as reader
+    return i18n.stored(b.note, reader.NOTES)
 
 
 def own(db, bid, user):
@@ -80,7 +87,7 @@ def biodatas(request: Request, background: BackgroundTasks, db=Depends(get_db), 
             background.add_task(reader.process, b.id)
     left, cap = quota(db, user.partner_id)
     return render(request, "partner_biodatas.html", user=user, title="Upload biodatas", rows=rows, left=left, cap=cap,
-                  summary=summary, busy=any(b.status == "queued" for b in rows), ai=llm.available(), words=STATUS_WORDS,
+                  summary=summary, note=note, busy=any(b.status == "queued" for b in rows), ai=llm.available(), words=STATUS_WORDS,
                   counts={s: sum(1 for b in rows if b.status == s) for s in ("created", "needs", "duplicate", "failed")})
 
 
@@ -97,7 +104,7 @@ async def upload(request: Request, background: BackgroundTasks, db=Depends(get_d
     taken, refused = [], []
     for f in files:
         if len(taken) >= left:
-            refused.append(f"{f.filename}: over today's limit of {cap}")
+            refused.append(_("%(file)s: over today's limit of %(cap)s", file=f.filename, cap=cap))
             continue
         try:
             path, ctype, size, name = await storage.save_biodata(f, user.partner)
@@ -113,7 +120,7 @@ async def upload(request: Request, background: BackgroundTasks, db=Depends(get_d
     for bid in taken:
         background.add_task(reader.process, bid)
     if taken:
-        flash(request, f"{len(taken)} file{'s' if len(taken) != 1 else ''} received. Reading {'them' if len(taken) != 1 else 'it'} now.")
+        flash(request, _n("%(n)s file received. Reading it now.", "%(n)s files received. Reading them now.", len(taken)))
     for line in refused[:6]:
         flash(request, line, "bad")
     return back(request)
@@ -125,7 +132,7 @@ def finish_page(bid: int, request: Request, db=Depends(get_db), user=Depends(par
     if b.status == "created":
         return RedirectResponse(f"/partner/clients/{b.profile_id}", status_code=303)
     v = values_of(b)
-    return render(request, "partner_biodata.html", user=user, title=b.filename, b=b, fields=ASK, values=v, errors={},
+    return render(request, "partner_biodata.html", user=user, title=b.filename, b=b, fields=ASK, values=v, errors={}, note=note,
                   also=[(FIELD[k]["label"], v[k]) for k in SHOW if v.get(k) not in (None, "")], words=STATUS_WORDS)
 
 
@@ -141,7 +148,7 @@ async def finish(bid: int, request: Request, db=Depends(get_db), user=Depends(pa
     v = values_of(b)
     if errors:
         shown = {**v, **{k: x for k, x in typed.items() if x not in (None, "")}}
-        return render(request, "partner_biodata.html", status_code=422, user=user, title=b.filename, b=b, fields=ASK, values=shown,
+        return render(request, "partner_biodata.html", status_code=422, user=user, title=b.filename, b=b, fields=ASK, values=shown, note=note,
                       errors=errors, also=[(FIELD[k]["label"], v[k]) for k in SHOW if v.get(k) not in (None, "")], words=STATUS_WORDS)
     v.update(full_name=typed["full_name"], gender=typed["gender"], dob=typed["dob"].isoformat(), current_city=typed["current_city"],
              looking_for="A man" if typed["gender"] == "Woman" else "A woman")
@@ -150,8 +157,9 @@ async def finish(bid: int, request: Request, db=Depends(get_db), user=Depends(pa
     b.fields = json.dumps(v)
     profile = reader.create(db, b, v)
     if not profile:
-        return back(request, "", b.note or "This person is already here.", "bad")
-    flash(request, f"Profile {profile.code} created for {profile.full_name}. It is with VOW for review; add photos meanwhile.")
+        return back(request, "", note(b) or _("This person is already here."), "bad")
+    flash(request, _("Profile %(code)s created for %(name)s. It is with VOW for review; add photos meanwhile.", code=profile.code,
+                     name=profile.full_name))
     return RedirectResponse(f"/partner/clients/{profile.id}", status_code=303)
 
 

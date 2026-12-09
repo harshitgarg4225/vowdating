@@ -154,7 +154,7 @@
 "_card.html:57",
 "dash_base.html:16",
 "summary.html:8",
-"app/routes/admin.py:995"
+"app/routes/admin.py:1002"
 ]
 },
 "Two ways to keep going.": {
@@ -2777,7 +2777,7 @@
 "part": "journey",
 "fmt": false,
 "at": [
-"app/forms.py:69",
+"app/forms.py:70",
 "app/routes/member.py:448",
 "app/routes/public.py:197",
 "app/routes/public.py:248"
@@ -2787,84 +2787,84 @@
 "part": "journey",
 "fmt": false,
 "at": [
-"app/i18n.py:122"
+"app/i18n.py:142"
 ]
 },
 "Aug": {
 "part": "journey",
 "fmt": false,
 "at": [
-"app/i18n.py:122"
+"app/i18n.py:142"
 ]
 },
 "Dec": {
 "part": "journey",
 "fmt": false,
 "at": [
-"app/i18n.py:122"
+"app/i18n.py:142"
 ]
 },
 "Feb": {
 "part": "journey",
 "fmt": false,
 "at": [
-"app/i18n.py:122"
+"app/i18n.py:142"
 ]
 },
 "Jan": {
 "part": "journey",
 "fmt": false,
 "at": [
-"app/i18n.py:122"
+"app/i18n.py:142"
 ]
 },
 "Jul": {
 "part": "journey",
 "fmt": false,
 "at": [
-"app/i18n.py:122"
+"app/i18n.py:142"
 ]
 },
 "Jun": {
 "part": "journey",
 "fmt": false,
 "at": [
-"app/i18n.py:122"
+"app/i18n.py:142"
 ]
 },
 "Mar": {
 "part": "journey",
 "fmt": false,
 "at": [
-"app/i18n.py:122"
+"app/i18n.py:142"
 ]
 },
 "May": {
 "part": "journey",
 "fmt": false,
 "at": [
-"app/i18n.py:122"
+"app/i18n.py:142"
 ]
 },
 "Nov": {
 "part": "journey",
 "fmt": false,
 "at": [
-"app/i18n.py:122"
+"app/i18n.py:142"
 ]
 },
 "Oct": {
 "part": "journey",
 "fmt": false,
 "at": [
-"app/i18n.py:122"
+"app/i18n.py:142"
 ]
 },
 "Sep": {
 "part": "journey",
 "fmt": false,
 "at": [
-"app/i18n.py:122"
+"app/i18n.py:142"
 ]
 },
 "30 days": {
@@ -4590,7 +4590,7 @@
 "at": [
 "dash_profile.html:52",
 "app/daily.py:11",
-"app/routes/admin.py:861"
+"app/routes/admin.py:868"
 ]
 },
 "Status": {
@@ -6450,8 +6450,8 @@
 "at": [
 "partner_biodatas.html:34",
 "wiz_photos.html:12",
-"app/routes/admin.py:1052",
-"app/routes/admin.py:1053"
+"app/routes/admin.py:1059",
+"app/routes/admin.py:1060"
 ]
 },
 "Type your city": {
@@ -6469,8 +6469,8 @@
 "at": [
 "services.html:33",
 "upgrade.html:28",
-"app/routes/partner.py:456",
-"app/routes/partner.py:459"
+"app/routes/partner.py:472",
+"app/routes/partner.py:475"
 ]
 },
 "I have paid": {
@@ -6479,7 +6479,7 @@
 "at": [
 "services.html:34",
 "upgrade.html:29",
-"app/routes/partner.py:456"
+"app/routes/partner.py:472"
 ]
 },
 "On a computer? Scan this with any UPI app on your phone. The amount is filled in.": {
@@ -6495,7 +6495,8 @@
 "fmt": true,
 "at": [
 "services.html:30",
-"upgrade.html:25"
+"upgrade.html:25",
+"app/routes/partner.py:471"
 ]
 },
 "UPI reference, once you have paid": {
@@ -7492,36 +7493,66 @@
 "account.html:3",
 "dash_base.html:20",
 "dash_base.html:27",
-"app/routes/auth.py:116"
+"app/routes/auth.py:117"
+]
+},
+"%(label)s is needed.": {
+"part": "member",
+"fmt": true,
+"at": [
+"app/forms.py:38"
+]
+},
+"Check the year of birth.": {
+"part": "member",
+"fmt": true,
+"at": [
+"app/forms.py:79",
+"agents/biodata.py:40"
 ]
 },
 "Enter a date.": {
 "part": "member",
 "fmt": false,
 "at": [
-"app/forms.py:60"
+"app/forms.py:61"
+]
+},
+"Enter a number between %(lo)s and %(hi)s.": {
+"part": "member",
+"fmt": true,
+"at": [
+"app/forms.py:55"
 ]
 },
 "Enter a real date: day, month and the full year.": {
 "part": "member",
 "fmt": false,
 "at": [
-"app/forms.py:32"
+"app/forms.py:33"
 ]
 },
 "Pick one of the options.": {
 "part": "member",
 "fmt": false,
 "at": [
-"app/forms.py:43"
+"app/forms.py:44"
+]
+},
+"You need to be at least %(floor)s to join.": {
+"part": "member",
+"fmt": true,
+"at": [
+"app/forms.py:78",
+"agents/biodata.py:41"
 ]
 },
 "Asked": {
 "part": "member",
 "fmt": false,
 "at": [
-"app/routes/admin.py:580",
-"app/routes/partner.py:531",
+"app/routes/admin.py:584",
+"app/routes/partner.py:548",
 "app/vas.py:37"
 ]
 },
@@ -7538,43 +7569,106 @@
 "part": "member",
 "fmt": false,
 "at": [
-"app/routes/auth.py:229"
+"app/routes/auth.py:230"
 ]
 },
 "Enter your email address.": {
 "part": "member",
 "fmt": false,
 "at": [
-"app/routes/auth.py:95"
+"app/routes/auth.py:96"
+]
+},
+"Google connected. %(email)s now opens this login.": {
+"part": "member",
+"fmt": true,
+"at": [
+"app/routes/auth.py:277"
+]
+},
+"Google connected. %(email)s now opens your profile on any phone.": {
+"part": "member",
+"fmt": true,
+"at": [
+"app/routes/auth.py:287"
 ]
 },
 "Google disconnected. Your password still works.": {
 "part": "member",
 "fmt": false,
 "at": [
-"app/routes/auth.py:128"
+"app/routes/auth.py:129"
+]
+},
+"Google sign-in was cancelled, or took too long. Try once more.": {
+"part": "member",
+"fmt": true,
+"at": [
+"app/routes/auth.py:266"
+]
+},
+"Log in first, then connect Google from Your login.": {
+"part": "member",
+"fmt": true,
+"at": [
+"app/routes/auth.py:272"
 ]
 },
 "New password saved.": {
 "part": "member",
 "fmt": false,
 "at": [
-"app/routes/auth.py:170",
-"app/routes/auth.py:198"
+"app/routes/auth.py:171",
+"app/routes/auth.py:199"
+]
+},
+"No profile or login is connected to %(email)s yet.": {
+"part": "member",
+"fmt": true,
+"at": [
+"app/routes/auth.py:303"
+]
+},
+"Open your own page first, then connect Google from You.": {
+"part": "member",
+"fmt": true,
+"at": [
+"app/routes/auth.py:282"
 ]
 },
 "Password changed.": {
 "part": "member",
 "fmt": false,
 "at": [
-"app/routes/auth.py:136"
+"app/routes/auth.py:137"
+]
+},
+"Signed in as %(email)s. Six quick answers and you are in.": {
+"part": "member",
+"fmt": true,
+"at": [
+"app/routes/auth.py:302"
+]
+},
+"That Google account already opens another login.": {
+"part": "member",
+"fmt": true,
+"at": [
+"app/routes/auth.py:274"
+]
+},
+"That Google account already opens another profile.": {
+"part": "member",
+"fmt": true,
+"at": [
+"app/routes/auth.py:284"
 ]
 },
 "That email already has a login.": {
 "part": "member",
 "fmt": false,
 "at": [
-"app/routes/auth.py:99",
+"app/routes/auth.py:100",
 "app/routes/public.py:252"
 ]
 },
@@ -7582,52 +7676,52 @@
 "part": "member",
 "fmt": false,
 "at": [
-"app/routes/auth.py:66"
+"app/routes/auth.py:67"
 ]
 },
 "That email and set-up code do not match an admin login.": {
 "part": "member",
 "fmt": false,
 "at": [
-"app/routes/auth.py:189"
+"app/routes/auth.py:190"
 ]
 },
 "That set-up code is not right. Copy SETUP_TOKEN from the web service's Variables in Railway.": {
 "part": "member",
 "fmt": false,
 "at": [
-"app/routes/auth.py:93"
+"app/routes/auth.py:94"
 ]
 },
 "Too many tries. Wait ten minutes and try again.": {
 "part": "member",
 "fmt": false,
 "at": [
-"app/routes/auth.py:58",
-"app/routes/auth.py:187",
-"app/routes/auth.py:227"
+"app/routes/auth.py:59",
+"app/routes/auth.py:188",
+"app/routes/auth.py:228"
 ]
 },
 "Use at least 10 characters for the new password.": {
 "part": "member",
 "fmt": false,
 "at": [
-"app/routes/auth.py:191",
-"app/routes/auth.py:132"
+"app/routes/auth.py:192",
+"app/routes/auth.py:133"
 ]
 },
 "Use at least 10 characters for the password.": {
 "part": "member",
 "fmt": false,
 "at": [
-"app/routes/auth.py:97"
+"app/routes/auth.py:98"
 ]
 },
 "Use at least 10 characters.": {
 "part": "member",
 "fmt": false,
 "at": [
-"app/routes/auth.py:165",
+"app/routes/auth.py:166",
 "app/routes/public.py:254"
 ]
 },
@@ -7635,14 +7729,14 @@
 "part": "member",
 "fmt": false,
 "at": [
-"app/routes/auth.py:107"
+"app/routes/auth.py:108"
 ]
 },
 "Your current password is not right.": {
 "part": "member",
 "fmt": false,
 "at": [
-"app/routes/auth.py:130"
+"app/routes/auth.py:131"
 ]
 },
 "Application received. Set up your brand and plans while we review it.": {
@@ -7811,6 +7905,42 @@
 "fmt": true,
 "at": [
 "app/routes/services.py:136"
+]
+},
+"%(file)s is empty.": {
+"part": "member",
+"fmt": true,
+"at": [
+"app/services/storage.py:60"
+]
+},
+"%(file)s is larger than %(mb)s MB.": {
+"part": "member",
+"fmt": true,
+"at": [
+"app/services/storage.py:36",
+"app/services/storage.py:62"
+]
+},
+"%(file)s is not a PDF, JPG, PNG or WebP file.": {
+"part": "member",
+"fmt": true,
+"at": [
+"app/services/storage.py:39"
+]
+},
+"%(file)s is not a PDF, a Word (.docx) file, or a JPG, PNG or WebP picture.": {
+"part": "member",
+"fmt": true,
+"at": [
+"app/services/storage.py:67"
+]
+},
+"One of the files had no name.": {
+"part": "member",
+"fmt": true,
+"at": [
+"app/services/storage.py:56"
 ]
 },
 "100 to 300": {
@@ -8098,7 +8228,7 @@
 "fmt": true,
 "at": [
 "city.html:11",
-"app/routes/admin.py:580"
+"app/routes/admin.py:584"
 ]
 },
 "No names or photos here. Answer a few questions and you get five picks every morning, with photos, chosen around what you want.": {
@@ -8146,7 +8276,7 @@
 "at": [
 "dash_base.html:20",
 "privacy.html:22",
-"app/routes/admin.py:950"
+"app/routes/admin.py:957"
 ]
 },
 "%(gender)s, %(age)s, near %(split)s": {
@@ -9030,60 +9160,355 @@
 "account.html:24"
 ]
 },
+"A photo or scan cannot be read without the AI switched on. Type in what it says.": {
+"part": "partner",
+"fmt": false,
+"at": [
+"agents/biodata.py:35"
+]
+},
+"Already your client: %(code)s.": {
+"part": "partner",
+"fmt": false,
+"at": [
+"agents/biodata.py:42"
+]
+},
+"Could not read this file (%(why)s).": {
+"part": "partner",
+"fmt": false,
+"at": [
+"agents/biodata.py:43"
+]
+},
+"The AI has done its reading for today, so this one needs typing in.": {
+"part": "partner",
+"fmt": false,
+"at": [
+"agents/biodata.py:37"
+]
+},
+"The biodata gives an age, not a date of birth, so 1 July of that year is used. Correct it when you know.": {
+"part": "partner",
+"fmt": false,
+"at": [
+"agents/biodata.py:38"
+]
+},
+"The date of birth read from the file does not give an age we accept:": {
+"part": "partner",
+"fmt": false,
+"at": [
+"agents/biodata.py:39"
+]
+},
+"The file could not be read automatically (%(why)s).": {
+"part": "partner",
+"fmt": false,
+"at": [
+"agents/biodata.py:44"
+]
+},
+"The layout of this file was not recognised. Type in what it says.": {
+"part": "partner",
+"fmt": false,
+"at": [
+"agents/biodata.py:36"
+]
+},
+"This person already has a profile on VOW.": {
+"part": "partner",
+"fmt": false,
+"at": [
+"agents/biodata.py:34"
+]
+},
+"city": {
+"part": "partner",
+"fmt": false,
+"at": [
+"agents/biodata.py:31"
+]
+},
+"date of birth": {
+"part": "partner",
+"fmt": false,
+"at": [
+"agents/biodata.py:30"
+]
+},
+"name": {
+"part": "partner",
+"fmt": false,
+"at": [
+"agents/biodata.py:30"
+]
+},
+"whether this is a woman or a man": {
+"part": "partner",
+"fmt": false,
+"at": [
+"agents/biodata.py:30"
+]
+},
+"active": {
+"part": "partner",
+"fmt": false,
+"at": [
+"app/dash.py:8"
+]
+},
+"approved": {
+"part": "partner",
+"fmt": false,
+"at": [
+"app/dash.py:8"
+]
+},
+"cancelled": {
+"part": "partner",
+"fmt": false,
+"at": [
+"app/dash.py:9"
+]
+},
+"confirmed": {
+"part": "partner",
+"fmt": false,
+"at": [
+"app/dash.py:10"
+]
+},
+"connected": {
+"part": "partner",
+"fmt": false,
+"at": [
+"app/dash.py:9"
+]
+},
+"declined": {
+"part": "partner",
+"fmt": false,
+"at": [
+"app/dash.py:9"
+]
+},
+"deleted": {
+"part": "partner",
+"fmt": false,
+"at": [
+"app/dash.py:9"
+]
+},
+"demo": {
+"part": "partner",
+"fmt": false,
+"at": [
+"app/dash.py:10"
+]
+},
+"dropped": {
+"part": "partner",
+"fmt": false,
+"at": [
+"app/dash.py:10"
+]
+},
+"due": {
+"part": "partner",
+"fmt": false,
+"at": [
+"app/dash.py:9"
+]
+},
+"new": {
+"part": "partner",
+"fmt": false,
+"at": [
+"app/dash.py:8"
+]
+},
+"paid": {
+"part": "partner",
+"fmt": false,
+"at": [
+"app/dash.py:9"
+]
+},
+"paused": {
+"part": "partner",
+"fmt": false,
+"at": [
+"app/dash.py:8"
+]
+},
+"pending": {
+"part": "partner",
+"fmt": false,
+"at": [
+"app/dash.py:8"
+]
+},
+"rejected": {
+"part": "partner",
+"fmt": false,
+"at": [
+"app/dash.py:8"
+]
+},
+"settled": {
+"part": "partner",
+"fmt": false,
+"at": [
+"app/dash.py:9"
+]
+},
+"suspended": {
+"part": "partner",
+"fmt": false,
+"at": [
+"app/dash.py:9"
+]
+},
+"unverified": {
+"part": "partner",
+"fmt": false,
+"at": [
+"app/dash.py:8"
+]
+},
+"verified": {
+"part": "partner",
+"fmt": false,
+"at": [
+"app/dash.py:8"
+]
+},
 "VOW": {
 "part": "partner",
 "fmt": false,
 "at": [
 "app/main.py:46",
-"app/routes/admin.py:707",
+"app/routes/admin.py:714",
 "app/routes/admin.py:78",
 "app/routes/admin.py:99"
+]
+},
+"%(code)s now has %(left)s profiles left.": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/admin.py:638"
+]
+},
+"%(code)s now has no limit on profiles.": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/admin.py:637"
+]
+},
+"%(plan)s price (₹)": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/admin.py:516"
+]
+},
+"%(plan)s, %(n)s profiles": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/admin.py:553"
 ]
 },
 "Activity": {
 "part": "partner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:780",
-"app/routes/partner.py:471"
+"app/routes/admin.py:787",
+"app/routes/partner.py:487"
 ]
 },
 "Amount": {
 "part": "partner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:580",
-"app/routes/admin.py:780",
-"app/routes/partner.py:471",
-"app/routes/partner.py:531"
+"app/routes/admin.py:584",
+"app/routes/admin.py:787",
+"app/routes/partner.py:487",
+"app/routes/partner.py:548"
+]
+},
+"Back without saving": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/admin.py:139"
+]
+},
+"Balance": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/admin.py:786",
+"app/routes/partner.py:462"
+]
+},
+"Cancel": {
+"part": "partner",
+"fmt": false,
+"at": [
+"app/routes/admin.py:558"
 ]
 },
 "Client": {
 "part": "partner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:670",
-"app/routes/partner.py:239",
-"app/routes/partner.py:509",
-"app/routes/partner.py:531"
+"app/routes/admin.py:677",
+"app/routes/partner.py:247",
+"app/routes/partner.py:526",
+"app/routes/partner.py:548"
 ]
 },
 "Collected": {
 "part": "partner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:670",
-"app/routes/partner.py:509"
+"app/routes/admin.py:677",
+"app/routes/partner.py:526"
+]
+},
+"Correct anything that is wrong. The person's own answers on their page change the same details.": {
+"part": "partner",
+"fmt": false,
+"at": [
+"app/routes/admin.py:139"
+]
+},
+"Details saved.": {
+"part": "partner",
+"fmt": false,
+"at": [
+"app/routes/admin.py:160"
+]
+},
+"Edit %(name)s": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/admin.py:139"
 ]
 },
 "How": {
 "part": "partner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:659",
-"app/routes/admin.py:663",
+"app/routes/admin.py:666",
 "app/routes/admin.py:670",
-"app/routes/partner.py:491"
+"app/routes/admin.py:677",
+"app/routes/partner.py:508"
 ]
 },
 "Joined": {
@@ -9101,24 +9526,73 @@
 "fmt": false,
 "at": [
 "app/routes/admin.py:337",
-"app/routes/partner.py:405"
+"app/routes/partner.py:419"
+]
+},
+"Mark paid": {
+"part": "partner",
+"fmt": false,
+"at": [
+"app/routes/admin.py:557"
+]
+},
+"Mark received": {
+"part": "partner",
+"fmt": false,
+"at": [
+"app/routes/admin.py:653"
+]
+},
+"Marked paid. The sale is recorded and %(code)s can carry on.": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/admin.py:570"
+]
+},
+"No profile with that code among your clients.": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/admin.py:614"
+]
+},
+"No profile with that code.": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/admin.py:614"
 ]
 },
 "No sales recorded yet.": {
 "part": "partner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:672",
-"app/routes/partner.py:509"
+"app/routes/admin.py:679",
+"app/routes/partner.py:526"
+]
+},
+"Not given yet": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/admin.py:556"
+]
+},
+"Not saved.": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/admin.py:152"
 ]
 },
 "Note": {
 "part": "partner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:659",
-"app/routes/admin.py:664",
-"app/routes/admin.py:1055",
+"app/routes/admin.py:666",
+"app/routes/admin.py:671",
+"app/routes/admin.py:1062",
 "app/routes/admin.py:337"
 ]
 },
@@ -9126,18 +9600,32 @@
 "part": "partner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:780",
-"app/routes/partner.py:471"
+"app/routes/admin.py:787",
+"app/routes/partner.py:487"
+]
+},
+"Offer %(plan)s": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/admin.py:517"
 ]
 },
 "Optional": {
 "part": "partner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:659",
-"app/routes/admin.py:660",
-"app/routes/partner.py:491",
-"app/routes/partner.py:492"
+"app/routes/admin.py:666",
+"app/routes/admin.py:667",
+"app/routes/partner.py:508",
+"app/routes/partner.py:509"
+]
+},
+"Pick a plan and enter the amount collected.": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/admin.py:608"
 ]
 },
 "Profile": {
@@ -9154,45 +9642,90 @@
 "part": "partner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:659",
-"app/routes/partner.py:491"
+"app/routes/admin.py:666",
+"app/routes/partner.py:508"
 ]
 },
 "Reference": {
 "part": "partner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:659",
-"app/routes/admin.py:663",
-"app/routes/partner.py:491",
-"app/routes/partner.py:495"
+"app/routes/admin.py:666",
+"app/routes/admin.py:670",
+"app/routes/partner.py:508",
+"app/routes/partner.py:512"
+]
+},
+"Removed.": {
+"part": "partner",
+"fmt": false,
+"at": [
+"app/routes/admin.py:1092",
+"app/routes/biodata.py:177"
+]
+},
+"Request cancelled.": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/admin.py:573"
+]
+},
+"Sale recorded.": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/admin.py:755",
+"app/routes/partner.py:536"
+]
+},
+"Save details": {
+"part": "partner",
+"fmt": false,
+"at": [
+"app/routes/admin.py:141"
+]
+},
+"That code is not another broker's client. Leave the box empty unless the match was with one.": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/admin.py:620"
+]
+},
+"That does not look like a UPI ID. It reads like name@bank.": {
+"part": "partner",
+"fmt": false,
+"at": [
+"app/routes/admin.py:732",
+"app/routes/partner.py:141"
 ]
 },
 "UPI ref, receipt no.": {
 "part": "partner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:659",
-"app/routes/admin.py:663",
-"app/routes/partner.py:491",
-"app/routes/partner.py:495"
+"app/routes/admin.py:666",
+"app/routes/admin.py:670",
+"app/routes/partner.py:508",
+"app/routes/partner.py:512"
 ]
 },
 "UPI reference": {
 "part": "partner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:580",
-"app/routes/admin.py:778",
-"app/routes/partner.py:531"
+"app/routes/admin.py:584",
+"app/routes/admin.py:785",
+"app/routes/partner.py:548"
 ]
 },
 "What": {
 "part": "partner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:780",
-"app/routes/partner.py:471"
+"app/routes/admin.py:787",
+"app/routes/partner.py:487"
 ]
 },
 "When": {
@@ -9202,7 +9735,7 @@
 "app/routes/admin.py:233",
 "app/routes/admin.py:337",
 "app/routes/admin.py:371",
-"app/routes/admin.py:670"
+"app/routes/admin.py:677"
 ]
 },
 "Who": {
@@ -9219,340 +9752,1120 @@
 "part": "partner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:707",
-"app/routes/admin.py:708",
-"app/routes/partner.py:112"
+"app/routes/admin.py:714",
+"app/routes/admin.py:715",
+"app/routes/partner.py:117"
+]
+},
+"and %(amount)s to %(broker)s": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/admin.py:648"
+]
+},
+"the other broker": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/admin.py:649"
 ]
 },
 "yourname@bank": {
 "part": "partner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:707",
-"app/routes/admin.py:708",
-"app/routes/partner.py:112"
+"app/routes/admin.py:714",
+"app/routes/admin.py:715",
+"app/routes/partner.py:117"
+]
+},
+"%(file)s: over today's limit of %(cap)s": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/biodata.py:107"
+]
+},
+"%(n)s file received. Reading it now.": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/biodata.py:123"
+]
+},
+"%(n)s files received. Reading them now.": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/biodata.py:123"
 ]
 },
 "Already here": {
 "part": "partner",
 "fmt": false,
 "at": [
-"app/routes/biodata.py:35"
+"app/routes/biodata.py:36"
+]
+},
+"Choose at least one file.": {
+"part": "partner",
+"fmt": false,
+"at": [
+"app/routes/biodata.py:100"
 ]
 },
 "Could not read": {
 "part": "partner",
 "fmt": false,
 "at": [
-"app/routes/biodata.py:35"
+"app/routes/biodata.py:36"
 ]
 },
 "If you have it. Their picks arrive here.": {
 "part": "partner",
 "fmt": false,
 "at": [
-"app/routes/biodata.py:28"
+"app/routes/biodata.py:29"
 ]
 },
 "Needs you": {
 "part": "partner",
 "fmt": false,
 "at": [
-"app/routes/biodata.py:35"
+"app/routes/biodata.py:36"
+]
+},
+"Profile %(code)s created for %(name)s. It is with VOW for review; add photos meanwhile.": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/biodata.py:161"
 ]
 },
 "Profile made": {
 "part": "partner",
 "fmt": false,
 "at": [
-"app/routes/biodata.py:35"
+"app/routes/biodata.py:36"
 ]
 },
 "Reading": {
 "part": "partner",
 "fmt": false,
 "at": [
-"app/routes/biodata.py:35"
+"app/routes/biodata.py:36"
+]
+},
+"That file became a profile. Remove it from here once the profile is settled.": {
+"part": "partner",
+"fmt": false,
+"at": [
+"app/routes/biodata.py:170"
+]
+},
+"This person is already here.": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/biodata.py:160"
+]
+},
+"Tick the box to confirm these clients have agreed.": {
+"part": "partner",
+"fmt": false,
+"at": [
+"app/routes/biodata.py:102"
+]
+},
+"born %(year)s": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/biodata.py:64"
+]
+},
+"%(brand)s plans": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/partner.py:201"
+]
+},
+"%(gender)s, %(age)s": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/partner.py:381"
+]
+},
+"%(hello)s Our matchmaking now runs on a private site, so your name, number and photos are never public. It takes about five minutes, one question at a time, and you get five matching profiles every morning. The first %(free)s are free.": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/partner.py:187"
+]
+},
+"%(hello)s You have seen your %(free)s free profiles. To keep getting five new ones every morning, open your page and choose a plan:": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/partner.py:195"
+]
+},
+"%(hello)s Your profile is half done. Add a photo and say what matters most to you, and your first five profiles arrive tomorrow morning. It is two minutes from where you stopped.": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/partner.py:191"
+]
+},
+"%(plan)s: Rs %(price)s": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/partner.py:183"
+]
+},
+"(paid only when an introduction happens)": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/partner.py:184"
+]
+},
+"A member of VOW": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/partner.py:399"
+]
+},
+"A visitor to the map": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/partner.py:399"
 ]
 },
 "Accent colour": {
 "part": "partner",
 "fmt": false,
 "at": [
-"app/routes/partner.py:110"
+"app/routes/partner.py:115"
 ]
 },
 "Add money": {
 "part": "partner",
 "fmt": false,
 "at": [
-"app/routes/partner.py:456"
+"app/routes/partner.py:472"
+]
+},
+"Add your UPI ID": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/partner.py:221"
+]
+},
+"Add your first clients": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/partner.py:65"
+]
+},
+"Added %(name)s. Their code is %(code)s.": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/partner.py:263"
 ]
 },
 "Amount you collected (₹)": {
 "part": "partner",
 "fmt": false,
 "at": [
-"app/routes/partner.py:491",
-"app/routes/partner.py:494"
+"app/routes/partner.py:508",
+"app/routes/partner.py:511"
 ]
 },
 "Asked by you": {
 "part": "partner",
 "fmt": false,
 "at": [
-"app/routes/partner.py:405"
+"app/routes/partner.py:419"
 ]
 },
 "Asked of your clients": {
 "part": "partner",
 "fmt": false,
 "at": [
-"app/routes/partner.py:403"
+"app/routes/partner.py:417"
+]
+},
+"Asking to meet %(code)s": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/partner.py:430"
 ]
 },
 "Brand name": {
 "part": "partner",
 "fmt": false,
 "at": [
-"app/routes/partner.py:108"
+"app/routes/partner.py:113"
+]
+},
+"Brand name needs at least three letters.": {
+"part": "partner",
+"fmt": false,
+"at": [
+"app/routes/partner.py:131"
+]
+},
+"Brand saved.": {
+"part": "partner",
+"fmt": false,
+"at": [
+"app/routes/partner.py:150"
 ]
 },
 "Came via": {
 "part": "partner",
 "fmt": false,
 "at": [
-"app/routes/partner.py:239"
+"app/routes/partner.py:247"
 ]
 },
 "Client code": {
 "part": "partner",
 "fmt": false,
 "at": [
-"app/routes/partner.py:491",
-"app/routes/partner.py:492"
+"app/routes/partner.py:508",
+"app/routes/partner.py:509"
+]
+},
+"Clients who asked for one of your plans on their page. They pay you directly. When the money has reached you, mark it paid: the sale is recorded, you keep %(keep)s%%, and their plan starts.": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/partner.py:543",
+"app/routes/partner.py:544"
+]
+},
+"Clients who join through it are yours. Charge them what you like: you keep %(keep)s%% and VOW's share is %(share)s%%.": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/partner.py:83",
+"app/routes/partner.py:85"
+]
+},
+"Cost per profile": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/partner.py:463"
+]
+},
+"Declined.": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/partner.py:453"
+]
+},
+"Due to VOW": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/partner.py:74",
+"app/routes/partner.py:524"
+]
+},
+"Earned from other brokers": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/partner.py:73",
+"app/routes/partner.py:463"
+]
+},
+"Enter the amount you paid and the reference number from your UPI app.": {
+"part": "partner",
+"fmt": false,
+"at": [
+"app/routes/partner.py:496"
+]
+},
+"Every plan: five picks each morning, photos and full biodata, and income shown only when it has been checked. Start free:": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/partner.py:202"
 ]
 },
 "Find matches": {
 "part": "partner",
-"fmt": false,
+"fmt": true,
 "at": [
-"app/routes/partner.py:233"
+"app/routes/partner.py:240",
+"app/routes/partner.py:242"
+]
+},
+"Find profiles for a client": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/partner.py:88"
 ]
 },
 "For your client": {
 "part": "partner",
 "fmt": false,
 "at": [
-"app/routes/partner.py:405"
+"app/routes/partner.py:419"
+]
+},
+"Forest and sand": {
+"part": "partner",
+"fmt": false,
+"at": [
+"app/routes/partner.py:39"
+]
+},
+"Get approved": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/partner.py:69"
 ]
 },
 "How much did you pay? (₹)": {
 "part": "partner",
 "fmt": false,
 "at": [
-"app/routes/partner.py:456",
-"app/routes/partner.py:457"
+"app/routes/partner.py:472",
+"app/routes/partner.py:473"
+]
+},
+"Indigo and peach": {
+"part": "partner",
+"fmt": false,
+"at": [
+"app/routes/partner.py:39"
+]
+},
+"Introductions to answer": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/partner.py:75"
+]
+},
+"It is shown with a pay button when a client asks for a plan.": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/partner.py:221"
 ]
 },
 "Leave empty if not": {
 "part": "partner",
 "fmt": false,
 "at": [
-"app/routes/partner.py:491",
-"app/routes/partner.py:496"
+"app/routes/partner.py:508",
+"app/routes/partner.py:513"
+]
+},
+"Lime and mint": {
+"part": "partner",
+"fmt": false,
+"at": [
+"app/routes/partner.py:42"
 ]
 },
 "Logo letters": {
 "part": "partner",
 "fmt": false,
 "at": [
-"app/routes/partner.py:109"
+"app/routes/partner.py:114"
 ]
 },
 "Main colour": {
 "part": "partner",
 "fmt": false,
 "at": [
-"app/routes/partner.py:110"
+"app/routes/partner.py:115"
+]
+},
+"Make the page yours": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/partner.py:62"
+]
+},
+"Marigold and rose": {
+"part": "partner",
+"fmt": false,
+"at": [
+"app/routes/partner.py:38"
+]
+},
+"Marked as introduced.": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/partner.py:453"
+]
+},
+"Marked yes. VOW will connect the two of them.": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/partner.py:452"
+]
+},
+"Marked yes. You and %(brand)s can now see each other's WhatsApp.": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/partner.py:451"
+]
+},
+"Maroon and cream": {
+"part": "partner",
+"fmt": false,
+"at": [
+"app/routes/partner.py:41"
+]
+},
+"Namaste from %(brand)s.": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/partner.py:182"
+]
+},
+"Namaste. This is %(me)s from %(brand)s.": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/partner.py:182"
+]
+},
+"Navy and gold": {
+"part": "partner",
+"fmt": false,
+"at": [
+"app/routes/partner.py:41"
 ]
 },
 "Network": {
 "part": "partner",
 "fmt": false,
 "at": [
-"app/routes/partner.py:239"
+"app/routes/partner.py:247"
+]
+},
+"Network profiles opened": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/partner.py:80"
 ]
 },
 "No client has asked for a plan yet. They can, from their own page, once your prices are set.": {
 "part": "partner",
 "fmt": false,
 "at": [
-"app/routes/partner.py:531"
+"app/routes/partner.py:548"
 ]
 },
 "No clients yet. Add one, or share your page link.": {
 "part": "partner",
 "fmt": false,
 "at": [
-"app/routes/partner.py:239"
+"app/routes/partner.py:247"
 ]
 },
 "Nobody has asked for one of your clients yet.": {
 "part": "partner",
 "fmt": false,
 "at": [
-"app/routes/partner.py:403"
+"app/routes/partner.py:417"
+]
+},
+"Only you can open it until VOW approves you. Set everything up meanwhile.": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/partner.py:219"
 ]
 },
 "Open a profile under Find profiles and ask for an introduction.": {
 "part": "partner",
 "fmt": false,
 "at": [
-"app/routes/partner.py:405"
+"app/routes/partner.py:419"
+]
+},
+"Opening a network profile costs %(price)s, taken from this wallet. When another broker opens one of your clients, or shares a sale with you, your part lands here: spend it on profiles, or ask us to pay it out. Your own sales are separate: see Your sales.": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/partner.py:482",
+"app/routes/partner.py:483"
+]
+},
+"Opening a network profile costs %(price)s.": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/partner.py:67"
+]
+},
+"Opening a profile from the network costs %(price)s from your wallet, on top.": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/partner.py:83",
+"app/routes/partner.py:87"
 ]
 },
 "Optional. Point the domain at VOW, then tell us so we can switch it on.": {
 "part": "partner",
 "fmt": false,
 "at": [
-"app/routes/partner.py:114"
+"app/routes/partner.py:119"
+]
+},
+"Or send clients your link and they answer a few questions themselves: %(link)s": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/partner.py:244",
+"app/routes/partner.py:245"
+]
+},
+"Pay %(payee)s at %(vpa)s from any UPI app, or point your phone camera at the code.": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/partner.py:468"
+]
+},
+"Pay by UPI and it is switched on the same day. Or invite a friend from your page and %(per)s more open for free.": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/partner.py:197"
+]
+},
+"Pick which client this is for.": {
+"part": "partner",
+"fmt": false,
+"at": [
+"app/routes/partner.py:363"
+]
+},
+"Plan requests to confirm": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/partner.py:77"
+]
+},
+"Plum and lilac": {
+"part": "partner",
+"fmt": false,
+"at": [
+"app/routes/partner.py:40"
+]
+},
+"Price at least one plan": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/partner.py:220"
+]
+},
+"Prices saved.": {
+"part": "partner",
+"fmt": false,
+"at": [
+"app/routes/partner.py:167"
+]
+},
+"Put money in your wallet": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/partner.py:67"
 ]
 },
 "Record a sale": {
 "part": "partner",
 "fmt": false,
 "at": [
-"app/routes/partner.py:491"
+"app/routes/partner.py:508"
+]
+},
+"Record each payment a client makes to you. You keep %(keep)s%%; VOW's share is %(share)s%%, fixed when you record the sale. It shows as due until VOW marks it received. If the client code is given, their plan starts at once.": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/partner.py:508",
+"app/routes/partner.py:517"
+]
+},
+"Request sent to %(brand)s. They ask their client and answer under Introductions.": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/partner.py:372"
+]
+},
+"Request sent. VOW asks them first and comes back to you with their answer.": {
+"part": "partner",
+"fmt": false,
+"at": [
+"app/routes/partner.py:375"
 ]
 },
 "Save prices": {
 "part": "partner",
 "fmt": false,
 "at": [
-"app/routes/partner.py:155"
+"app/routes/partner.py:160"
+]
+},
+"Say where clients pay you": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/partner.py:64"
+]
+},
+"Sea and coral": {
+"part": "partner",
+"fmt": false,
+"at": [
+"app/routes/partner.py:38"
 ]
 },
 "See their card": {
 "part": "partner",
-"fmt": false,
+"fmt": true,
 "at": [
-"app/routes/partner.py:389"
+"app/routes/partner.py:403",
+"app/routes/partner.py:404"
 ]
 },
 "Shared with another broker? Their client's code": {
 "part": "partner",
 "fmt": false,
 "at": [
-"app/routes/partner.py:491",
-"app/routes/partner.py:496"
+"app/routes/partner.py:508",
+"app/routes/partner.py:513"
 ]
 },
 "So we can find your payment. Your wallet goes up when we see the money, usually the same day.": {
 "part": "partner",
 "fmt": false,
 "at": [
-"app/routes/partner.py:456",
-"app/routes/partner.py:459"
+"app/routes/partner.py:472",
+"app/routes/partner.py:475"
 ]
 },
 "Tagline": {
 "part": "partner",
 "fmt": false,
 "at": [
-"app/routes/partner.py:108"
+"app/routes/partner.py:113"
+]
+},
+"Tagline, logo letters and two colours.": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/partner.py:62"
+]
+},
+"Teal and coral": {
+"part": "partner",
+"fmt": false,
+"at": [
+"app/routes/partner.py:40"
+]
+},
+"Thank you. %(amount)s goes into your wallet as soon as we see the money, usually the same day.": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/partner.py:502"
+]
+},
+"That does not look like a domain.": {
+"part": "partner",
+"fmt": false,
+"at": [
+"app/routes/partner.py:145"
+]
+},
+"That domain is already in use.": {
+"part": "partner",
+"fmt": false,
+"at": [
+"app/routes/partner.py:147"
+]
+},
+"That reference is already with us. If it is still waiting, we are checking it.": {
+"part": "partner",
+"fmt": false,
+"at": [
+"app/routes/partner.py:498"
+]
+},
+"That request has already moved on.": {
+"part": "partner",
+"fmt": false,
+"at": [
+"app/routes/partner.py:441"
+]
+},
+"That request is not open.": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/partner.py:556"
 ]
 },
 "Their client": {
 "part": "partner",
 "fmt": false,
 "at": [
-"app/routes/partner.py:403"
+"app/routes/partner.py:417"
+]
+},
+"Tick the plans you offer and price them.": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/partner.py:63"
+]
+},
+"To a client who has started but not finished": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/partner.py:190"
+]
+},
+"To someone new": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/partner.py:186"
 ]
 },
 "UPI reference number": {
 "part": "partner",
 "fmt": false,
 "at": [
-"app/routes/partner.py:456",
-"app/routes/partner.py:459"
+"app/routes/partner.py:472",
+"app/routes/partner.py:475"
 ]
 },
 "Up to four letters, shown in your logo badge.": {
 "part": "partner",
 "fmt": false,
 "at": [
-"app/routes/partner.py:109"
+"app/routes/partner.py:114"
+]
+},
+"Upload their biodatas, send them your link, or fill the form.": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/partner.py:65"
+]
+},
+"VOW has not set where to pay yet. Message us and we will add money to your wallet by hand.": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/partner.py:479"
 ]
 },
 "VOW's share": {
 "part": "partner",
 "fmt": false,
 "at": [
-"app/routes/partner.py:509"
+"app/routes/partner.py:526"
 ]
 },
 "VOW's share is": {
 "part": "partner",
 "fmt": false,
 "at": [
-"app/routes/partner.py:509"
+"app/routes/partner.py:526"
 ]
 },
 "Waiting for VOW to confirm": {
 "part": "partner",
 "fmt": false,
 "at": [
-"app/routes/partner.py:470"
+"app/routes/partner.py:486"
 ]
 },
 "We have introduced them": {
 "part": "partner",
 "fmt": false,
 "at": [
-"app/routes/partner.py:388"
+"app/routes/partner.py:402"
+]
+},
+"We review every new partner. Your page goes live the moment we do.": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/partner.py:69"
+]
+},
+"What you charge your clients. Tick the plans you offer; they show on your page. Clients pay you directly; you keep %(keep)s%% of each sale.": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/partner.py:157",
+"app/routes/partner.py:158"
 ]
 },
 "When someone wants to meet one of your clients, you ask your client and answer here. When another broker says yes to you, each of you sees the other's WhatsApp so you can bring the families together. Names and numbers of the two people stay with their own broker until then.": {
 "part": "partner",
 "fmt": false,
 "at": [
-"app/routes/partner.py:399"
+"app/routes/partner.py:413"
+]
+},
+"When the match was with another broker's client. %(pct)s%% of your share goes to them through VOW, so neither of you has to chase the other.": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/partner.py:508",
+"app/routes/partner.py:513",
+"app/routes/partner.py:514"
+]
+},
+"When their free profiles run out": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/partner.py:194"
 ]
 },
 "Where your clients pay you. Shown with a pay button when a client asks for one of your plans.": {
 "part": "partner",
 "fmt": false,
 "at": [
-"app/routes/partner.py:112"
+"app/routes/partner.py:117"
 ]
 },
 "Who is asking": {
 "part": "partner",
 "fmt": false,
 "at": [
-"app/routes/partner.py:403"
+"app/routes/partner.py:417"
+]
+},
+"Without a price, a client's page has nothing to ask you for.": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/partner.py:220"
 ]
 },
 "You added them": {
 "part": "partner",
+"fmt": true,
+"at": [
+"app/routes/partner.py:240",
+"app/routes/partner.py:241"
+]
+},
+"You can open profiles once your page is approved.": {
+"part": "partner",
 "fmt": false,
 "at": [
-"app/routes/partner.py:233"
+"app/routes/partner.py:335"
+]
+},
+"You can spend": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/partner.py:462"
+]
+},
+"You collected": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/partner.py:71",
+"app/routes/partner.py:522"
+]
+},
+"Your UPI ID, shown when a client asks for a plan.": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/partner.py:64"
+]
+},
+"Your application is being reviewed. Set up your brand and prices now; your page goes live once approved.": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/partner.py:81"
 ]
 },
 "Your client": {
 "part": "partner",
 "fmt": false,
 "at": [
-"app/routes/partner.py:403"
+"app/routes/partner.py:417"
+]
+},
+"Your clients cannot see where to pay yet. Add your UPI ID under Your brand.": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/partner.py:546"
 ]
 },
 "Your own domain": {
 "part": "partner",
 "fmt": false,
 "at": [
-"app/routes/partner.py:114"
+"app/routes/partner.py:119"
+]
+},
+"Your page is not live yet": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/partner.py:218"
+]
+},
+"Your page is paused. Message us to sort it out.": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/partner.py:82"
+]
+},
+"Your page: %(link)s": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/partner.py:83",
+"app/routes/partner.py:84"
+]
+},
+"Your price list": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/partner.py:200"
+]
+},
+"Yours to keep": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/partner.py:72",
+"app/routes/partner.py:523"
+]
+},
+"rupees": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/routes/partner.py:473"
+]
+},
+"%(who)s opened your client %(code)s": {
+"part": "partner",
+"fmt": false,
+"at": [
+"app/services/wallet.py:25"
+]
+},
+"Correction": {
+"part": "partner",
+"fmt": false,
+"at": [
+"app/services/wallet.py:21"
+]
+},
+"Earned from another broker": {
+"part": "partner",
+"fmt": false,
+"at": [
+"app/services/wallet.py:21"
+]
+},
+"Earnings paid out": {
+"part": "partner",
+"fmt": false,
+"at": [
+"app/services/wallet.py:22"
+]
+},
+"Money added": {
+"part": "partner",
+"fmt": false,
+"at": [
+"app/services/wallet.py:21"
+]
+},
+"Opened profile %(code)s": {
+"part": "partner",
+"fmt": false,
+"at": [
+"app/services/wallet.py:24"
+]
+},
+"Profile opened": {
+"part": "partner",
+"fmt": false,
+"at": [
+"app/services/wallet.py:21"
+]
+},
+"This is your own client.": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/services/wallet.py:64"
+]
+},
+"Your share of a sale by %(who)s": {
+"part": "partner",
+"fmt": false,
+"at": [
+"app/services/wallet.py:26"
+]
+},
+"Your wallet is short. Opening a profile costs ₹%(price)s; add money to your wallet first.": {
+"part": "partner",
+"fmt": true,
+"at": [
+"app/services/wallet.py:70"
 ]
 },
 "%(demo)s demo rows are on the map so you can see how it looks. Remove them before you launch.": {
@@ -9596,7 +10909,8 @@
 "fmt": true,
 "at": [
 "dash_base.html:24",
-"app/routes/admin.py:484"
+"app/routes/admin.py:484",
+"app/routes/partner.py:70"
 ]
 },
 "Daily summary": {
@@ -9620,7 +10934,7 @@
 "fmt": true,
 "at": [
 "dash_base.html:20",
-"app/routes/admin.py:885"
+"app/routes/admin.py:892"
 ]
 },
 "Find profiles": {
@@ -9629,7 +10943,7 @@
 "at": [
 "dash_base.html:25",
 "partner_network.html:3",
-"app/routes/partner.py:315"
+"app/routes/partner.py:323"
 ]
 },
 "Growth": {
@@ -9637,7 +10951,7 @@
 "fmt": true,
 "at": [
 "dash_base.html:20",
-"app/routes/admin.py:993"
+"app/routes/admin.py:1000"
 ]
 },
 "How the money works": {
@@ -9646,7 +10960,8 @@
 "at": [
 "dash_base.html:23",
 "partner_how.html:24",
-"app/routes/partner.py:90"
+"app/routes/partner.py:95",
+"app/routes/partner.py:89"
 ]
 },
 "Income checks": {
@@ -9669,7 +10984,7 @@
 "fmt": true,
 "at": [
 "dash_base.html:20",
-"app/routes/admin.py:1061"
+"app/routes/admin.py:1068"
 ]
 },
 "Money": {
@@ -9693,7 +11008,7 @@
 "fmt": true,
 "at": [
 "dash_base.html:18",
-"app/routes/admin.py:777"
+"app/routes/admin.py:784"
 ]
 },
 "Partners": {
@@ -9717,7 +11032,7 @@
 "at": [
 "dash_base.html:18",
 "dash_profile.html:39",
-"app/routes/admin.py:666"
+"app/routes/admin.py:673"
 ]
 },
 "People": {
@@ -9733,8 +11048,8 @@
 "at": [
 "dash_base.html:18",
 "dash_base.html:24",
-"app/routes/admin.py:575",
-"app/routes/partner.py:526"
+"app/routes/admin.py:579",
+"app/routes/partner.py:543"
 ]
 },
 "Prices and limits": {
@@ -9742,7 +11057,7 @@
 "fmt": true,
 "at": [
 "dash_base.html:18",
-"app/routes/admin.py:714"
+"app/routes/admin.py:721"
 ]
 },
 "Profiles": {
@@ -9774,7 +11089,8 @@
 "at": [
 "dash_base.html:26",
 "partner_sell.html:3",
-"app/routes/partner.py:216"
+"app/routes/partner.py:223",
+"app/routes/partner.py:89"
 ]
 },
 "Selling": {
@@ -9797,7 +11113,7 @@
 "fmt": true,
 "at": [
 "dash_base.html:23",
-"app/routes/admin.py:973"
+"app/routes/admin.py:980"
 ]
 },
 "Suggested matches": {
@@ -9805,7 +11121,7 @@
 "fmt": true,
 "at": [
 "dash_base.html:17",
-"app/routes/admin.py:916"
+"app/routes/admin.py:923"
 ]
 },
 "The network": {
@@ -9821,7 +11137,7 @@
 "at": [
 "dash_base.html:24",
 "partner_biodatas.html:4",
-"app/routes/biodata.py:82"
+"app/routes/biodata.py:89"
 ]
 },
 "VOW home": {
@@ -9836,7 +11152,7 @@
 "fmt": true,
 "at": [
 "dash_base.html:18",
-"app/routes/admin.py:532"
+"app/routes/admin.py:534"
 ]
 },
 "Wallet": {
@@ -9845,7 +11161,7 @@
 "at": [
 "dash_base.html:25",
 "app/routes/admin.py:484",
-"app/routes/partner.py:466"
+"app/routes/partner.py:482"
 ]
 },
 "Your brand": {
@@ -9855,7 +11171,7 @@
 "dash_base.html:27",
 "partner_brand.html:4",
 "partner_brand.html:52",
-"app/routes/partner.py:117"
+"app/routes/partner.py:122"
 ]
 },
 "Your clients": {
@@ -9863,7 +11179,7 @@
 "fmt": true,
 "at": [
 "dash_base.html:24",
-"app/routes/partner.py:237"
+"app/routes/partner.py:244"
 ]
 },
 "Your prices": {
@@ -9871,7 +11187,8 @@
 "fmt": true,
 "at": [
 "dash_base.html:26",
-"app/routes/partner.py:152"
+"app/routes/partner.py:157",
+"app/routes/partner.py:547"
 ]
 },
 "Your sales": {
@@ -9880,7 +11197,7 @@
 "at": [
 "dash_base.html:26",
 "dash_profile.html:39",
-"app/routes/partner.py:508"
+"app/routes/partner.py:525"
 ]
 },
 "Add a client": {
@@ -9888,8 +11205,9 @@
 "fmt": true,
 "at": [
 "dash_client_new.html:5",
-"app/routes/partner.py:245",
-"app/routes/partner.py:253"
+"app/routes/partner.py:253",
+"app/routes/partner.py:261",
+"app/routes/partner.py:244"
 ]
 },
 "Back to your clients": {
@@ -9906,6 +11224,41 @@
 "dash_client_new.html:6"
 ]
 },
+"%(extra)s more were bought or added.": {
+"part": "partner",
+"fmt": true,
+"at": [
+"dash_profile.html:37"
+]
+},
+"%(free)s are free.": {
+"part": "partner",
+"fmt": true,
+"at": [
+"dash_profile.html:37"
+]
+},
+"%(label)s:": {
+"part": "partner",
+"fmt": true,
+"at": [
+"dash_profile.html:58"
+]
+},
+"%(per)s more for %(count)s friend who joined.": {
+"part": "partner",
+"fmt": true,
+"at": [
+"dash_profile.html:37"
+]
+},
+"%(per)s more for %(count)s friends who joined.": {
+"part": "partner",
+"fmt": true,
+"at": [
+"dash_profile.html:37"
+]
+},
 "(no pin yet: the city is not in our list)": {
 "part": "partner",
 "fmt": true,
@@ -9913,21 +11266,7 @@
 "dash_profile.html:29"
 ]
 },
-", %(extra)s added": {
-"part": "partner",
-"fmt": true,
-"at": [
-"dash_profile.html:37"
-]
-},
-", %(per)s from %(friends)s %(friend)s": {
-"part": "partner",
-"fmt": true,
-"at": [
-"dash_profile.html:37"
-]
-},
-"<b>%(left)s of %(allowed)s left</b> (%(used)s shown so far): %(free)s free": {
+"<b>%(left)s of %(allowed)s left</b>, %(used)s shown so far.": {
 "part": "partner",
 "fmt": true,
 "at": [
@@ -10124,8 +11463,8 @@
 "fmt": true,
 "at": [
 "dash_profile.html:31",
-"app/routes/admin.py:707",
-"app/routes/admin.py:717"
+"app/routes/admin.py:714",
+"app/routes/admin.py:724"
 ]
 },
 "Send them their link": {
@@ -10489,7 +11828,14 @@
 "partner_biodatas.html:14"
 ]
 },
-"Read by %(AI)s": {
+"Read by AI": {
+"part": "partner",
+"fmt": true,
+"at": [
+"partner_biodatas.html:33"
+]
+},
+"Read by rules": {
 "part": "partner",
 "fmt": true,
 "at": [
@@ -10564,8 +11910,8 @@
 "fmt": true,
 "at": [
 "partner_biodatas.html:28",
-"app/routes/admin.py:759",
-"app/routes/admin.py:761"
+"app/routes/admin.py:766",
+"app/routes/admin.py:768"
 ]
 },
 "What was read": {
@@ -10623,7 +11969,8 @@
 "fmt": true,
 "at": [
 "partner_brand.html:20",
-"partner_sell.html:19"
+"partner_sell.html:19",
+"app/routes/partner.py:88"
 ]
 },
 "Preview of your page": {
@@ -10844,7 +12191,7 @@
 "at": [
 "partner_how.html:19",
 "partner_sell.html:57",
-"app/routes/partner.py:509"
+"app/routes/partner.py:526"
 ]
 },
 "You keep (%(keep)s%%)": {
@@ -10882,7 +12229,28 @@
 "partner_how.html:5"
 ]
 },
-"%(cards)s profile%(v)s": {
+"%(count)s photo": {
+"part": "partner",
+"fmt": true,
+"at": [
+"partner_network.html:24"
+]
+},
+"%(count)s photos": {
+"part": "partner",
+"fmt": true,
+"at": [
+"partner_network.html:24"
+]
+},
+"%(count)s profile": {
+"part": "partner",
+"fmt": true,
+"at": [
+"partner_network.html:16"
+]
+},
+"%(count)s profiles": {
 "part": "partner",
 "fmt": true,
 "at": [
@@ -11047,7 +12415,8 @@
 "part": "partner",
 "fmt": true,
 "at": [
-"partner_network.html:6"
+"partner_network.html:6",
+"app/routes/partner.py:79"
 ]
 },
 "Women": {
@@ -11064,14 +12433,14 @@
 "partner_profile.html:21"
 ]
 },
-". Your request goes to them, and they ask their client.": {
+"A client of <b>%(brand_name)s</b>, %(city)s. Your request goes to them, and they ask their client.": {
 "part": "partner",
 "fmt": true,
 "at": [
 "partner_profile.html:17"
 ]
 },
-"A client of <b>%(brand_name)s</b>": {
+"A client of <b>%(brand_name)s</b>. Your request goes to them, and they ask their client.": {
 "part": "partner",
 "fmt": true,
 "at": [
@@ -11111,7 +12480,7 @@
 "fmt": true,
 "at": [
 "partner_profile.html:11",
-"app/routes/partner.py:387"
+"app/routes/partner.py:401"
 ]
 },
 "For which client?": {
@@ -11140,14 +12509,15 @@
 "fmt": true,
 "at": [
 "partner_profile.html:11",
-"app/routes/partner.py:386"
+"app/routes/partner.py:400"
 ]
 },
 "Profile %(code)s": {
 "part": "partner",
 "fmt": true,
 "at": [
-"partner_profile.html:15"
+"partner_profile.html:15",
+"app/routes/partner.py:351"
 ]
 },
 "They want to meet %(code)s": {
@@ -11295,9 +12665,9 @@
 "fmt": true,
 "at": [
 "partner_sell.html:57",
-"app/routes/admin.py:659",
-"app/routes/admin.py:661",
-"app/routes/admin.py:580"
+"app/routes/admin.py:666",
+"app/routes/admin.py:668",
+"app/routes/admin.py:584"
 ]
 },
 "Point your phone camera here to join.": {
@@ -11339,7 +12709,8 @@
 "part": "partner",
 "fmt": true,
 "at": [
-"partner_sell.html:62"
+"partner_sell.html:62",
+"app/routes/partner.py:63"
 ]
 },
 "They pay you": {
@@ -11396,7 +12767,8 @@
 "fmt": true,
 "at": [
 "partner_sell.html:14",
-"app/routes/partner.py:233"
+"app/routes/partner.py:240",
+"app/routes/partner.py:241"
 ]
 },
 "Your link, a code to scan, messages ready to send and your price list. Whoever joins through any of them is your client.": {
@@ -11719,21 +13091,21 @@
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:861"
+"app/routes/admin.py:868"
 ]
 },
 "7 days before": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:995"
+"app/routes/admin.py:1002"
 ]
 },
 "A correction": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:759"
+"app/routes/admin.py:766"
 ]
 },
 "A member said something is wrong with a profile they were shown. The two are already kept apart. Look at the profile, then pause it or leave it.": {
@@ -11750,6 +13122,13 @@
 "app/routes/admin.py:286"
 ]
 },
+"AI summary added. Review it before you decide.": {
+"part": "owner",
+"fmt": false,
+"at": [
+"app/routes/admin.py:304"
+]
+},
 "About": {
 "part": "owner",
 "fmt": false,
@@ -11758,11 +13137,18 @@
 "app/routes/admin.py:437"
 ]
 },
+"Add ANTHROPIC_API_KEY in Railway to switch the AI check on.": {
+"part": "owner",
+"fmt": false,
+"at": [
+"app/routes/admin.py:298"
+]
+},
 "Add a note": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:1056"
+"app/routes/admin.py:1063"
 ]
 },
 "Add a wedding service": {
@@ -11776,14 +13162,14 @@
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:978"
+"app/routes/admin.py:985"
 ]
 },
 "Add note": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:1056"
+"app/routes/admin.py:1063"
 ]
 },
 "Add service": {
@@ -11797,30 +13183,44 @@
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:1055"
+"app/routes/admin.py:1062"
+]
+},
+"Added, but we do not know that city yet, so there is no pin.": {
+"part": "owner",
+"fmt": false,
+"at": [
+"app/routes/admin.py:451"
+]
+},
+"Added.": {
+"part": "owner",
+"fmt": false,
+"at": [
+"app/routes/admin.py:451"
 ]
 },
 "Agent": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:893"
+"app/routes/admin.py:900"
 ]
 },
 "Amount (₹)": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:759",
-"app/routes/admin.py:763"
+"app/routes/admin.py:766",
+"app/routes/admin.py:770"
 ]
 },
 "Amount collected (₹)": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:659",
-"app/routes/admin.py:662"
+"app/routes/admin.py:666",
+"app/routes/admin.py:669"
 ]
 },
 "Approve": {
@@ -11835,7 +13235,7 @@
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:989"
+"app/routes/admin.py:996"
 ]
 },
 "Ask the person on the pin first. Mark it connected once both have said yes and you have introduced them. When the person is a broker's client, that broker also sees the request and asks their client.": {
@@ -11859,18 +13259,11 @@
 "app/routes/admin.py:106"
 ]
 },
-"Balance": {
-"part": "owner",
-"fmt": false,
-"at": [
-"app/routes/admin.py:779"
-]
-},
 "Balances": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:779"
+"app/routes/admin.py:786"
 ]
 },
 "Brand": {
@@ -11894,21 +13287,14 @@
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:893"
+"app/routes/admin.py:900"
 ]
 },
 "Calls today, of its limit": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:893"
-]
-},
-"Cancel": {
-"part": "owner",
-"fmt": false,
-"at": [
-"app/routes/admin.py:554"
+"app/routes/admin.py:900"
 ]
 },
 "Change the price": {
@@ -11922,15 +13308,15 @@
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:983"
+"app/routes/admin.py:990"
 ]
 },
 "Comma separated, e.g. Asha, AB12CD34": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:945",
-"app/routes/admin.py:947"
+"app/routes/admin.py:952",
+"app/routes/admin.py:954"
 ]
 },
 "Compare each proof with the income the person entered. The AI check reads the file and summarises it; a person still makes the call.": {
@@ -11947,54 +13333,40 @@
 "app/routes/admin.py:484"
 ]
 },
-"Correct anything that is wrong. The person's own answers on their page change the same details.": {
-"part": "owner",
-"fmt": false,
-"at": [
-"app/routes/admin.py:139"
-]
-},
 "Cost": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:893"
+"app/routes/admin.py:900"
 ]
 },
 "Department": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:1056",
-"app/routes/admin.py:1057"
-]
-},
-"Details saved.": {
-"part": "owner",
-"fmt": false,
-"at": [
-"app/routes/admin.py:160"
+"app/routes/admin.py:1063",
+"app/routes/admin.py:1064"
 ]
 },
 "Dir": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:955"
+"app/routes/admin.py:962"
 ]
 },
 "Direct sales": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:672"
+"app/routes/admin.py:679"
 ]
 },
 "Drop": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:975"
+"app/routes/admin.py:982"
 ]
 },
 "Due to you": {
@@ -12015,37 +13387,58 @@
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:989"
+"app/routes/admin.py:996"
 ]
 },
 "Engine": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:890"
+"app/routes/admin.py:897"
+]
+},
+"Enter a price in whole rupees.": {
+"part": "owner",
+"fmt": false,
+"at": [
+"app/routes/admin.py:413"
+]
+},
+"Enter how many profiles to add, 1 to 500.": {
+"part": "owner",
+"fmt": false,
+"at": [
+"app/routes/admin.py:186"
 ]
 },
 "Event": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:945",
-"app/routes/admin.py:946",
-"app/routes/admin.py:954"
+"app/routes/admin.py:952",
+"app/routes/admin.py:953",
+"app/routes/admin.py:961"
 ]
 },
 "Events and templates": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:954"
+"app/routes/admin.py:961"
+]
+},
+"Every box needs a whole number in its range (the share is 0 to 100).": {
+"part": "owner",
+"fmt": false,
+"at": [
+"app/routes/admin.py:743"
 ]
 },
 "Every step a person takes is counted here, with no personal detail. One experiment runs at a time.": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:993"
+"app/routes/admin.py:1000"
 ]
 },
 "Everyone in the network, newest first. Open one to review and switch it on.": {
@@ -12059,22 +13452,22 @@
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:983",
-"app/routes/admin.py:984"
+"app/routes/admin.py:990",
+"app/routes/admin.py:991"
 ]
 },
 "Experiments": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:996"
+"app/routes/admin.py:1003"
 ]
 },
 "Failed": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:893"
+"app/routes/admin.py:900"
 ]
 },
 "First one": {
@@ -12096,29 +13489,36 @@
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:759",
-"app/routes/admin.py:763"
+"app/routes/admin.py:766",
+"app/routes/admin.py:770"
 ]
 },
 "For members who pay VOW directly. Partners record their own sales on their dashboard.": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:659"
+"app/routes/admin.py:666"
 ]
 },
 "From the growth agent": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:976"
+"app/routes/admin.py:983"
 ]
 },
 "Funnel": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:995"
+"app/routes/admin.py:1002"
+]
+},
+"Give the experiment a name.": {
+"part": "owner",
+"fmt": false,
+"at": [
+"app/routes/admin.py:1013"
 ]
 },
 "Hidden": {
@@ -12140,22 +13540,22 @@
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:996"
+"app/routes/admin.py:1003"
 ]
 },
 "If we ..., then ... because ...": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:978",
-"app/routes/admin.py:981"
+"app/routes/admin.py:985",
+"app/routes/admin.py:988"
 ]
 },
 "In": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:948"
+"app/routes/admin.py:955"
 ]
 },
 "In their words": {
@@ -12169,46 +13569,46 @@
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:983",
-"app/routes/admin.py:985"
+"app/routes/admin.py:990",
+"app/routes/admin.py:992"
 ]
 },
 "Joined through a friend's link": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:978",
-"app/routes/admin.py:979"
+"app/routes/admin.py:985",
+"app/routes/admin.py:986"
 ]
 },
 "Kind": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:1056",
-"app/routes/admin.py:1055",
-"app/routes/admin.py:1058"
+"app/routes/admin.py:1063",
+"app/routes/admin.py:1062",
+"app/routes/admin.py:1065"
 ]
 },
 "Last 30 days": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:995"
+"app/routes/admin.py:1002"
 ]
 },
 "Last 7 days": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:995"
+"app/routes/admin.py:1002"
 ]
 },
 "Last run": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:890"
+"app/routes/admin.py:897"
 ]
 },
 "Latest profiles": {
@@ -12218,32 +13618,53 @@
 "app/routes/admin.py:82"
 ]
 },
+"Left as it is.": {
+"part": "owner",
+"fmt": false,
+"at": [
+"app/routes/admin.py:246"
+]
+},
 "Let a partner run a tab": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:770"
+"app/routes/admin.py:777"
+]
+},
+"Limit saved.": {
+"part": "owner",
+"fmt": false,
+"at": [
+"app/routes/admin.py:830"
 ]
 },
 "Log an experiment": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:978"
+"app/routes/admin.py:985"
 ]
 },
 "Logged": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:996"
+"app/routes/admin.py:1003"
+]
+},
+"Logged.": {
+"part": "owner",
+"fmt": false,
+"at": [
+"app/routes/admin.py:1017"
 ]
 },
 "Lost": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:983"
+"app/routes/admin.py:990"
 ]
 },
 "Mark done": {
@@ -12254,13 +13675,6 @@
 "app/routes/admin.py:388"
 ]
 },
-"Mark paid": {
-"part": "owner",
-"fmt": false,
-"at": [
-"app/routes/admin.py:553"
-]
-},
 "Mark paid and booked": {
 "part": "owner",
 "fmt": false,
@@ -12269,69 +13683,69 @@
 "app/routes/admin.py:386"
 ]
 },
-"Mark received": {
+"Marked as received.": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:646"
+"app/routes/admin.py:687"
 ]
 },
 "Match": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:917"
+"app/routes/admin.py:924"
 ]
 },
 "May go below zero by": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:779"
+"app/routes/admin.py:786"
 ]
 },
 "May go below zero by (₹)": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:770",
-"app/routes/admin.py:772"
+"app/routes/admin.py:777",
+"app/routes/admin.py:779"
 ]
 },
 "Members who asked for a plan on their page. When the money has reached you, mark it paid: that records the sale and switches the plan on. Requests from a partner's clients are the partner's to confirm.": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:575"
+"app/routes/admin.py:579"
 ]
 },
 "Members who join VOW directly pay you by UPI and you confirm it under Plan requests. A partner's clients pay the partner, at the UPI ID on the partner's own brand page.": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:707"
+"app/routes/admin.py:714"
 ]
 },
 "Message log": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:955"
+"app/routes/admin.py:962"
 ]
 },
 "Metric": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:996"
+"app/routes/admin.py:1003"
 ]
 },
 "Money received": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:774",
-"app/routes/admin.py:775"
+"app/routes/admin.py:781",
+"app/routes/admin.py:782"
 ]
 },
 "Name": {
@@ -12339,24 +13753,31 @@
 "fmt": false,
 "at": [
 "app/routes/admin.py:431",
-"app/routes/admin.py:978",
+"app/routes/admin.py:985",
 "app/routes/admin.py:432",
-"app/routes/admin.py:979"
+"app/routes/admin.py:986"
 ]
 },
 "Name on that UPI ID": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:707",
-"app/routes/admin.py:710"
+"app/routes/admin.py:714",
+"app/routes/admin.py:717"
+]
+},
+"Name, type and city are needed.": {
+"part": "owner",
+"fmt": false,
+"at": [
+"app/routes/admin.py:445"
 ]
 },
 "No experiments yet. Log the first one, or ask the agent.": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:996"
+"app/routes/admin.py:1003"
 ]
 },
 "No income proofs uploaded yet.": {
@@ -12370,28 +13791,28 @@
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:955"
+"app/routes/admin.py:962"
 ]
 },
 "No notes yet.": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:1055"
+"app/routes/admin.py:1062"
 ]
 },
 "No page has failed in the last 14 days.": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:895"
+"app/routes/admin.py:902"
 ]
 },
 "No partner has recorded a sale yet.": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:670"
+"app/routes/admin.py:677"
 ]
 },
 "No partners yet.": {
@@ -12399,7 +13820,7 @@
 "fmt": false,
 "at": [
 "app/routes/admin.py:484",
-"app/routes/admin.py:779"
+"app/routes/admin.py:786"
 ]
 },
 "No real profiles yet. Share your link to get the first one.": {
@@ -12427,14 +13848,14 @@
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:917"
+"app/routes/admin.py:924"
 ]
 },
 "Nobody has asked for a plan yet.": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:580"
+"app/routes/admin.py:584"
 ]
 },
 "Nobody is waiting for their link.": {
@@ -12455,15 +13876,8 @@
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:774",
-"app/routes/admin.py:775"
-]
-},
-"Not saved. ": {
-"part": "owner",
-"fmt": false,
-"at": [
-"app/routes/admin.py:152"
+"app/routes/admin.py:781",
+"app/routes/admin.py:782"
 ]
 },
 "Not sent yet": {
@@ -12473,6 +13887,14 @@
 "app/routes/admin.py:382"
 ]
 },
+"Noted.": {
+"part": "owner",
+"fmt": false,
+"at": [
+"app/routes/admin.py:257",
+"app/routes/admin.py:1083"
+]
+},
 "Nothing to do": {
 "part": "owner",
 "fmt": false,
@@ -12480,18 +13902,25 @@
 "app/routes/admin.py:227"
 ]
 },
+"Nothing was deleted. Type their code exactly to confirm.": {
+"part": "owner",
+"fmt": false,
+"at": [
+"app/routes/admin.py:216"
+]
+},
 "Number": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:955"
+"app/routes/admin.py:962"
 ]
 },
 "On a clock": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:890"
+"app/routes/admin.py:897"
 ]
 },
 "On map": {
@@ -12502,6 +13931,13 @@
 "app/routes/admin.py:117",
 "app/routes/admin.py:108",
 "app/routes/admin.py:114"
+]
+},
+"One experiment at a time. Close the running one first.": {
+"part": "owner",
+"fmt": false,
+"at": [
+"app/routes/admin.py:1048"
 ]
 },
 "One line about them": {
@@ -12516,8 +13952,8 @@
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:1056",
-"app/routes/admin.py:1059"
+"app/routes/admin.py:1063",
+"app/routes/admin.py:1066"
 ]
 },
 "Open a request, send a price, and mark it paid when the money reaches you. A member watches each step on their page.": {
@@ -12538,21 +13974,21 @@
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:948"
+"app/routes/admin.py:955"
 ]
 },
 "Page": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:895"
+"app/routes/admin.py:902"
 ]
 },
 "Pages that failed": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:895"
+"app/routes/admin.py:902"
 ]
 },
 "Pandits, singers and sufi groups shown as diamond pins on the map. Their phone number stays private; people enquire through you.": {
@@ -12566,24 +14002,24 @@
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:759",
-"app/routes/admin.py:770",
-"app/routes/admin.py:760",
-"app/routes/admin.py:771"
+"app/routes/admin.py:766",
+"app/routes/admin.py:777",
+"app/routes/admin.py:767",
+"app/routes/admin.py:778"
 ]
 },
 "Partner keeps": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:670"
+"app/routes/admin.py:677"
 ]
 },
 "Partner sales": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:670"
+"app/routes/admin.py:677"
 ]
 },
 "Password link": {
@@ -12604,14 +14040,14 @@
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:580"
+"app/routes/admin.py:584"
 ]
 },
 "Person": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:917"
+"app/routes/admin.py:924"
 ]
 },
 "Phone (private)": {
@@ -12620,6 +14056,41 @@
 "at": [
 "app/routes/admin.py:431",
 "app/routes/admin.py:434"
+]
+},
+"Pick a department and a kind, and write the note.": {
+"part": "owner",
+"fmt": false,
+"at": [
+"app/routes/admin.py:1080"
+]
+},
+"Pick a partner and enter a limit.": {
+"part": "owner",
+"fmt": false,
+"at": [
+"app/routes/admin.py:827"
+]
+},
+"Pick a partner and enter an amount.": {
+"part": "owner",
+"fmt": false,
+"at": [
+"app/routes/admin.py:795"
+]
+},
+"Pick the experiment, say whether it won, and write what happened.": {
+"part": "owner",
+"fmt": false,
+"at": [
+"app/routes/admin.py:1035"
+]
+},
+"Plans saved.": {
+"part": "owner",
+"fmt": false,
+"at": [
+"app/routes/admin.py:543"
 ]
 },
 "Price": {
@@ -12650,15 +14121,15 @@
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:532"
+"app/routes/admin.py:534"
 ]
 },
 "Profile code": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:659",
-"app/routes/admin.py:660"
+"app/routes/admin.py:666",
+"app/routes/admin.py:667"
 ]
 },
 "Profiles opened": {
@@ -12666,43 +14137,43 @@
 "fmt": false,
 "at": [
 "app/routes/admin.py:484",
-"app/routes/admin.py:779"
+"app/routes/admin.py:786"
 ]
 },
 "Railway variable": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:954"
+"app/routes/admin.py:961"
 ]
 },
 "Record": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:759"
+"app/routes/admin.py:766"
 ]
 },
 "Record a direct sale": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:659"
+"app/routes/admin.py:666"
 ]
 },
 "Record money with a partner": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:759"
+"app/routes/admin.py:766"
 ]
 },
 "Reference or note": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:759",
-"app/routes/admin.py:765"
+"app/routes/admin.py:766",
+"app/routes/admin.py:772"
 ]
 },
 "Reject": {
@@ -12723,7 +14194,14 @@
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:996"
+"app/routes/admin.py:1003"
+]
+},
+"Result saved, and filed under Growth in Memory.": {
+"part": "owner",
+"fmt": false,
+"at": [
+"app/routes/admin.py:1040"
 ]
 },
 "Run AI check": {
@@ -12737,50 +14215,67 @@
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:861",
-"app/routes/admin.py:864"
+"app/routes/admin.py:868",
+"app/routes/admin.py:871"
 ]
 },
 "Runs the matchmaker over active profiles. It proposes pairs with its reasons; you decide what to send.": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:914"
-]
-},
-"Save details": {
-"part": "owner",
-"fmt": false,
-"at": [
-"app/routes/admin.py:141"
+"app/routes/admin.py:921"
 ]
 },
 "Save limit": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:770"
+"app/routes/admin.py:777"
 ]
 },
 "Save plans": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:534"
+"app/routes/admin.py:536"
 ]
 },
 "Save result": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:983"
+"app/routes/admin.py:990"
+]
+},
+"Saved.": {
+"part": "owner",
+"fmt": false,
+"at": [
+"app/routes/admin.py:205",
+"app/routes/admin.py:313",
+"app/routes/admin.py:346",
+"app/routes/admin.py:422"
+]
+},
+"Saved. Members see this when they ask for a plan.": {
+"part": "owner",
+"fmt": false,
+"at": [
+"app/routes/admin.py:735"
+]
+},
+"Saved. New sales and new profile opens use these numbers.": {
+"part": "owner",
+"fmt": false,
+"at": [
+"app/routes/admin.py:746"
 ]
 },
 "Score": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:917",
+"app/routes/admin.py:924",
 "app/routes/reports.py:52"
 ]
 },
@@ -12791,18 +14286,25 @@
 "app/routes/admin.py:392"
 ]
 },
+"Send a price first.": {
+"part": "owner",
+"fmt": false,
+"at": [
+"app/routes/admin.py:417"
+]
+},
 "Send a test": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:945"
+"app/routes/admin.py:952"
 ]
 },
 "Send test": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:945"
+"app/routes/admin.py:952"
 ]
 },
 "Send the price": {
@@ -12823,58 +14325,58 @@
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:950"
+"app/routes/admin.py:957"
 ]
 },
 "Shown to a member who asks for one of VOW's plans, with a pay button and a code to scan.": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:707",
-"app/routes/admin.py:708"
+"app/routes/admin.py:714",
+"app/routes/admin.py:715"
 ]
 },
 "State": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:890",
-"app/routes/admin.py:996"
+"app/routes/admin.py:897",
+"app/routes/admin.py:1003"
 ]
 },
 "Step": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:995"
+"app/routes/admin.py:1002"
 ]
 },
 "Suggest matches": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:914"
+"app/routes/admin.py:921"
 ]
 },
 "Suggest the next experiment": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:989"
+"app/routes/admin.py:996"
 ]
 },
 "Suggested pairs": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:917"
+"app/routes/admin.py:924"
 ]
 },
 "Suggestions per person": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:914"
+"app/routes/admin.py:921"
 ]
 },
 "Suspend": {
@@ -12888,45 +14390,66 @@
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:955"
+"app/routes/admin.py:962"
 ]
 },
 "Template values": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:945",
-"app/routes/admin.py:947"
+"app/routes/admin.py:952",
+"app/routes/admin.py:954"
+]
+},
+"That partner has no login.": {
+"part": "owner",
+"fmt": false,
+"at": [
+"app/routes/admin.py:507"
+]
+},
+"That report is already decided.": {
+"part": "owner",
+"fmt": false,
+"at": [
+"app/routes/admin.py:241"
+]
+},
+"That top-up was already decided.": {
+"part": "owner",
+"fmt": false,
+"at": [
+"app/routes/admin.py:812"
 ]
 },
 "The moment something happens": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:891"
+"app/routes/admin.py:898"
 ]
 },
 "The note": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:1056",
-"app/routes/admin.py:1059"
+"app/routes/admin.py:1063",
+"app/routes/admin.py:1066"
 ]
 },
 "The one number it should move": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:978",
-"app/routes/admin.py:979"
+"app/routes/admin.py:985",
+"app/routes/admin.py:986"
 ]
 },
 "The product does this": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:891"
+"app/routes/admin.py:898"
 ]
 },
 "Their code": {
@@ -12968,42 +14491,42 @@
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:759"
+"app/routes/admin.py:766"
 ]
 },
 "They say they paid": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:778"
+"app/routes/admin.py:785"
 ]
 },
 "This button asks Claude instead: it also reads every experiment below and the Growth notes in Memory.": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:989"
+"app/routes/admin.py:996"
 ]
 },
 "This button does the same now. With an AI key set, it asks Claude for a second idea.": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:989"
+"app/routes/admin.py:996"
 ]
 },
 "Tokens": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:893"
+"app/routes/admin.py:900"
 ]
 },
 "Top-ups to confirm": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:778"
+"app/routes/admin.py:785"
 ]
 },
 "Type": {
@@ -13019,8 +14542,8 @@
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:759",
-"app/routes/admin.py:765"
+"app/routes/admin.py:766",
+"app/routes/admin.py:772"
 ]
 },
 "Used to place the pin.": {
@@ -13035,15 +14558,15 @@
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:955"
+"app/routes/admin.py:962"
 ]
 },
 "What happened, with the number": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:983",
-"app/routes/admin.py:986"
+"app/routes/admin.py:990",
+"app/routes/admin.py:993"
 ]
 },
 "What it covers": {
@@ -13058,36 +14581,36 @@
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:890",
-"app/routes/admin.py:893"
+"app/routes/admin.py:897",
+"app/routes/admin.py:900"
 ]
 },
 "What it sends": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:954"
+"app/routes/admin.py:961"
 ]
 },
 "What runs without you. The first table runs on a clock. The second reacts the moment something happens, and each reaction feeds the next: a dead number hides a profile, a reply brings it back, a friend joining opens more of the scroll. The AI can never spend more in a day than the limit you set under Prices and limits; past it, every agent falls back to plain rules.": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:885"
+"app/routes/admin.py:892"
 ]
 },
 "What the AI does, and what it used in the last 30 days": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:893"
+"app/routes/admin.py:900"
 ]
 },
 "What the product has learnt, filed by department. Each agent reads its own department before it acts: the growth agent reads Growth, the reply engine reads Operations. Label a mistake as a mistake so it is not repeated as if it had worked.": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:1061"
+"app/routes/admin.py:1068"
 ]
 },
 "What they asked for": {
@@ -13109,21 +14632,21 @@
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:895"
+"app/routes/admin.py:902"
 ]
 },
 "When this happens": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:891"
+"app/routes/admin.py:898"
 ]
 },
 "Where members pay you": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:707"
+"app/routes/admin.py:714"
 ]
 },
 "Who will come, what is included, anything they should know. They read this with the price.": {
@@ -13138,7 +14661,7 @@
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:917",
+"app/routes/admin.py:924",
 "app/routes/reports.py:52"
 ]
 },
@@ -13146,49 +14669,49 @@
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:983"
+"app/routes/admin.py:990"
 ]
 },
 "Write what actually happened. The growth agent reads every result before it proposes the next idea, so a lost experiment is never tried again.": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:983"
+"app/routes/admin.py:990"
 ]
 },
 "You paid out their earnings": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:759"
+"app/routes/admin.py:766"
 ]
 },
 "Your share": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:670"
+"app/routes/admin.py:677"
 ]
 },
 "Your share is": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:670"
+"app/routes/admin.py:677"
 ]
 },
 "Your template": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:954"
+"app/routes/admin.py:961"
 ]
 },
 "Zero means prepaid only. A limit lets a trusted partner open profiles first and pay you later.": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:770"
+"app/routes/admin.py:777"
 ]
 },
 "asked to be deleted": {
@@ -13203,7 +14726,7 @@
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/admin.py:943"
+"app/routes/admin.py:950"
 ]
 },
 "wants their link": {

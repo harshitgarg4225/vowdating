@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import FileResponse, RedirectResponse
 from sqlalchemy import func
 
-from .. import choices, geo, membership, memory, seed, track, vas
+from .. import choices, geo, i18n, membership, memory, seed, track, vas
 from ..config import settings
 from ..dash import F, act, as_int, form, page, row, table
 from ..db import get_db
@@ -136,7 +136,7 @@ EDIT_FIELDS = [{**f, "required": False} if f["name"] == "whatsapp" else f for f 
 
 def edit_page(request, user, p, base):
     back_to = f"{base}/{'profiles' if base == '/admin' else 'clients'}/{p.id}"
-    return page(request, user, f"Edit {p.full_name}", links=[("Back without saving", back_to)],
+    return page(request, user, i18n._("Edit %(name)s", name=p.full_name), links=[(i18n._("Back without saving"), back_to)],
                 intro="Correct anything that is wrong. The person's own answers on their page change the same details.",
                 forms=[form("", back_to + "/edit", EDIT_FIELDS, "Save details", {f["name"]: getattr(p, f["name"]) for f in EDIT_FIELDS})])
 
@@ -149,7 +149,7 @@ async def edit_save(request, db, p, base):
         errors["dob"] = age_error(values["dob"], values.get("gender"))
     where = f"/{'profiles' if base == '/admin' else 'clients'}/{p.id}"
     if errors:
-        flash(request, "Not saved. " + " ".join(dict.fromkeys(errors.values())), "bad")
+        flash(request, i18n._("Not saved.") + " " + " ".join(i18n.gettext(e) for e in dict.fromkeys(errors.values())), "bad")
         return RedirectResponse(base + where + "/edit", status_code=303)
     moved = values["current_city"] != p.current_city
     for name, value in values.items():
@@ -512,7 +512,9 @@ def plan_fields(plans):
     by = {p.kind: p for p in plans}
     fields, values = [], {}
     for kind, label in choices.PLAN_KINDS:
-        fields += [F(f"price_{kind}", f"{label} price (₹)", "number", min=0), F(f"active_{kind}", f"Offer {label.lower()}", "checkbox")]
+        said = i18n.gettext(label)
+        fields += [F(f"price_{kind}", i18n._("%(plan)s price (₹)", plan=said), "number", min=0),
+                   F(f"active_{kind}", i18n._("Offer %(plan)s", plan=said.lower()), "checkbox")]
         values[f"price_{kind}"] = by[kind].price_inr if kind in by and by[kind].price_inr is not None else ""
         values[f"active_{kind}"] = bool(kind in by and by[kind].active)
     return fields, values
@@ -546,10 +548,12 @@ def request_rows(q, base, show_seller=False):
     """Rows for the plan-request table. `base` is /admin or /partner; the same table serves both."""
     rows = []
     for r in q.order_by(PlanRequest.status != "new", PlanRequest.id.desc()).limit(300):
-        label = choices.PLAN_LABEL.get(r.plan_kind, r.plan_kind) + (f", {r.quantity} profiles" if r.plan_kind == "per_profile" else "")
+        label = i18n.gettext(choices.PLAN_LABEL.get(r.plan_kind, r.plan_kind))
+        if r.plan_kind == "per_profile":
+            label = i18n._("%(plan)s, %(n)s profiles", plan=label, n=r.quantity)
         person = lines(link(f"{base}/{'profiles' if base == '/admin' else 'clients'}/{r.profile_id}", r.profile.code), r.profile.full_name)
         cells = [dt(r.created_at), person] + ([r.partner.brand_name if r.partner else "VOW"] if show_seller else []) + [
-            label, inr(r.amount_inr), r.reference or "Not given yet", badge(r.status)]
+            label, inr(r.amount_inr), r.reference or i18n._("Not given yet"), badge(r.status)]
         acts = [act("Mark paid", f"{base}/requests/{r.id}", "good", action="paid"),
                 act("Cancel", f"{base}/requests/{r.id}", action="cancel")] if r.status == "new" else []
         rows.append(row(cells, acts))
@@ -563,10 +567,10 @@ def decide_request(db, rid, action, user, partner_id=None):
         return None
     if action == "paid":
         membership.mark_paid(db, r, user.id, link=f"{settings.public_url}/me/{r.profile.token}")
-        return f"Marked paid. The sale is recorded and {r.profile.code} can carry on."
+        return i18n._("Marked paid. The sale is recorded and %(code)s can carry on.", code=r.profile.code)
     r.status, r.decided_at = "cancelled", now()
     db.commit()
-    return "Request cancelled."
+    return i18n._("Request cancelled.")
 
 
 @router.get("/requests")
@@ -601,19 +605,19 @@ async def read_sale(request, db, partner_id):
     f = await request.form()
     amount = as_int(f.get("amount_inr"), 1, 100_000_000)
     if f.get("plan_kind") not in choices.PLAN_LABEL or amount is None:
-        return None, "Pick a plan and enter the amount collected."
+        return None, i18n._("Pick a plan and enter the amount collected.")
     profile = None
     code = (f.get("profile_code") or "").strip().upper()
     if code:
         profile = db.query(Profile).filter(Profile.code == code).first()
         if not profile or (partner_id and profile.partner_id != partner_id):
-            return None, "No profile with that code" + (" among your clients." if partner_id else ".")
+            return None, i18n._("No profile with that code among your clients.") if partner_id else i18n._("No profile with that code.")
     co = None
     shared = (f.get("shared_code") or "").strip().upper()
     if shared and partner_id:        # the match was with another broker's client: part of the partner's share is theirs
         other = db.query(Profile).filter(Profile.code == shared).first()
         if not other or not other.partner_id or other.partner_id == partner_id or other.partner.status != "active":
-            return None, "That code is not another broker's client. Leave the box empty unless the match was with one."
+            return None, i18n._("That code is not another broker's client. Leave the box empty unless the match was with one.")
         co = other.partner_id
     return dict(partner_id=partner_id, profile_id=profile.id if profile else None, plan_kind=f.get("plan_kind"),
                 amount_inr=amount, method=f.get("method") or "", reference=f.get("reference") or "", note=f.get("note") or "",
@@ -629,7 +633,9 @@ def start_from_sale(db, payment) -> str:
     plan = db.query(Plan).filter(Plan.kind == "per_profile", theirs).first()
     quantity = max(1, payment.amount_inr // plan.price_inr) if payment.plan_kind == "per_profile" and plan and plan.price_inr else 1
     membership.start(db, p, payment.plan_kind, quantity)
-    return f" {p.code} now has " + ("no limit on profiles." if membership.plan_on(p) else f"{membership.allowance(db, p)['left']} profiles left.")
+    if membership.plan_on(p):
+        return i18n._("%(code)s now has no limit on profiles.", code=p.code)
+    return i18n._("%(code)s now has %(left)s profiles left.", code=p.code, left=membership.allowance(db, p)["left"])
 
 
 def split_rows(q, mine=False):
@@ -639,7 +645,8 @@ def split_rows(q, mine=False):
         pct = p.share_pct or 0
         co = p.co_share_inr or 0
         keeps = f"{inr(p.partner_share_inr)} ({100 - pct}%)" if not co else \
-            lines(inr(p.partner_share_inr), f"and {inr(co)} to {p.co_partner.brand_name if p.co_partner else 'the other broker'}")
+            lines(inr(p.partner_share_inr), i18n._("and %(amount)s to %(broker)s", amount=inr(co),
+                                                broker=p.co_partner.brand_name if p.co_partner else i18n._("the other broker")))
         cells = [dt(p.created_at)] + ([] if mine else [p.partner.brand_name if p.partner else ""]) + [
             p.profile.code if p.profile else "", choices.SALE_LABEL.get(p.plan_kind, p.plan_kind), inr(p.amount_inr),
             keeps, f"{inr(p.platform_share_inr)} ({pct}%)", lines(p.method, p.reference), badge("settled" if p.settled else "due")]
@@ -745,7 +752,7 @@ async def payment_add(request: Request, db=Depends(get_db), user=Depends(admin_r
     if err:
         return back(request, "/payments", err, "bad")
     payment = ledger.record_sale(db, user_id=user.id, **kw)
-    return back(request, "/payments", "Sale recorded." + start_from_sale(db, payment))
+    return back(request, "/payments", " ".join(x for x in (i18n._("Sale recorded."), start_from_sale(db, payment)) if x))
 
 
 @router.get("/wallets")

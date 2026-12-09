@@ -1,6 +1,7 @@
 """Turning the submitted profile form into clean values, with messages for anything wrong."""
 from datetime import date
 
+from . import i18n
 from .choices import PROFILE_FIELDS
 from .services.whatsapp import normalise
 
@@ -34,7 +35,7 @@ def parse_fields(form, fields):
                     continue
         if not raw:
             if f.get("required"):
-                errors[name] = f"{f['label']} is needed."
+                errors[name] = i18n._("%(label)s is needed.", label=i18n.gettext(f["label"]))
             values[name] = None if kind in ("number", "date") or f.get("cast") else ""
             continue
         if kind == "select":
@@ -51,7 +52,7 @@ def parse_fields(form, fields):
                     raise ValueError
                 values[name] = num if f.get("step") else int(num)
             except ValueError:
-                errors[name] = f"Enter a number between {f.get('min')} and {f.get('max')}."
+                errors[name] = i18n._("Enter a number between %(lo)s and %(hi)s.", lo=f.get("min"), hi=f.get("max"))
                 values[name] = None
         elif kind == "date":
             try:
@@ -74,8 +75,8 @@ def age_error(dob, gender):
     """A message when someone is too young to join (or mistyped the year), else None."""
     age, floor = _age(dob), MIN_AGE.get(gender, 18)
     if age < floor:
-        return f"You need to be at least {floor} to join."
-    return "Check the year of birth." if age > 90 else None
+        return i18n._("You need to be at least %(floor)s to join.", floor=floor)
+    return i18n._("Check the year of birth.") if age > 90 else None
 
 
 def parse_profile(form):

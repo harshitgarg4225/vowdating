@@ -14,7 +14,7 @@
 <p><a href="/partner/network">{{ _('Back to the network') }}</a></p>
 <h1>{% trans code=p.code %}Profile {{ code }}{% endtrans %}</h1>
 <p class="lede">{{ _('Yours to show a client. Names and numbers are shared only after this person agrees to an introduction.') }}</p>
-<p>{% if owner %}{{ badge(_('Broker profile'), 'warn') }} {% trans brand_name=owner.brand_name %}A client of <b>{{ brand_name }}</b>{% endtrans %}{% if owner.city %}, {{ owner.city }}{% endif %}{{ _('. Your request goes to them, and they ask their client.') }}{% else %}{{ badge(_('VOW profile')) }} {{ _('Joined VOW directly, so VOW asks them.') }}{% endif %}</p>
+<p>{% if owner %}{{ badge(_('Broker profile'), 'warn') }} {% if owner.city %}{% trans brand_name=owner.brand_name, city=owner.city %}A client of <b>{{ brand_name }}</b>, {{ city }}. Your request goes to them, and they ask their client.{% endtrans %}{% else %}{% trans brand_name=owner.brand_name %}A client of <b>{{ brand_name }}</b>. Your request goes to them, and they ask their client.{% endtrans %}{% endif %}{% else %}{{ badge(_('VOW profile')) }} {{ _('Joined VOW directly, so VOW asks them.') }}{% endif %}</p>
 <article class="pick" style="max-width:720px">{{ person_card(p) }}</article>
 <h2>{{ _('Ask for an introduction') }}</h2>
 {% if asked %}

@@ -1,7 +1,13 @@
 """Small builders for dashboard pages. Every dashboard screen is tiles + forms + tables,
 rendered by templates/dash.html, so a new screen is a few lines of Python."""
 from .choices import F  # noqa: F401  (re-exported for the route modules)
+from .i18n import N_
 from .ui import render
+
+# What a status is called. It is stored and compared as written here; ui.badge says it in the reader's language.
+STATUS = [N_("new"), N_("active"), N_("paused"), N_("pending"), N_("unverified"), N_("verified"), N_("rejected"), N_("approved"),
+          N_("declined"), N_("connected"), N_("paid"), N_("cancelled"), N_("settled"), N_("due"), N_("suspended"), N_("deleted"),
+          N_("demo"), N_("confirmed"), N_("dropped")]
 
 
 def table(title, columns, rows, empty="Nothing here yet."):

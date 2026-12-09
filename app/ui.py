@@ -48,7 +48,7 @@ def dt(v, year=True):
 def badge(text, tone=None):
     text = str(text or "")
     tone = tone or ("bad" if text.startswith("failed") else "muted" if text.startswith("skipped") else TONES.get(text, ""))
-    return Markup('<span class="badge %s">%s</span>') % (tone, text)
+    return Markup('<span class="badge %s">%s</span>') % (tone, i18n.gettext(text))
 
 
 def link(href, text):

@@ -18,6 +18,7 @@ from itsdangerous import BadSignature, URLSafeTimedSerializer
 from .. import throttle, track
 from ..config import settings
 from ..db import get_db
+from ..i18n import _
 from ..models import Profile, User, now
 from ..security import current_user, hash_password, verify_password
 from ..services import google, whatsapp
@@ -262,28 +263,28 @@ def google_back(request: Request, code: str = "", state: str = "", db=Depends(ge
     g = google.returned(request.session, state)
     who = google.finish(code, g["nonce"]) if g and code else None
     if not who:
-        return leave("/signin", "Google sign-in was cancelled, or took too long. Try once more.", "bad")
+        return leave("/signin", _("Google sign-in was cancelled, or took too long. Try once more."), "bad")
     intent, base, sub = g["intent"], g.get("base") or "", who["sub"]
 
     if intent == "connect-user":
         user = db.get(User, request.session.get("uid") or 0)
         if not user:
-            return leave("/login", "Log in first, then connect Google from Your login.", "bad")
+            return leave("/login", _("Log in first, then connect Google from Your login."), "bad")
         if db.query(User).filter(User.google_sub == sub, User.id != user.id).first():
-            return leave("/account", "That Google account already opens another login.", "bad")
+            return leave("/account", _("That Google account already opens another login."), "bad")
         user.google_sub = sub
         db.commit()
-        return leave("/account", f"Google connected. {who['email']} now opens this login.")
+        return leave("/account", _("Google connected. %(email)s now opens this login.", email=who["email"]))
 
     if intent == "connect-member":
         m = db.query(Profile).filter(Profile.token == (request.session.get("me") or "-")).first()
         if not m:
-            return leave("/signin", "Open your own page first, then connect Google from You.", "bad")
+            return leave("/signin", _("Open your own page first, then connect Google from You."), "bad")
         if db.query(Profile).filter(Profile.google_sub == sub, Profile.id != m.id).first():
-            return leave(f"{base}/me/{m.token}/you", "That Google account already opens another profile.", "bad")
+            return leave(f"{base}/me/{m.token}/you", _("That Google account already opens another profile."), "bad")
         m.google_sub, m.email = sub, m.email or who["email"]
         db.commit()
-        return leave(f"{base}/me/{m.token}/you", f"Google connected. {who['email']} now opens your profile on any phone.")
+        return leave(f"{base}/me/{m.token}/you", _("Google connected. %(email)s now opens your profile on any phone.", email=who["email"]))
 
     user = db.query(User).filter(User.google_sub == sub).first()
     if user:
@@ -298,5 +299,5 @@ def google_back(request: Request, code: str = "", state: str = "", db=Depends(ge
         request.session["wiz"], request.session["skipped"] = ({"full_name": who["name"]} if who["name"] else {}), []
         request.session["google"] = {"sub": sub, "email": who["email"]}
         track.hit(db, "start")
-        return leave(f"{base}/start/gender", f"Signed in as {who['email']}. Six quick answers and you are in.")
-    return leave(f"{base}/signin", f"No profile or login is connected to {who['email']} yet.", "bad")
+        return leave(f"{base}/start/gender", _("Signed in as %(email)s. Six quick answers and you are in.", email=who["email"]))
+    return leave(f"{base}/signin", _("No profile or login is connected to %(email)s yet.", email=who["email"]), "bad")

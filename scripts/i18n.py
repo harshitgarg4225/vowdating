@@ -35,7 +35,11 @@ PARTNER_T = {"partners.html", "dash.html", "_table.html", "dash_base.html", "das
 OWNER_T = {"setup.html", "forgot.html", "summary.html"}
 JOURNEY_PY = {"app/onboarding.py", "app/prefs.py", "app/why.py", "app/routes/onboard.py", "app/routes/member.py", "app/routes/own.py",
               "app/membership.py", "app/text.py", "app/ui.py", "app/i18n.py"}
-PARTNER_PY = {"app/routes/partner.py", "app/routes/biodata.py", "app/dash.py", "app/tenancy.py"}
+PARTNER_PY = {"app/routes/partner.py", "app/routes/biodata.py", "app/dash.py", "app/tenancy.py", "app/services/wallet.py",
+              "app/services/ledger.py", "agents/biodata.py"}
+# functions in the owner's dashboard that the matchmaker's dashboard uses too: their sentences are the partner's
+SHARED = {"app/routes/admin.py": {"edit_page", "edit_save", "plan_fields", "save_plans", "request_rows", "decide_request", "read_sale",
+                                  "start_from_sale", "split_rows"}}
 OWNER_PY = {"app/routes/admin.py", "app/routes/reports.py", "app/summary.py", "app/jobs.py", "app/track.py", "app/memory.py", "app/seed.py",
             "app/config.py", "app/db.py", "app/main.py", "app/services/rates.py", "app/services/erase.py", "app/services/sheets.py"}
 # module -> the names whose text is stored in English and shown through the `t` filter
@@ -70,6 +74,8 @@ def part_of_template(name):
 
 
 def part_of_python(rel):
+    if rel in PARTNER_PY:
+        return "partner"
     if rel in OWNER_PY or rel.startswith("agents/"):
         return "owner" if rel != "agents/replies.py" else "member"
     if rel in PARTNER_PY:
@@ -149,9 +155,11 @@ def from_python(found):
     files = sorted((ROOT / "app").rglob("*.py")) + sorted((ROOT / "agents").glob("*.py"))
     for f in files:
         rel = f.relative_to(ROOT).as_posix()
-        part = part_of_python(rel)
         tree = ast.parse(f.read_text(encoding="utf-8"))
+        shared = {id(n) for fn in tree.body if isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)) and fn.name in SHARED.get(rel, ())
+                  for n in ast.walk(fn)}
         for node in ast.walk(tree):
+            part = "partner" if id(node) in shared else part_of_python(rel)
             at = f"{rel}:{getattr(node, 'lineno', 0)}"
             if isinstance(node, ast.Call):
                 name = call_name(node)
@@ -160,9 +168,10 @@ def from_python(found):
                         if isinstance(a, ast.Constant) and isinstance(a.value, str):
                             found.add(a.value, part, name != "N_", at)
                     continue
-                if name == "flash" and len(node.args) > 1:
-                    for s in consts(node.args[1], loose=True):
-                        found.add(s, part, False, at)
+                if name in {"flash", "back"} and len(node.args) > 1:          # back(request, path, "what to tell them")
+                    for arg in node.args[1:3]:
+                        for s in consts(arg, loose=True):
+                            found.add(s, part, False, at)
                 for kw in node.keywords:
                     if kw.arg in SAY_KW:
                         for s in consts(kw.value, loose=True):

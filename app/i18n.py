@@ -114,6 +114,26 @@ def _n(one: str, many: str, n, **values) -> str:
         return (one if n == 1 else many) % values
 
 
+def stored(text, patterns=()) -> str:
+    """A note a machine wrote into the database in English ("Opened profile K7Q2"), said in the reader's language.
+    `patterns` lists what the machine can have written: a sentence as it stands, or (compiled pattern with named
+    groups, the sentence with %(name)s) for one that carries a value. A note made of several of them is done piece
+    by piece; anything else, such as what a person typed, is left as it is."""
+    text = str(text or "")
+    if not text or current() == "en":
+        return text
+    whole = CATALOG.get(current(), {}).get(text)
+    if whole:
+        return whole
+    for item in patterns:
+        if isinstance(item, str):
+            text = text.replace(item, gettext(item))
+        else:
+            rx, sentence = item
+            text = rx.sub(lambda m, sentence=sentence: _(sentence, **m.groupdict()), text)
+    return text
+
+
 def N_(text: str) -> str:
     """Marks a sentence that is stored now and translated later, where it is shown (step titles, option lists)."""
     return text

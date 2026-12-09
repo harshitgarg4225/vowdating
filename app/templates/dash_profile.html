@@ -2,7 +2,7 @@
 {% block content %}
 <p><a href="{{ base }}/{{ 'profiles' if base == '/admin' else 'clients' }}">{{ _('Back to the list') }}</a></p>
 <h1>{{ p.full_name }}</h1>
-<p class="lede">{% trans code=p.code, gender=p.gender, age=p.age %}Code {{ code }} · {{ gender }}, {{ age }} ·{% endtrans %} {{ badge(p.status) }} {{ badge(p.income_status) }}{% if p.is_demo %} {{ badge('demo') }}{% endif %}{% if p.wa_unreachable %} {{ badge(_('WhatsApp unreachable'), 'bad') }}{% endif %}{% if p.wa_opt_out %} {{ badge(_('replied STOP'), 'muted') }}{% endif %} {% trans brand_name=p.partner.brand_name if p.partner else 'VOW' %}· brought in by {{ brand_name }}{% endtrans %}</p>
+<p class="lede">{% trans code=p.code, gender=p.gender|t, age=p.age %}Code {{ code }} · {{ gender }}, {{ age }} ·{% endtrans %} {{ badge(p.status) }} {{ badge(p.income_status) }}{% if p.is_demo %} {{ badge('demo') }}{% endif %}{% if p.wa_unreachable %} {{ badge(_('WhatsApp unreachable'), 'bad') }}{% endif %}{% if p.wa_opt_out %} {{ badge(_('replied STOP'), 'muted') }}{% endif %} {% trans brand_name=p.partner.brand_name if p.partner else 'VOW' %}· brought in by {{ brand_name }}{% endtrans %}</p>
 
 {% set mine = settings.public_url ~ '/me/' ~ p.token %}
 <div class="row" style="margin-top:16px">
@@ -34,7 +34,7 @@
 
 <h2>{{ _('Profiles they may see') }}</h2>
 <div class="card stack">
-<p>{% if a.unlimited %}{% trans plan=a.plan, strftime=a.until.strftime('%d %b %Y') %}<b>{{ plan }} plan</b>, no limit until {{ strftime }}.{% endtrans %}{% else %}{% trans left=a.left, allowed=a.allowed, used=a.used, free=a.free %}<b>{{ left }} of {{ allowed }} left</b> ({{ used }} shown so far): {{ free }} free{% endtrans %}{% if a.friends %}{% trans per=a.friends * a.per, friends=a.friends, friend='friend' if a.friends == 1 else 'friends' %}, {{ per }} from {{ friends }} {{ friend }}{% endtrans %}{% endif %}{% if a.extra %}{% trans extra=a.extra %}, {{ extra }} added{% endtrans %}{% endif %}.{% endif %}</p>
+<p>{% if a.unlimited %}{% trans plan=a.plan|t, strftime=a.until|dt %}<b>{{ plan }} plan</b>, no limit until {{ strftime }}.{% endtrans %}{% else %}{% trans left=a.left, allowed=a.allowed, used=a.used %}<b>{{ left }} of {{ allowed }} left</b>, {{ used }} shown so far.{% endtrans %} {% trans free=a.free %}{{ free }} are free.{% endtrans %}{% if a.friends %} {% trans count=a.friends, per=a.friends * a.per %}{{ per }} more for {{ count }} friend who joined.{% pluralize %}{{ per }} more for {{ count }} friends who joined.{% endtrans %}{% endif %}{% if a.extra %} {% trans extra=a.extra %}{{ extra }} more were bought or added.{% endtrans %}{% endif %}{% endif %}</p>
 {% if base == '/admin' %}<form method="post" action="/admin/profiles/{{ p.id }}/grant" class="row"><label for="profiles">{{ _('Add profiles without a sale') }}</label><input id="profiles" name="profiles" type="number" inputmode="numeric" min="1" max="500" placeholder="20" style="max-width:120px" required><button class="btn small plain" type="submit">{{ _('Add') }}</button></form>{% endif %}
 <p class="fine">{% trans v=_('Payments') if base == '/admin' else _('Your sales'), code=p.code %}To start a paid plan, record the sale under {{ v }} with this code ({{ code }}), or mark their request paid under Plan requests.{% endtrans %}</p>
 </div>
@@ -53,9 +53,9 @@
 </ul></div>
 
 {% for title, fields in choices.PROFILE_SECTIONS %}
-<h2>{{ title }}</h2>
+<h2>{{ title|t }}</h2>
 <div class="card"><ul class="facts">
-{% for f in fields %}{% set v = p[f.name] %}<li{% if f.type == 'textarea' %} style="grid-column:1/-1"{% endif %}><b>{{ f.label }}:</b> {% if f.name == 'whatsapp' and v %}+{{ v }}{% elif v is none or v == '' %}{{ _('Not specified') }}{% else %}{{ v }}{% endif %}</li>{% endfor %}
+{% for f in fields %}{% set v = p[f.name] %}<li{% if f.type == 'textarea' %} style="grid-column:1/-1"{% endif %}><b>{% trans label=(f.label|t).rstrip('?') %}{{ label }}:{% endtrans %}</b> {% if f.name == 'whatsapp' and v %}+{{ v }}{% elif v is none or v == '' %}{{ _('Not specified') }}{% elif f.name == 'dob' %}{{ v|dt }}{% elif (f.options or f.suggest or f.ui == 'tags') and v is string %}{{ v|tl }}{% else %}{{ v }}{% endif %}</li>{% endfor %}
 </ul></div>
 {% endfor %}
 
@@ -63,7 +63,7 @@
 <div class="table-wrap">
 {% if p.documents %}
 <table><thead><tr><th scope="col">{{ _('Proof') }}</th><th scope="col">{{ _('File') }}</th><th scope="col">{{ _('Uploaded') }}</th><th scope="col">{{ _('Status') }}</th></tr></thead><tbody>
-{% for d in p.documents %}<tr><td>{{ choices.DOC_LABEL.get(d.kind, d.kind) }}</td><td>{% if base == '/admin' %}<a href="/admin/docs/{{ d.id }}">{{ d.filename }}</a>{% else %}{{ d.filename }}{% endif %}</td><td>{{ d.created_at|dt }}</td><td>{{ badge(d.status) }}</td></tr>{% endfor %}
+{% for d in p.documents %}<tr><td>{{ choices.DOC_LABEL.get(d.kind, d.kind)|t }}</td><td>{% if base == '/admin' %}<a href="/admin/docs/{{ d.id }}">{{ d.filename }}</a>{% else %}{{ d.filename }}{% endif %}</td><td>{{ d.created_at|dt }}</td><td>{{ badge(d.status) }}</td></tr>{% endfor %}
 </tbody></table>
 {% else %}<p class="empty">{{ _('No documents uploaded.') }}</p>{% endif %}
 </div>

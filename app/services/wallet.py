@@ -8,14 +8,27 @@ The network is everyone who is active: people VOW onboarded and other brokers' c
 opened is another broker's client, that broker earns network_owner_share_pct of the price, straight into
 their own wallet. They can spend it opening profiles, or you pay it out and record a payout.
 """
+import re
+
 from sqlalchemy import func
 
+from .. import i18n
+from ..i18n import N_, _
 from ..models import Unlock, WalletEntry
 from . import rates
 
 
-KINDS = {"topup": "Money added", "unlock": "Profile opened", "adjust": "Correction", "earn": "Earned from another broker",
-         "payout": "Earnings paid out"}
+KINDS = {"topup": N_("Money added"), "unlock": N_("Profile opened"), "adjust": N_("Correction"), "earn": N_("Earned from another broker"),
+         "payout": N_("Earnings paid out")}
+# the notes this module and the ledger write beside an entry; they are stored in English and said in the reader's language
+NOTES = [(re.compile(r"^Opened profile (?P<code>\S+)$"), N_("Opened profile %(code)s")),
+         (re.compile(r"^(?P<who>.+) opened your client (?P<code>\S+)$"), N_("%(who)s opened your client %(code)s")),
+         (re.compile(r"^Your share of a sale by (?P<who>.+)$"), N_("Your share of a sale by %(who)s"))]
+
+
+def say(note) -> str:
+    """The note of a wallet entry, as the reader should see it. What a person typed is left as typed."""
+    return i18n.stored(note, NOTES)
 
 
 def earned(db, partner_id: int) -> int:
@@ -48,13 +61,13 @@ def unlock(db, partner, profile, user_id=None):
     """Charge the partner once for this profile. Opening it again later is free.
     Raises ValueError with a message for the partner when they cannot afford it."""
     if profile.partner_id == partner.id:
-        raise ValueError("This is your own client.")
+        raise ValueError(_("This is your own client."))
     done = db.query(Unlock).filter(Unlock.partner_id == partner.id, Unlock.profile_id == profile.id).first()
     if done:
         return done
     price = rates.get(db, "unlock_price_inr")
     if spendable(db, partner) < price:
-        raise ValueError(f"Your wallet is short. Opening a profile costs ₹{price}; add money to your wallet first.")
+        raise ValueError(_("Your wallet is short. Opening a profile costs ₹%(price)s; add money to your wallet first.", price=price))
     owner = profile.partner if profile.partner_id else None
     share = (price * rates.get(db, "network_owner_share_pct") + 50) // 100 if owner else 0
     u = Unlock(partner_id=partner.id, profile_id=profile.id, price_inr=price, owner_partner_id=owner.id if owner else None,

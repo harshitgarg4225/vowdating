@@ -11,7 +11,7 @@
 </div>
 <div class="field"><span class="label" id="l-palette">{{ _('Colours') }}</span>
 <div class="palettes" role="group" aria-labelledby="l-palette">
-{% for name, main, accent in palettes %}<button type="button" class="palette" data-main="{{ main }}" data-accent="{{ accent }}" aria-pressed="{{ 'true' if main|lower == values.color_primary|lower and accent|lower == values.color_accent|lower else 'false' }}"><span style="background:{{ main }}"></span><span style="background:{{ accent }}"></span><b>{{ name }}</b></button>{% endfor %}
+{% for name, main, accent in palettes %}<button type="button" class="palette" data-main="{{ main }}" data-accent="{{ accent }}" aria-pressed="{{ 'true' if main|lower == values.color_primary|lower and accent|lower == values.color_accent|lower else 'false' }}"><span style="background:{{ main }}"></span><span style="background:{{ accent }}"></span><b>{{ name|t }}</b></button>{% endfor %}
 </div></div>
 <div class="form-grid">
 {% for f in fields if f.name in ('color_primary', 'color_accent') %}{{ field(f, values.get(f.name)) }}{% endfor %}

@@ -4,6 +4,7 @@ import re
 import uuid
 
 from ..config import settings
+from ..i18n import _
 from ..models import IncomeDocument
 
 DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
@@ -32,10 +33,10 @@ async def save_income_doc(db, profile, upload, kind: str):
     if not data:
         return None
     if len(data) > limit:
-        raise ValueError(f"{upload.filename} is larger than {settings.max_upload_mb} MB.")
+        raise ValueError(_("%(file)s is larger than %(mb)s MB.", file=upload.filename, mb=settings.max_upload_mb))
     ctype, ext = sniff(data[:16])
     if not ctype:
-        raise ValueError(f"{upload.filename} is not a PDF, JPG, PNG or WebP file.")
+        raise ValueError(_("%(file)s is not a PDF, JPG, PNG or WebP file.", file=upload.filename))
     folder = os.path.join(settings.upload_dir, "income", profile.code)
     os.makedirs(folder, exist_ok=True)
     path = os.path.join(folder, uuid.uuid4().hex + ext)
@@ -52,18 +53,18 @@ async def save_biodata(upload, partner):
     Raises ValueError with a message fit to show the partner."""
     name = re.sub(r"[^\w.\- ]", "_", os.path.basename(getattr(upload, "filename", "") or ""))[:180]
     if not name:
-        raise ValueError("One of the files had no name.")
+        raise ValueError(_("One of the files had no name."))
     limit = settings.max_upload_mb * 1024 * 1024
     data = await upload.read(limit + 1)
     if not data:
-        raise ValueError(f"{name} is empty.")
+        raise ValueError(_("%(file)s is empty.", file=name))
     if len(data) > limit:
-        raise ValueError(f"{name} is larger than {settings.max_upload_mb} MB.")
+        raise ValueError(_("%(file)s is larger than %(mb)s MB.", file=name, mb=settings.max_upload_mb))
     ctype, ext = sniff(data[:16])
     if not ctype and data[:4] == b"PK\x03\x04" and b"word/document.xml" in data:
         ctype, ext = DOCX, ".docx"
     if not ctype:
-        raise ValueError(f"{name} is not a PDF, a Word (.docx) file, or a JPG, PNG or WebP picture.")
+        raise ValueError(_("%(file)s is not a PDF, a Word (.docx) file, or a JPG, PNG or WebP picture.", file=name))
     folder = os.path.join(settings.upload_dir, "biodata", partner.slug)
     os.makedirs(folder, exist_ok=True)
     path = os.path.join(folder, uuid.uuid4().hex + ext)
