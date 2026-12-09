@@ -4603,6 +4603,14 @@
 "app/prefs.py:17"
 ]
 },
+"%(title)s.": {
+"part": "journey",
+"fmt": true,
+"at": [
+"details.html:17",
+"upgrade.html:40"
+]
+},
 "Back to you": {
 "part": "journey",
 "fmt": true,

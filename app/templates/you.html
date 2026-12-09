@@ -15,8 +15,8 @@
 
 <div class="card stack" id="allowance">
 {% if a.unlimited %}
-<h3>{% trans plan=a.plan %}{{ plan }} plan{% endtrans %}</h3>
-<p>{% trans strftime=a.until.strftime('%d %b %Y') %}See as many people as you like until {{ strftime }}: five picks every morning, plus the full list and the map.{% endtrans %}</p>
+<h3>{% trans plan=a.plan|t %}{{ plan }} plan{% endtrans %}</h3>
+<p>{% trans strftime=a.until|dt %}See as many people as you like until {{ strftime }}: five picks every morning, plus the full list and the map.{% endtrans %}</p>
 {% else %}
 <h3>{% trans left=a.left, allowed=a.allowed %}{{ left }} of {{ allowed }} people left to see{% endtrans %}</h3>
 <div class="meter" role="progressbar" aria-valuenow="{{ seen }}" aria-valuemin="0" aria-valuemax="{{ a.allowed }}" aria-label="{{ _('People seen') }}"><span style="width:{{ (100 * seen / a.allowed)|round|int if a.allowed else 100 }}%"></span></div>

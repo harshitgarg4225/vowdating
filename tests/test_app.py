@@ -1786,5 +1786,42 @@ def test_twelve_languages(client, db):
         chips = member.get("/start/language?edit=1&lang=hi").text                       # shown in Hindi, kept in English
         labels = json.loads(chips.split("data-labels='", 1)[1].split("'", 1)[0])
         assert labels["Hindi"] == "हिन्दी" and labels["Punjabi"] == "पंजाबी" and """data-options='["Hindi", "English",""" in chips
-    m.lang = ""
+    yes = db.query(Pick).filter(Pick.action == "interested").all()          # the page two people get when both said yes
+    both = next(a for a in yes if any(b.viewer_id == a.candidate_id and b.candidate_id == a.viewer_id for b in yes))
+    with TestClient(app) as matched:
+        page = matched.get(f"/me/{both.viewer.token}/match/{both.id}?lang=hi").text
+        assert ("पुरुष, " in page or "महिला, " in page) and "Woman, " not in page and "Man, " not in page
+    db.expire_all()                                                         # the pages saved "hi" on both profiles
+    was = (m.plan_kind, m.plan_until)                                       # on a plan: its name and its last day in Hindi too
+    m.plan_kind, m.plan_until = "monthly", track.today() + timedelta(days=20)
     db.commit()
+    with TestClient(app) as paid:
+        for part in ("", "/you", "/map", "/explore", "/upgrade"):
+            page = paid.get(f"/me/{m.token}{part}?lang=hi").text
+            assert "महीने का प्लान" in page and "Monthly" not in page, part
+    with i18n.speaking("hi"):
+        assert i18n.day(date(2026, 12, 29), year=False) == "29 दिसंबर" and i18n.gettext("%(title)s.") == "%(title)s।"
+    db.expire_all()
+    m.plan_kind, m.plan_until = was
+    m.lang = both.viewer.lang = ""
+    db.commit()
+
+
+def test_layout_follows_reading_direction(client):
+    """Urdu reads right to left. The stylesheet places things by "start" and "end", never "left" and "right": a left
+    margin put the language button beside the logo, a left offset drew a slider's bar away from its thumb, and a
+    circle parked past the left edge made every member page scroll sideways."""
+    import re
+    css = re.sub(r"/\*.*?\*/", "", open("app/static/css/vow.css", encoding="utf-8").read(), flags=re.S)
+    physical = re.compile(r"(?:^|;)\s*(?:margin|padding)-(?:left|right)\s*:|text-align\s*:\s*(?:left|right)\b|(?:^|;)\s*(?:left|right)\s*:\s*-")
+    fine = {"select",                                                # the dashboard's own arrow
+            ".gallery .none::before", ".gallery .none::after",       # centred with a negative margin
+            ".art::before", ".art::after"}                           # clipped by the hero, which cannot scroll sideways
+    bad = sorted({sel.strip() for sel, body in re.findall(r"([^{}]+)\{([^{}]*)\}", css) if physical.search(body)} - fine)
+    assert not bad, f"use margin-inline-start, inset-inline-end, text-align:start and the like in: {bad}"
+    assert "[dir=rtl] .ico-arrow" in css and ".amount.lead{padding:0 6px 0 20px;direction:ltr}" in css   # arrows turn, phone numbers do not
+    # the wide header drops links that do not fit instead of breaking them, so the menu has to know it has links beside it
+    assert 'class="site-head has-nav"' in client.get("/").text and 'class="site-head"' in client.get("/start").text
+    urdu = client.get("/?lang=ur").text
+    assert '<html lang="ur" dir="rtl">' in urdu and 'class="ico-arrow"' in urdu
+    client.get("/?lang=en")                                           # leave the shared client reading English

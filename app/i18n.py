@@ -122,9 +122,11 @@ def N_(text: str) -> str:
 MONTHS = [N_("Jan"), N_("Feb"), N_("Mar"), N_("Apr"), N_("May"), N_("Jun"), N_("Jul"), N_("Aug"), N_("Sep"), N_("Oct"), N_("Nov"), N_("Dec")]
 
 
-def day(d) -> str:
-    """A date as people write it, "09 Dec 2026", with the month in the reader's language."""
-    return f"{d.day:02d} {gettext(MONTHS[d.month - 1])} {d.year}" if d else ""
+def day(d, year: bool = True) -> str:
+    """A date as people write it, "09 Dec 2026" (or "09 Dec"), with the month in the reader's language."""
+    if not d:
+        return ""
+    return f"{d.day:02d} {gettext(MONTHS[d.month - 1])}" + (f" {d.year}" if year else "")
 
 
 def listed(text: str) -> str:

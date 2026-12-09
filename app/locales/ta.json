@@ -1145,5 +1145,6 @@
 "%(n)s cm": "%(n)s செ.மீ.",
 "Team and matchmaker login": "குழு மற்றும் திருமணத் தரகர் உள்நுழைவு",
 "See how matchmakers work": "திருமணத் தரகர்கள் எப்படிச் செயல்படுகிறார்கள் என்று பாருங்கள்",
-"New here? <a href=\"%(base)s/start\">Create your profile</a>. On the team, or a matchmaker? <a href=\"/login\">Log in here</a>.": "இங்கே புதியவரா? <a href=\"%(base)s/start\">உங்கள் சுயவிவரத்தை உருவாக்குங்கள்</a>. குழுவில் இருக்கிறீர்களா, அல்லது திருமணத் தரகரா? <a href=\"/login\">இங்கே உள்நுழையுங்கள்</a>."
+"New here? <a href=\"%(base)s/start\">Create your profile</a>. On the team, or a matchmaker? <a href=\"/login\">Log in here</a>.": "இங்கே புதியவரா? <a href=\"%(base)s/start\">உங்கள் சுயவிவரத்தை உருவாக்குங்கள்</a>. குழுவில் இருக்கிறீர்களா, அல்லது திருமணத் தரகரா? <a href=\"/login\">இங்கே உள்நுழையுங்கள்</a>.",
+"%(title)s.": "%(title)s."
 }

@@ -16,7 +16,7 @@
 {% if fans %}<li class="hot">{% trans count=fans %}{{ count }} person has said yes to you{% pluralize %}{{ count }} people have said yes to you{% endtrans %}</li>{% endif %}
 {% if unanswered %}<li>{% trans %}{{ unanswered }} yes from you, waiting to hear back{% endtrans %}</li>{% endif %}
 {% if q.streak %}<li>{% trans streak=q.streak %}{{ streak }}-day streak{% endtrans %}</li>{% endif %}
-<li><a href="{{ here }}/you#allowance">{% if a.unlimited %}{% trans plan=a.plan, strftime=a.until.strftime('%d %b') %}{{ plan }} plan, to {{ strftime }}{% endtrans %}{% else %}{% trans left=a.left, allowed=a.allowed %}{{ left }} of {{ allowed }} people left to see{% endtrans %}{% endif %}</a></li>
+<li><a href="{{ here }}/you#allowance">{% if a.unlimited %}{% trans plan=a.plan|t, strftime=a.until|dt(false) %}{{ plan }} plan, to {{ strftime }}{% endtrans %}{% else %}{% trans left=a.left, allowed=a.allowed %}{{ left }} of {{ allowed }} people left to see{% endtrans %}{% endif %}</a></li>
 </ul>
 </header>
 

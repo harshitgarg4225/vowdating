@@ -1145,5 +1145,6 @@
 "%(n)s cm": "%(n)s সেমি",
 "Team and matchmaker login": "টিম ও ঘটক লগইন",
 "See how matchmakers work": "দেখুন ঘটকরা কীভাবে কাজ করেন",
-"New here? <a href=\"%(base)s/start\">Create your profile</a>. On the team, or a matchmaker? <a href=\"/login\">Log in here</a>.": "এখানে নতুন? <a href=\"%(base)s/start\">আপনার প্রোফাইল বানান</a>। টিমে আছেন, নাকি আপনি ঘটক? <a href=\"/login\">এখানে লগ ইন করুন</a>।"
+"New here? <a href=\"%(base)s/start\">Create your profile</a>. On the team, or a matchmaker? <a href=\"/login\">Log in here</a>.": "এখানে নতুন? <a href=\"%(base)s/start\">আপনার প্রোফাইল বানান</a>। টিমে আছেন, নাকি আপনি ঘটক? <a href=\"/login\">এখানে লগ ইন করুন</a>।",
+"%(title)s.": "%(title)s।"
 }

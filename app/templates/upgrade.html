@@ -8,7 +8,7 @@
 <header class="me-top">
 <p class="hello"><a href="{{ here }}/you">{{ _('Back to you') }}</a></p>
 <h1>{% if a.unlimited %}{{ _('Your plan is on.') }}{% else %}{{ _('Keep going.') }}{% endif %}</h1>
-<p class="lede">{% if a.unlimited %}{% trans plan=a.plan, strftime=a.until.strftime('%d %b %Y') %}{{ plan }} plan: see as many people as you like until {{ strftime }}.{% endtrans %}{% else %}{% trans left=a.left, allowed=a.allowed %}You can see {{ left }} more of your {{ allowed }} people.{% endtrans %}{% if waiting %} {% trans count=waiting %}{{ count }} more person fits you right now.{% pluralize %}{{ count }} more people fit you right now.{% endtrans %}{% endif %}{% endif %}</p>
+<p class="lede">{% if a.unlimited %}{% trans plan=a.plan|t, strftime=a.until|dt %}{{ plan }} plan: see as many people as you like until {{ strftime }}.{% endtrans %}{% else %}{% trans left=a.left, allowed=a.allowed %}You can see {{ left }} more of your {{ allowed }} people.{% endtrans %}{% if waiting %} {% trans count=waiting %}{{ count }} more person fits you right now.{% pluralize %}{{ count }} more people fit you right now.{% endtrans %}{% endif %}{% endif %}</p>
 </header>
 
 {{ newsline(news, flashes) }}
@@ -37,7 +37,7 @@
 {% endif %}
 
 {% if plans %}
-<h2 class="sub">{{ _('Pick a different one') if req else _('Plans') }}.</h2>
+<h2 class="sub">{% trans title=(_('Pick a different one') if req else _('Plans')) %}{{ title }}.{% endtrans %}</h2>
 {% for p in plans %}
 {% if p.kind == 'per_match' %}
 <div class="card plan"><div><h3>{{ _('Per match') }}</h3><p>{{ (gives(p.kind))|t }}{% if p.blurb %} {{ p.blurb|t }}{% endif %}</p></div><div class="planbuy"><p class="price">{{ p.price_inr|inr }}</p></div></div>

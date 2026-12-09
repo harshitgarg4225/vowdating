@@ -38,11 +38,11 @@ def inr(n):
     return ("-" if n < 0 else "") + "₹" + s
 
 
-def dt(v):
+def dt(v, year=True):
     """A date for people in India. Times are stored in UTC, so a late-evening event is shown on the right day."""
     if isinstance(v, datetime):
         v = v + timedelta(hours=5, minutes=30)
-    return i18n.day(v) if v else ""
+    return i18n.day(v, year) if v else ""
 
 
 def badge(text, tone=None):

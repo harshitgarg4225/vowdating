@@ -6,7 +6,7 @@ Checklists for whoever (or whichever Claude session) changes this code next. Rec
 ## Before you finish any change
 
 1. `. .venv/bin/activate && python -m pytest -q` passes. The tests run the real routes in order and share one database, so a new test goes after the ones whose people it uses.
-2. Look at the page you changed in a browser at 390 px and 1280 px wide. Tests do not see layout. If you changed words or layout, look once more in a language with long words (`?lang=ta`) and in Urdu (`?lang=ur`, right to left) at 320 px: nothing may make the page scroll sideways.
+2. Look at the page you changed in a browser at 390 px and 1280 px wide. Tests do not see layout. If you changed words or layout, look once more in a language with long words (`?lang=ta`) and in Urdu (`?lang=ur`, right to left) at 320 px: nothing may make the page scroll sideways. Then let the script look at every page: `python scripts/pagecheck.py width http://127.0.0.1:8000 --member <token>` (twelve languages, one pixel above every breakpoint, language menu open) must find 0, and after a change of words `python scripts/pagecheck.py words ... --lang hi` must list only names.
 3. If you changed any text a person reads: `python scripts/i18n.py sync`, then `python scripts/i18n.py check`. A test fails when the list of sentences is stale.
 4. If you added a column, do nothing else: `app/db.py` adds missing columns at start-up. Never rename or drop one.
 5. Push to `main`. Railway deploys it. Check `/healthz` and the page you changed on the live site.
@@ -37,6 +37,8 @@ Checklists for whoever (or whichever Claude session) changes this code next. Rec
 | Text a person reads | Write it in English where it is shown: `{{ _("...") }}` or `{% trans %}...{% endtrans %}` in a template, `i18n._("... %(n)s", n=n)` in Python, `T('...')` in a script. Text held in data (options, questions, criteria) goes through the `t` filter where it is printed. Then `python scripts/i18n.py sync` |
 | A translation | `app/locales/<code>.json`: the English sentence, then that language. `python scripts/i18n.py todo <code>` lists what is missing; `check` must pass |
 | A language | one row in `LANGUAGES` in `app/i18n.py` and a file `app/locales/<code>.json` holding `{}` |
+| A link in the public header | `templates/base.html`, and its place in the `order` list under `.site-head nav` in `vow.css`: when the header is too narrow the highest `order` drops out first |
+| A date a person reads | the `dt` filter (`{{ d|dt }}`, `{{ d|dt(false) }}` without the year) or `i18n.day`; never `strftime`, which says "Dec" in every language |
 | Plainer words for a label or option that is stored | `app/locales/en.json` (the stored value stays; only what is shown changes) |
 | A reason shown on a pick | a code in `app/why.py` (`in_common`), produced in `agents/recommender.py` or `agents/matchmaker.py`. Never store the sentence |
 | A phrase the wish reader should understand | `PHRASES`, `RELIGIONS` or `INTERESTS` in `agents/wish.py`, and a sentence in its test |
@@ -62,6 +64,8 @@ Checklists for whoever (or whichever Claude session) changes this code next. Rec
 - What is stored and compared stays in English (`value="Woman"`, `p.gender == 'Woman'`); translate only where it is printed. Never wrap a compared or stored value in `_()`.
 - A sentence is written whole. Never join fragments (`n ~ ' ' ~ ('person' if n == 1 else 'people')`): other languages order words differently. Use `{% trans count=n %}...{% pluralize %}...{% endtrans %}` or `i18n._n`.
 - Inside `{% trans %}` only plain names are allowed; anything with a dot, a filter or a call goes in the opening tag (`{% trans n=items|length %}{{ n }} items{% endtrans %}`).
+- Punctuation is part of the sentence. Never add a full stop or comma after a translated phrase (`{{ _('Plans') }}.`): Hindi ends a sentence with "।" and Urdu with "۔". A heading made from data takes `{% trans title=title|t %}{{ title }}.{% endtrans %}`.
+- The stylesheet places things by reading direction, never by side: `margin-inline-start`, `inset-inline-end`, `text-align:start`. Urdu reads right to left and a test fails on `margin-left`, `text-align:left` or a negative `left`. Two things stay left to right in every language: a phone number (`.amount.lead`) and the pictures.
 - If a script can do it, a script does it. Claude is called only for what needs reading (a scan, a wish the word list cannot parse, an odd reply), once, with a cap in `agents/llm.py`.
 
 ## What failed before, so it is not tried again
@@ -74,6 +78,11 @@ Checklists for whoever (or whichever Claude session) changes this code next. Rec
 - **Parking the skip link at `left:-999px`**: on a right-to-left page that made the whole page scroll a thousand pixels sideways. It is parked above the page now.
 - **Adding one more thing to the header**: the language button with its name made the English header 25 px too wide at 360 px, and a longer button label ("Not for me") pushed a card 3 px wide. Run the width check in step 2 after any change to a header, a tab bar or a button label.
 - **Long labels in tabs and header buttons**: "Browse" in Tamil is two long words and pushed the tab bar off the screen. Tabs and the header button take one short word in every language.
+- **Checking width at 320 and 390 px only**: a rule for the narrowest phones hid the same fault one step up. "Ask for options and a price" ran 17 px past a 360 px screen and out of its card at 390 while both checks passed, because a page that does not scroll sideways can still have a button hanging out of its card. `scripts/pagecheck.py width` tries one pixel above every breakpoint; look at the card too.
+- **Letting the links in the wide header wrap**: between 861 and 965 px every English link broke onto two lines, and in Tamil the squeezed language button opened its menu off the screen. The header now shows the links that fit on one line and drops the rest (`.site-head nav`); do not give it `flex-wrap` without the clipping, or a fixed height.
+- **Left and right in the stylesheet**: in Urdu the language button sat beside the logo, options were left-aligned, sliders drew their bar at one end and the thumbs at the other, "+91" read "91+", and a soft circle parked at `left:-4%` made every member page scroll sideways on a tablet (a right-to-left page scrolls to the left, so only that side counts). See the rule above.
+- **Walking through the product only as a free member**: someone on a paid plan read "Monthly plan, to 29 Dec" on Hindi pages. When checking a language, also put the test member on a plan (`plan_kind`, `plan_until`); the language test does.
+- **Measuring the language menu closed**: a closed menu takes no room, so a menu that would open off the screen passed every width check. `pagecheck.py` opens it first.
 - **Faith-specific idioms in a translation** ("seven vows", "lavan"): members are of every faith. Translate the plain meaning.
 - **Gendered first-person verbs** in Hindi, Punjabi, Marathi and Urdu ("I would move" as a man would say it): members answer for themselves, so word such lines as a noun phrase that fits anyone.
 - **Three earlier looks** (flat burgundy and cream with a serif; navy-to-burgundy gradients with gold; then sand with lime and mint pops): the first two rejected by the owner, the third replaced by Beach Bliss. Do not drift back toward any of them.

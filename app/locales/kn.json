@@ -1145,5 +1145,6 @@
 "%(n)s cm": "%(n)s ಸೆಂ.ಮೀ.",
 "Team and matchmaker login": "ತಂಡ ಮತ್ತು ಮ್ಯಾಚ್‌ಮೇಕರ್ ಲಾಗಿನ್",
 "See how matchmakers work": "ಮ್ಯಾಚ್‌ಮೇಕರ್‌ಗಳು ಹೇಗೆ ಕೆಲಸ ಮಾಡುತ್ತಾರೆ ನೋಡಿ",
-"New here? <a href=\"%(base)s/start\">Create your profile</a>. On the team, or a matchmaker? <a href=\"/login\">Log in here</a>.": "ಇಲ್ಲಿ ಹೊಸಬರೇ? <a href=\"%(base)s/start\">ನಿಮ್ಮ ಪ್ರೊಫೈಲ್ ಮಾಡಿ</a>. ತಂಡದಲ್ಲಿದ್ದೀರಾ, ಅಥವಾ ಮ್ಯಾಚ್ ಮೇಕರ್ ಆಗಿದ್ದೀರಾ? <a href=\"/login\">ಇಲ್ಲಿ ಲಾಗಿನ್ ಆಗಿ</a>."
+"New here? <a href=\"%(base)s/start\">Create your profile</a>. On the team, or a matchmaker? <a href=\"/login\">Log in here</a>.": "ಇಲ್ಲಿ ಹೊಸಬರೇ? <a href=\"%(base)s/start\">ನಿಮ್ಮ ಪ್ರೊಫೈಲ್ ಮಾಡಿ</a>. ತಂಡದಲ್ಲಿದ್ದೀರಾ, ಅಥವಾ ಮ್ಯಾಚ್ ಮೇಕರ್ ಆಗಿದ್ದೀರಾ? <a href=\"/login\">ಇಲ್ಲಿ ಲಾಗಿನ್ ಆಗಿ</a>.",
+"%(title)s.": "%(title)s."
 }

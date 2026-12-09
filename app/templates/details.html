@@ -14,7 +14,7 @@
 {% for kind, msg in flashes %}<p class="flash {{ 'bad' if kind == 'bad' else '' }}" role="status">{{ msg|t }}</p>{% endfor %}
 
 {% for title, rows in sections %}
-<h2 class="sub{{ ' first' if loop.first else '' }}">{{ title|t }}.</h2>
+<h2 class="sub{{ ' first' if loop.first else '' }}">{% trans title=title|t %}{{ title }}.{% endtrans %}</h2>
 <div class="rows detail">
 {% for r in rows %}
 {% if r.city %}

@@ -11,7 +11,7 @@
 <p class="hello">{{ _('Everyone who fits') }}</p>
 {% if a.unlimited %}
 <h1>{{ _('No limit.') }}</h1>
-<p class="lede">{% trans plan=a.plan|lower, strftime=a.until.strftime('%d %b %Y') %}Everyone who fits, best first. Your {{ plan }} plan runs to {{ strftime }}.{% endtrans %}</p>
+<p class="lede">{% trans plan=a.plan|t|lower, strftime=a.until|dt %}Everyone who fits, best first. Your {{ plan }} plan runs to {{ strftime }}.{% endtrans %}</p>
 {% else %}
 <h1>{% trans allowed=a.allowed %}{{ seen }} of {{ allowed }} seen.{% endtrans %}</h1>
 <div class="meter" role="progressbar" aria-valuenow="{{ seen }}" aria-valuemin="0" aria-valuemax="{{ a.allowed }}" aria-label="{{ _('People seen') }}"><span style="width:{{ (100 * seen / a.allowed)|round|int if a.allowed else 100 }}%"></span></div>

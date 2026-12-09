@@ -11,7 +11,7 @@
 <h1>{% if fresh %}{% trans count=fresh %}{{ count }} person to open.{% pluralize %}{{ count }} people to open.{% endtrans %}{% else %}{{ _('Nobody new on the map.') }}{% endif %}</h1>
 <p class="lede">{% if a.unlimited %}{{ _('Only people who fit you are here. Tap a dot for age, work and area, then open the profile.') }}{% else %}{% trans allowed=a.allowed %}Only people who fit you are here. Tap a dot for age, work and area, then open the profile. Each one you open uses one of your {{ allowed }}.{% endtrans %}{% endif %}</p>
 <ul class="pills">
-<li>{% if a.unlimited %}{% trans plan=a.plan %}{{ plan }} plan, no limit{% endtrans %}{% else %}{% trans left=a.left, allowed=a.allowed %}{{ left }} of {{ allowed }} people left to see{% endtrans %}{% endif %}</li>
+<li>{% if a.unlimited %}{% trans plan=a.plan|t %}{{ plan }} plan, no limit{% endtrans %}{% else %}{% trans left=a.left, allowed=a.allowed %}{{ left }} of {{ allowed }} people left to see{% endtrans %}{% endif %}</li>
 {% if far %}<li>{% trans %}{{ far }} more outside your areas{% endtrans %}</li>{% endif %}
 </ul>
 </header>

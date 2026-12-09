@@ -20,7 +20,7 @@
 </head>
 <body class="{{ 'is-vow' if brand.is_platform else 'is-partner' }}{{ ' app' if bare else '' }}">
 <a class="skip" href="#main">{{ _('Skip to content') }}</a>
-<header class="site-head"><div class="wrap">
+<header class="site-head{% if not bare %} has-nav{% endif %}"><div class="wrap">
 <a class="logo" href="{{ brand.home }}" aria-label="{{ _('%(name)s home', name=brand.name) }}">{% include "_logo.html" %}{% if not brand.is_platform %}<span>{{ brand.name }}</span>{% endif %}</a>
 {% include "_lang.html" %}
 {% if not bare %}<nav aria-label="{{ _('Main') }}">
