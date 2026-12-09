@@ -1,28 +1,28 @@
 {% extends "base.html" %}
 {% from "_card.html" import icon %}
-{% block title %}They said yes too · {{ brand.name }}{% endblock %}
+{% block title %}{% trans name=brand.name %}They said yes too · {{ name }}{% endtrans %}{% endblock %}
 {% block head %}<meta name="robots" content="noindex">{% endblock %}
 {% set here = brand.base ~ '/me/' ~ m.token %}
 {% set blur = not m.photos %}
 {% block content %}
 <section class="match">
 <div class="rings">
-<div class="ring">{% if m.photos %}<img src="{{ photo_url(m.photos[0], 'card') }}" alt="Your photo">{% else %}<span class="initial">{{ m.full_name[:1]|upper }}</span>{% endif %}<span class="name">You</span></div>
+<div class="ring">{% if m.photos %}<img src="{{ photo_url(m.photos[0], 'card') }}" alt="{{ _('Your photo') }}">{% else %}<span class="initial">{{ m.full_name[:1]|upper }}</span>{% endif %}<span class="name">{{ _('You') }}</span></div>
 <div class="ring">{% if cand.photos %}<img src="{{ photo_url(cand.photos[0], 'blur' if blur else 'card') }}" alt="{{ 'Their photo, blurred' if blur else 'Their photo' }}">{% else %}<span class="initial">{{ icon('heart', 56) }}</span>{% endif %}<span class="name">{{ cand.gender }}, {{ cand.age }}</span></div>
 </div>
-<h1>They said yes too.</h1>
-<p class="lede">We will introduce the two of you on WhatsApp. That is where you get each other's name and number.</p>
+<h1>{{ _('They said yes too.') }}</h1>
+<p class="lede">{{ _("We will introduce the two of you on WhatsApp. That is where you get each other's name and number.") }}</p>
 {% if same %}
-<div class="agree"><h3>You already agree on something</h3>
+<div class="agree"><h3>{{ _('You already agree on something') }}</h3>
 <ul class="same">{% for question, choice in same %}<li>{{ question }}: <b>{{ choice }}</b></li>{% endfor %}</ul>
-<p class="fine" style="margin-top:12px">That is your first thing to talk about.</p></div>
+<p class="fine" style="margin-top:12px">{{ _('That is your first thing to talk about.') }}</p></div>
 {% else %}
-<div class="agree"><h3>Not sure how to start?</h3><p class="fine" style="margin-top:8px">Answer the question of the day. When the two of you pick the same thing, it shows up here and on their card.</p></div>
+<div class="agree"><h3>{{ _('Not sure how to start?') }}</h3><p class="fine" style="margin-top:8px">{{ _('Answer the question of the day. When the two of you pick the same thing, it shows up here and on their card.') }}</p></div>
 {% endif %}
-<div class="agree next"><h3>When you are ready for the next step</h3>
+<div class="agree next"><h3>{{ _('When you are ready for the next step') }}</h3>
 <div class="rows">
-<a href="{{ here }}/services/kundli_matching?about={{ pick_id }}"><span><b>Match your kundlis</b>An astrologer prepares the report for the two of you</span>{{ icon('arrow', 18) }}</a>
-<a href="{{ here }}/services/match_enquiry?about={{ pick_id }}"><span><b>Check what they told you</b>Work, education and family, confirmed with their consent</span>{{ icon('arrow', 18) }}</a>
+<a href="{{ here }}/services/kundli_matching?about={{ pick_id }}"><span><b>{{ _('Match your kundlis') }}</b>{{ _('An astrologer prepares the report for the two of you') }}</span>{{ icon('arrow', 18) }}</a>
+<a href="{{ here }}/services/match_enquiry?about={{ pick_id }}"><span><b>{{ _('Check what they told you') }}</b>{{ _('Work, education and family, confirmed with their consent') }}</span>{{ icon('arrow', 18) }}</a>
 </div></div>
 <div class="row"><a class="btn big" href="{{ back }}">{{ back_label }}<span class="dotico end">{{ icon('arrow', 20) }}</span></a></div>
 </section>

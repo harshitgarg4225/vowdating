@@ -1,41 +1,41 @@
 {% extends "dash_base.html" %}
 {% from "_table.html" import show_table %}
 {% block content %}
-<h1>Daily summary</h1>
-<p class="lede">{{ s.day.strftime('%A %d %B %Y') }}{% if today %}, so far{% endif %}. Days run midnight to midnight, India time.</p>
+<h1>{{ _('Daily summary') }}</h1>
+<p class="lede">{{ s.day.strftime('%A %d %B %Y') }}{% if today %}{{ _(', so far') }}{% endif %}{{ _('. Days run midnight to midnight, India time.') }}</p>
 <div class="row" style="margin-top:16px">
-<a class="btn small plain" href="/admin/summary?day={{ before }}">The day before</a>
-{% if after %}<a class="btn small plain" href="/admin/summary?day={{ after }}">The day after</a><a class="btn small" href="/admin/summary">Today</a>{% endif %}
+<a class="btn small plain" href="/admin/summary?day={{ before }}">{{ _('The day before') }}</a>
+{% if after %}<a class="btn small plain" href="/admin/summary?day={{ after }}">{{ _('The day after') }}</a><a class="btn small" href="/admin/summary">{{ _('Today') }}</a>{% endif %}
 </div>
 
 <div class="tiles">{% for label, value, href in tiles %}<div class="tile"><b>{{ value }}</b><span>{{ label }}</span></div>{% endfor %}</div>
 
 {% if today %}
-<h2>Waiting for you now</h2>
+<h2>{{ _('Waiting for you now') }}</h2>
 {% if s.waiting %}
-<ol class="todo">{% for count, what, href in s.waiting %}<li><a href="{{ href }}"><span class="tick" aria-hidden="true"></span><span><b>{{ count }} {{ what }}</b></span><span class="state">Open</span></a></li>{% endfor %}</ol>
-{% else %}<div class="card"><p>Nothing is waiting for you.</p></div>{% endif %}
+<ol class="todo">{% for count, what, href in s.waiting %}<li><a href="{{ href }}"><span class="tick" aria-hidden="true"></span><span><b>{{ count }} {{ what }}</b></span><span class="state">{{ _('Open') }}</span></a></li>{% endfor %}</ol>
+{% else %}<div class="card"><p>{{ _('Nothing is waiting for you.') }}</p></div>{% endif %}
 {% endif %}
 
 {% for t in tables %}{{ show_table(t) }}{% endfor %}
 
-<h2>The day in one line</h2>
+<h2>{{ _('The day in one line') }}</h2>
 <div class="card stack"><p class="say">{{ digest }}</p>
-<p class="fine">This line is written every morning for the day before. It goes to your WhatsApp once sending is on, and it is kept on the Engines page.</p></div>
+<p class="fine">{{ _('This line is written every morning for the day before. It goes to your WhatsApp once sending is on, and it is kept on the Engines page.') }}</p></div>
 
-<h2 id="sheets">In Google Sheets</h2>
+<h2 id="sheets">{{ _('In Google Sheets') }}</h2>
 <div class="card stack">
-<p>Paste a formula into cell A1 of an empty tab. The sheet then fills itself and Google refreshes it about every hour. Rows carry profile codes, never names or numbers, so the sheet is safe to share with your team.</p>
+<p>{{ _('Paste a formula into cell A1 of an empty tab. The sheet then fills itself and Google refreshes it about every hour. Rows carry profile codes, never names or numbers, so the sheet is safe to share with your team.') }}</p>
 <div class="feeds">
 {% for name, about, formula in feeds %}
 <div class="feed"><div><b>{{ name|capitalize }}</b><span>{{ about }}</span></div>
 <p class="copy">{{ formula }}</p>
-<div><button class="btn small plain" type="button" data-copy="{{ formula }}">Copy formula</button></div></div>
+<div><button class="btn small plain" type="button" data-copy="{{ formula }}">{{ _('Copy formula') }}</button></div></div>
 {% endfor %}
 </div>
 <form method="post" action="/admin/summary/key" class="row" style="justify-content:space-between">
-<span class="fine">Anyone with a formula can read that feed. If one gets out, make a new key: the old addresses stop working at once.</span>
-<button class="btn small plain" type="submit">Make a new key</button>
+<span class="fine">{{ _('Anyone with a formula can read that feed. If one gets out, make a new key: the old addresses stop working at once.') }}</span>
+<button class="btn small plain" type="submit">{{ _('Make a new key') }}</button>
 </form>
 </div>
 {% endblock %}

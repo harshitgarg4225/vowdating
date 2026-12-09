@@ -12,7 +12,7 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from . import models, seed  # noqa: F401  (models must be imported before create_all)
 from .config import settings
-from . import jobs, memory
+from . import i18n, jobs, memory
 from .db import Base, SessionLocal, engine, ensure_columns
 from .routes import admin, auth, biodata, member, onboard, own, partner, public, reports, services, webhooks
 from .tenancy import Brand
@@ -45,6 +45,22 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="VOW", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 PRIVATE = ("/me/", "/admin", "/partner", "/start", "/account", "/reset/", "/auth/", "/signin")
+
+
+@app.middleware("http")
+async def language(request: Request, call_next):
+    """Which language this request reads in (app/i18n.py). ?lang=xx in the address picks one and is remembered in a
+    cookie for a year; a member page may also set request.state.remember_lang from the member's saved language."""
+    asked = request.query_params.get("lang", "")
+    token = i18n.use(i18n.choose(asked, request.cookies.get(i18n.COOKIE, ""), request.headers.get("accept-language", "")))
+    try:
+        response = await call_next(request)
+    finally:
+        i18n.reset(token)
+    keep = asked if asked in i18n.CODES else getattr(request.state, "remember_lang", "")
+    if keep:
+        response.set_cookie(i18n.COOKIE, keep, max_age=60 * 60 * 24 * 365, samesite="lax", secure=settings.production)
+    return response
 
 
 @app.middleware("http")

@@ -1,23 +1,23 @@
 {% extends "base.html" %}
 {% from "_card.html" import tabbar %}
-{% block title %}Report a profile · {{ brand.name }}{% endblock %}
+{% block title %}{% trans name=brand.name %}Report a profile · {{ name }}{% endtrans %}{% endblock %}
 {% block head %}<meta name="robots" content="noindex">{% endblock %}
 {% set here = brand.base ~ '/me/' ~ m.token %}
 {% block content %}
 <section class="me">
 <header class="me-top">
-<p class="hello"><a href="{{ here }}/profile/{{ pk.id }}">Back to the profile</a></p>
-<h1>What is wrong?</h1>
-<p class="lede">About {{ pk.candidate.gender }}, {{ pk.candidate.age }}, {{ pk.candidate.current_city.split(',')[0] }}. They are not told who reported them.</p>
+<p class="hello"><a href="{{ here }}/profile/{{ pk.id }}">{{ _('Back to the profile') }}</a></p>
+<h1>{{ _('What is wrong?') }}</h1>
+<p class="lede">{% trans gender=pk.candidate.gender, age=pk.candidate.age, split=pk.candidate.current_city.split(',')[0] %}About {{ gender }}, {{ age }}, {{ split }}. They are not told who reported them.{% endtrans %}</p>
 </header>
 {% if error %}<p class="flash bad" role="alert">{{ error }}</p>{% endif %}
 <form method="post" action="{{ here }}/report/{{ pk.id }}" class="card stack askform">
-<fieldset><legend>Tap one</legend>
+<fieldset><legend>{{ _('Tap one') }}</legend>
 <div class="opts">{% for r in reasons %}<label class="optc"><input type="radio" name="reason" value="{{ r }}"><span>{{ r }}</span></label>{% endfor %}</div>
 </fieldset>
-<div class="field"><label for="note">Tell us more <span class="req">if you like</span></label><textarea id="note" name="note" maxlength="1000" rows="3"></textarea></div>
-<div class="row"><button class="btn" type="submit">Send report</button></div>
-<p class="fine">You will not be shown each other again. A person on our team reads every report.</p>
+<div class="field"><label for="note">{% trans %}Tell us more <span class="req">if you like</span>{% endtrans %}</label><textarea id="note" name="note" maxlength="1000" rows="3"></textarea></div>
+<div class="row"><button class="btn" type="submit">{{ _('Send report') }}</button></div>
+<p class="fine">{{ _('You will not be shown each other again. A person on our team reads every report.') }}</p>
 </form>
 </section>
 {{ tabbar(here, tab) }}

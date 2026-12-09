@@ -3,9 +3,9 @@
 {% block title %}{{ step.title }} · {{ brand.name }}{% endblock %}
 {% block content %}
 <section class="wiz">
-<div class="bar" role="progressbar" aria-valuenow="{{ progress }}" aria-valuemin="0" aria-valuemax="100" aria-label="How far along you are"><span style="width:{{ progress }}%"></span></div>
+<div class="bar" role="progressbar" aria-valuenow="{{ progress }}" aria-valuemin="0" aria-valuemax="100" aria-label="{{ _('How far along you are') }}"><span style="width:{{ progress }}%"></span></div>
 <form method="post" action="{{ brand.base }}/start/{{ step.key }}" class="stack" style="gap:22px">
-{% if count %}<p class="fine howmany">Question {{ count[0] }} of {{ count[1] }}. Answer what you like; each one sharpens your picks.</p>{% endif %}
+{% if count %}<p class="fine howmany">{% trans n=count[0], n2=count[1] %}Question {{ n }} of {{ n2 }}. Answer what you like; each one sharpens your picks.{% endtrans %}</p>{% endif %}
 <h1 class="q">{{ step.title }}</h1>
 {% if step.help %}<p class="lede">{{ step.help }}</p>{% endif %}
 {% if step.choice %}
@@ -23,16 +23,16 @@
 <div class="stack">{% for f in step.fields %}{{ field(f, values.get(f.name), errors.get(f.name)) }}{% endfor %}</div>
 {% endif %}
 {% if step.key == 'whatsapp' %}
-<div class="field check"><input type="checkbox" id="consent" name="consent" value="1" required><label for="consent">I agree to be matched using what I share here and to be messaged on WhatsApp about it. <a href="{{ brand.base }}/privacy" target="_blank" rel="noopener">How we handle your details</a></label></div>
+<div class="field check"><input type="checkbox" id="consent" name="consent" value="1" required><label for="consent">{% trans base=brand.base %}I agree to be matched using what I share here and to be messaged on WhatsApp about it. <a href="{{ base }}/privacy" target="_blank" rel="noopener">How we handle your details</a>{% endtrans %}</label></div>
 {% if errors.get('consent') %}<p class="err">{{ errors.get('consent') }}</p>{% endif %}
 {% endif %}
-<div><button class="btn" type="submit">Next</button></div>
+<div><button class="btn" type="submit">{{ _('Next') }}</button></div>
 {% endif %}
 </form>
 {% if door %}
-<p class="fine wiz-door">{% if google %}<a href="/auth/google?intent=join&amp;base={{ brand.base }}">Continue with Google</a> to skip typing your name. {% endif %}Already have a profile? <a href="{{ brand.base }}/signin">Open it</a>.</p>
+<p class="fine wiz-door">{% if google %}{% trans base=brand.base %}<a href="/auth/google?intent=join&amp;base={{ base }}">Continue with Google</a> to skip typing your name.{% endtrans %} {% endif %}{% trans base=brand.base %}Already have a profile? <a href="{{ base }}/signin">Open it</a>.{% endtrans %}</p>
 {% endif %}
-<div class="row wiz-foot">{% if back %}<a href="{{ brand.base }}{{ back }}">{% if leave %}Enough for now{% else %}Back{% endif %}</a>{% else %}<span></span>{% endif %}{% if skip %}<a href="{{ brand.base }}{{ skip }}">Skip this one</a>{% endif %}</div>
+<div class="row wiz-foot">{% if back %}<a href="{{ brand.base }}{{ back }}">{% if leave %}{{ _('Enough for now') }}{% else %}{{ _('Back') }}{% endif %}</a>{% else %}<span></span>{% endif %}{% if skip %}<a href="{{ brand.base }}{{ skip }}">{{ _('Skip this one') }}</a>{% endif %}</div>
 </section>
 {% endblock %}
 {% block scripts %}<script>(function(){var el=document.querySelector('.wiz input[type=text], .wiz input[type=tel], .wiz input[type=number], .wiz input:not([type]), .wiz textarea');if(el&&!el.value&&!el.closest('.stepper'))el.focus();})();</script>{% endblock %}

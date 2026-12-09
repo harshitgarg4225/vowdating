@@ -1,11 +1,11 @@
 {% extends "base.html" %}
-{% block title %}Create your profile · {{ brand.name }}{% endblock %}
+{% block title %}{% trans name=brand.name %}Create your profile · {{ name }}{% endtrans %}{% endblock %}
 {% block head %}<link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css">{% endblock %}
 {% block content %}
 <section class="band"><div class="wrap narrow">
 <p class="eyebrow">{{ brand.name }}</p>
-<h1 style="margin:8px 0 14px">Create your profile</h1>
-<p class="lede" style="margin-bottom:36px">Fill in what you can. Only the first section and your city are needed to start; the rest helps us find better matches.</p>
+<h1 style="margin:8px 0 14px">{{ _('Create your profile') }}</h1>
+<p class="lede" style="margin-bottom:36px">{{ _('Fill in what you can. Only the first section and your city are needed to start; the rest helps us find better matches.') }}</p>
 <form method="post" action="{{ brand.base }}/join" enctype="multipart/form-data">
 {% set partner_mode = false %}{% include "_profile_form.html" %}
 </form>

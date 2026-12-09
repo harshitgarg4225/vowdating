@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{ title }} · VOW dashboard</title>
+<title>{% trans %}{{ title }} · VOW dashboard{% endtrans %}</title>
 <meta name="robots" content="noindex">
 <link rel="icon" href="/static/img/favicon.svg" type="image/svg+xml">
 {% include "_fonts.html" %}
@@ -13,29 +13,29 @@
 <body>
 {# the menu, in groups: (heading, [(address, label)]) #}
 {% set admin_nav = [
-  ('Today', [('/admin', 'Overview'), ('/admin/summary', 'Daily summary')]),
-  ('People', [('/admin/profiles', 'Profiles'), ('/admin/income', 'Income checks'), ('/admin/intros', 'Introductions'), ('/admin/matches', 'Suggested matches'), ('/admin/reports', 'Reports')]),
-  ('Money', [('/admin/requests', 'Plan requests'), ('/admin/payments', 'Payments'), ('/admin/wallets', 'Partner wallets'), ('/admin/plans', "VOW's plans"), ('/admin/rates', 'Prices and limits')]),
-  ('Partners and services', [('/admin/partners', 'Partners'), ('/admin/enquiries', 'Service requests'), ('/admin/vendors', 'Wedding services')]),
-  ('Running it', [('/admin/growth', 'Growth'), ('/admin/engines', 'Engines'), ('/admin/memory', 'Memory'), ('/admin/whatsapp', 'WhatsApp'), ('/account', 'Your login')]),
+  (_('Today'), [('/admin', _('Overview')), ('/admin/summary', _('Daily summary'))]),
+  (_('People'), [('/admin/profiles', _('Profiles')), ('/admin/income', _('Income checks')), ('/admin/intros', _('Introductions')), ('/admin/matches', _('Suggested matches')), ('/admin/reports', _('Reports'))]),
+  (_('Money'), [('/admin/requests', _('Plan requests')), ('/admin/payments', _('Payments')), ('/admin/wallets', _('Partner wallets')), ('/admin/plans', _("VOW's plans")), ('/admin/rates', _('Prices and limits'))]),
+  (_('Partners and services'), [('/admin/partners', _('Partners')), ('/admin/enquiries', _('Service requests')), ('/admin/vendors', _('Wedding services'))]),
+  (_('Running it'), [('/admin/growth', _('Growth')), ('/admin/engines', _('Engines')), ('/admin/memory', _('Memory')), ('/admin/whatsapp', _('WhatsApp')), ('/account', _('Your login'))]),
 ] %}
 {% set partner_nav = [
-  ('Start', [('/partner', 'Overview'), ('/partner/how', 'How the money works')]),
-  ('Your clients', [('/partner/clients', 'Clients'), ('/partner/biodatas', 'Upload biodatas'), ('/partner/requests', 'Plan requests')]),
-  ('The network', [('/partner/network', 'Find profiles'), ('/partner/intros', 'Introductions'), ('/partner/wallet', 'Wallet')]),
-  ('Selling', [('/partner/sell', 'Sell your plans'), ('/partner/plans', 'Your prices'), ('/partner/sales', 'Your sales')]),
-  ('You', [('/partner/brand', 'Your brand'), ('/account', 'Your login')]),
+  (_('Start'), [('/partner', _('Overview')), ('/partner/how', _('How the money works'))]),
+  (_('Your clients'), [('/partner/clients', _('Clients')), ('/partner/biodatas', _('Upload biodatas')), ('/partner/requests', _('Plan requests'))]),
+  (_('The network'), [('/partner/network', _('Find profiles')), ('/partner/intros', _('Introductions')), ('/partner/wallet', _('Wallet'))]),
+  (_('Selling'), [('/partner/sell', _('Sell your plans')), ('/partner/plans', _('Your prices')), ('/partner/sales', _('Your sales'))]),
+  (_('You'), [('/partner/brand', _('Your brand')), ('/account', _('Your login'))]),
 ] %}
 <div class="dash">
 <aside class="side">
-<a class="logo" href="/" aria-label="VOW home">{% include "_logo.html" %}</a>
-<button class="menu-btn" type="button" aria-expanded="false" aria-controls="dashnav" hidden>Menu</button>
-<nav aria-label="Dashboard" id="dashnav" style="display:contents">
+<a class="logo" href="/" aria-label="{{ _('VOW home') }}">{% include "_logo.html" %}</a>
+<button class="menu-btn" type="button" aria-expanded="false" aria-controls="dashnav" hidden>{{ _('Menu') }}</button>
+<nav aria-label="{{ _('Dashboard') }}" id="dashnav" style="display:contents">
 {% for heading, links in (admin_nav if user.role == 'admin' else partner_nav) %}<span class="navhead">{{ heading }}</span>
 {% for href, label in links %}<a class="nav" href="{{ href }}"{% if request.url.path == href %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
 {% endfor %}
 </nav>
-<form method="post" action="/logout"><small><a href="/account"{% if request.url.path == '/account' %} aria-current="page"{% endif %}>{{ user.email }}</a></small><button class="btn small plain" type="submit" style="margin-top:8px">Log out</button></form>
+<form method="post" action="/logout"><small><a href="/account"{% if request.url.path == '/account' %} aria-current="page"{% endif %}>{{ user.email }}</a></small><button class="btn small plain" type="submit" style="margin-top:8px">{{ _('Log out') }}</button></form>
 </aside>
 <main class="main" id="main">
 {% for kind, msg in flashes %}<p class="flash {{ 'bad' if kind == 'bad' else '' }}" role="status">{{ msg }}</p>{% endfor %}

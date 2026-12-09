@@ -1,16 +1,16 @@
 {% extends "base.html" %}
-{% block title %}Proof of income · {{ brand.name }}{% endblock %}
+{% block title %}{% trans name=brand.name %}Proof of income · {{ name }}{% endtrans %}{% endblock %}
 {% block content %}
 <section class="wiz">
-<div class="bar" role="progressbar" aria-valuenow="{{ progress }}" aria-valuemin="0" aria-valuemax="100" aria-label="How far along you are"><span style="width:{{ progress }}%"></span></div>
+<div class="bar" role="progressbar" aria-valuenow="{{ progress }}" aria-valuemin="0" aria-valuemax="100" aria-label="{{ _('How far along you are') }}"><span style="width:{{ progress }}%"></span></div>
 <form method="post" action="{{ brand.base }}/start/proof" enctype="multipart/form-data" class="stack" style="gap:22px">
-<h1 class="q">Earn the verified mark</h1>
-<p class="lede">Upload any one: an offer letter, a salary slip or an ITR. A person on the team checks it against the income you entered. Nobody else sees the file.</p>
+<h1 class="q">{{ _('Earn the verified mark') }}</h1>
+<p class="lede">{{ _('Upload any one: an offer letter, a salary slip or an ITR. A person on the team checks it against the income you entered. Nobody else sees the file.') }}</p>
 {% if error %}<p class="flash bad">{{ error }}</p>{% endif %}
 {% for kind, label in choices.DOC_KINDS %}<div class="field"><label for="doc_{{ kind }}">{{ label }}</label><input type="file" id="doc_{{ kind }}" name="doc_{{ kind }}" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/*"></div>{% endfor %}
-<small class="fine">PDF or a clear photo, up to {{ settings.max_upload_mb }} MB each.</small>
-<div><button class="btn" type="submit">Send for checking</button></div>
+<small class="fine">{% trans max_upload_mb=settings.max_upload_mb %}PDF or a clear photo, up to {{ max_upload_mb }} MB each.{% endtrans %}</small>
+<div><button class="btn" type="submit">{{ _('Send for checking') }}</button></div>
 </form>
-<div class="row wiz-foot"><a href="{{ brand.base }}/me/{{ m.token }}">Back</a><a href="{{ brand.base }}/start/proof/skip">Skip for now</a></div>
+<div class="row wiz-foot"><a href="{{ brand.base }}/me/{{ m.token }}">{{ _('Back') }}</a><a href="{{ brand.base }}/start/proof/skip">{{ _('Skip for now') }}</a></div>
 </section>
 {% endblock %}

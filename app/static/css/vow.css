@@ -1,4 +1,5 @@
-/* VOW. Warm white page, white rounded cards, deep-sea type and pill buttons. Type is Satoshi.
+/* VOW. Off-white page, white rounded cards, deep-sea type and pill buttons. Type is Satoshi.
+   The page and its dividers are the neutrals VOW has always had; the owner asked for those to stay.
    Three colours, one job each:
      --primary (turquoise) and --accent (sea green) hold the page: solid on small shapes, and as a wash
        (--primary-soft, --accent-soft) on anything bigger than a button;
@@ -8,7 +9,8 @@
 :root{
   --primary:#70A1A6; --on-primary:#142F34; --accent:#9BBBA7; --on-accent:#142F34; --signal:#E8997B; --on-signal:#142F34;
   --primary-soft:#D4E3E4; --accent-soft:#DEE9E2; --signal-soft:#F7DCD2;
-  --ink:#142F34; --sand:#F5EFE1; --sand-deep:#E9DCBC; --paper:#FFFFFF; --gray:#7B8F92; --muted:#455F63; --line:#EADFC6; --dash:#D9CBA6;
+  --ink:#142F34; --sand:#F0EFE9; --sand-deep:#E3E1D8; --paper:#FFFFFF; --gray:#7B8F92; --muted:#455F63; --line:#E3E1D8; --dash:#C9C6BA;
+  --beige:#F1E3C3;          /* sand beige from the palette card: a quiet fourth fill, never the page */
   --on-ink-soft:#C7D6D8; --on-ink-dim:#9FB3B6;      /* quieter text on deep sea */
   --bad:#B3261E; --bad-soft:#FFD9D4; --on-bad-soft:#8A1A10; --warn-soft:#F6DFA6; --on-warn-soft:#5A3B00;
   --sans:'Satoshi',system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
@@ -23,6 +25,12 @@ body{margin:0;background:var(--sand);color:var(--ink);font:400 1.0625rem/1.5 var
 h1,h2,h3{margin:0;font-weight:900;letter-spacing:-.04em;line-height:1;text-wrap:balance}
 h1{font-size:clamp(2.9rem,7.6vw,5.6rem)} h2{font-size:clamp(2.1rem,4.8vw,3.5rem)}
 h3{font-size:1.35rem;font-weight:700;letter-spacing:-.025em;line-height:1.15}
+/* Indian scripts carry marks above and below the line, and their letters do not want squeezing: give them room.
+   The system's own fonts draw them (Satoshi has Latin letters only). */
+html:not([lang=en]) :is(h1,h2,h3,legend,.q,.readout,.price,.btn,.choice,.opt,.svc b,.door b,.snap b,.tile b,.who h3,.site-foot strong){letter-spacing:0;line-height:1.3}
+html:not([lang=en]) h1{font-size:clamp(2.3rem,6.4vw,4.6rem)} html:not([lang=en]) .q{font-size:clamp(2rem,7.6vw,2.9rem)}
+html:not([lang=en]) body{line-height:1.6}
+html[lang=ur] body{font-family:'Noto Nastaliq Urdu','Jameel Noori Nastaleeq','Noto Naskh Arabic',var(--sans);line-height:1.9}
 p{margin:0} a{color:inherit;text-decoration-thickness:2px;text-underline-offset:3px} img{max-width:100%;height:auto;display:block}
 .wrap{max-width:var(--wrap);margin:0 auto;padding:0 20px}
 .skip{position:absolute;left:-999px} .skip:focus{left:12px;top:12px;background:#fff;padding:8px 12px;z-index:9999}
@@ -52,12 +60,21 @@ p{margin:0} a{color:inherit;text-decoration-thickness:2px;text-underline-offset:
 .btn.pop .dotico{background:var(--ink);color:#fff}
 
 /* header and footer */
-.site-head{position:sticky;top:0;z-index:50;background:rgba(245,239,225,.88);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.site-head{position:sticky;top:0;z-index:50;background:rgba(240,239,233,.88);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 .site-head .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-top:12px;padding-bottom:12px}
 .logo{display:inline-flex;align-items:center;gap:10px;color:var(--ink);text-decoration:none;font:900 1.3rem var(--sans);letter-spacing:-.03em}
 .logo .wordmark{height:38px;width:auto;display:block;margin-top:-12px}   /* the letters are 26px; the stone on the O rises 12px above them */
 .logo .mono{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--signal);color:var(--on-signal);font:900 .9rem var(--sans);letter-spacing:0}
 .site-head nav{display:flex;align-items:center;gap:6px 26px}
+/* the language switch: a pill that opens a short menu, each language in its own letters */
+details.lang{position:relative;margin:0 0 0 auto;padding:0;background:none;border-radius:0}
+details.lang summary{display:inline-flex;align-items:center;gap:7px;min-height:42px;padding:0 14px;border-radius:999px;background:#fff;font-weight:700;font-size:.94rem;letter-spacing:0}
+details.lang summary::after{display:none}
+.langmenu{position:absolute;z-index:70;right:0;top:48px;display:grid;grid-template-columns:1fr 1fr;gap:2px;width:max-content;max-width:calc(100vw - 32px);padding:8px;border-radius:22px;background:#fff;box-shadow:var(--lift)}
+.langmenu a{padding:11px 16px;border-radius:14px;text-decoration:none;font-weight:500;line-height:1.3}
+.langmenu a:hover{background:var(--primary-soft)} .langmenu a[aria-current]{background:var(--ink);color:#fff;font-weight:700}
+.site-head nav + .lang,.site-head .lang + nav{margin-left:0}
+[dir=rtl] .langmenu{right:auto;left:0}
 .site-head nav a:not(.btn){text-decoration:none;font-weight:500;padding:10px 0}
 .site-head nav a:not(.btn):hover{text-decoration:underline}
 .site-foot{padding:14px 0 28px}
@@ -180,7 +197,7 @@ details p{padding-bottom:22px;color:var(--muted);max-width:64ch}
 .chip[aria-pressed="true"]{background:#fff;color:var(--ink);font-weight:700}
 .dot{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--signal);box-shadow:0 0 0 2px var(--ink)}
 .dot.square{border-radius:3px;transform:rotate(45deg);background:var(--accent)}   /* not .svc: that is a services tile */
-.mapbox{height:540px;border-radius:28px;overflow:hidden;background:#E6DEC8;z-index:0}
+.mapbox{height:540px;border-radius:28px;overflow:hidden;background:#DCDCD6;z-index:0}
 .mapbox.pick{height:360px}
 .mapbox.drawing,.mapbox.drawing .leaflet-grab{cursor:crosshair}
 .leaflet-tile-pane{filter:grayscale(1) contrast(.92) brightness(1.05)}
@@ -340,7 +357,7 @@ fieldset{border:0;padding:0;margin:0 0 34px} legend{padding:0;margin-bottom:16px
 .gallery .none::before{content:"";position:absolute;left:50%;top:34px;width:70px;height:70px;margin-left:-35px;border-radius:50%;background:currentColor;opacity:.16}
 .gallery .none::after{content:"";position:absolute;left:50%;top:118px;width:170px;height:170px;margin-left:-85px;border-radius:50%;background:currentColor;opacity:.16}
 .gallery .none span{position:relative;z-index:1;padding:6px 13px;border-radius:99px;background:#fff;color:var(--ink);font-weight:700;font-size:.86rem}
-.pick:nth-of-type(3n+2) .none{background:var(--accent-soft);color:var(--ink)} .pick:nth-of-type(3n) .none{background:var(--sand-deep);color:var(--ink)}
+.pick:nth-of-type(3n+2) .none{background:var(--accent-soft);color:var(--ink)} .pick:nth-of-type(3n) .none{background:var(--beige);color:var(--ink)}
 .count{position:absolute;top:12px;right:12px;padding:6px 12px;border-radius:99px;background:#fff;color:var(--ink);font-size:.84rem;font-weight:700}
 .who{padding:18px 10px 0}
 .who h3{font-weight:900;font-size:2rem;letter-spacing:-.045em;line-height:1}

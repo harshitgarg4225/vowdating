@@ -18,7 +18,7 @@ IMG = HERE.parent.parent / "app" / "static" / "img"
 sys.path.insert(0, str(HERE))
 from beach import svg_beach  # noqa: E402
 
-INK, PAGE, CORAL = "#142F34", "#F5EFE1", "#E8997B"
+INK, PAGE, CORAL = "#142F34", "#F0EFE9", "#E8997B"
 
 # the favicon's ring and stone on a full square of deep sea, kept inside the middle so a phone can round the corners
 ICON = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="{INK}"/>'

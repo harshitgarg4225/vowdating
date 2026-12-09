@@ -3,28 +3,28 @@
 {% block content %}
 {% if request_for %}
 {# someone asked to meet this partner's client; this is the asker's card, with no name or number #}
-<p><a href="/partner/intros">Back to introductions</a></p>
-<h1>They want to meet {{ request_for.profile.code }}</h1>
-<p class="lede">This is the person asking to be introduced to your client {{ request_for.profile.full_name }}. Show your client the card, then answer.</p>
+<p><a href="/partner/intros">{{ _('Back to introductions') }}</a></p>
+<h1>{% trans code=request_for.profile.code %}They want to meet {{ code }}{% endtrans %}</h1>
+<p class="lede">{% trans full_name=request_for.profile.full_name %}This is the person asking to be introduced to your client {{ full_name }}. Show your client the card, then answer.{% endtrans %}</p>
 <article class="pick" style="max-width:720px">{{ person_card(p) }}</article>
 {% if request_for.status == 'new' %}
-<form method="post" action="/partner/intros/{{ request_for.id }}" class="row" style="margin-top:18px"><button class="btn good" type="submit" name="status" value="approved">My client says yes</button><button class="btn plain" type="submit" name="status" value="declined">Decline</button></form>
+<form method="post" action="/partner/intros/{{ request_for.id }}" class="row" style="margin-top:18px"><button class="btn good" type="submit" name="status" value="approved">{{ _('My client says yes') }}</button><button class="btn plain" type="submit" name="status" value="declined">{{ _('Decline') }}</button></form>
 {% else %}<p style="margin-top:18px">{{ badge(request_for.status) }}</p>{% endif %}
 {% else %}
-<p><a href="/partner/network">Back to the network</a></p>
-<h1>Profile {{ p.code }}</h1>
-<p class="lede">Yours to show a client. Names and numbers are shared only after this person agrees to an introduction.</p>
-<p>{% if owner %}{{ badge('Broker profile', 'warn') }} A client of <b>{{ owner.brand_name }}</b>{% if owner.city %}, {{ owner.city }}{% endif %}. Your request goes to them, and they ask their client.{% else %}{{ badge('VOW profile') }} Joined VOW directly, so VOW asks them.{% endif %}</p>
+<p><a href="/partner/network">{{ _('Back to the network') }}</a></p>
+<h1>{% trans code=p.code %}Profile {{ code }}{% endtrans %}</h1>
+<p class="lede">{{ _('Yours to show a client. Names and numbers are shared only after this person agrees to an introduction.') }}</p>
+<p>{% if owner %}{{ badge(_('Broker profile'), 'warn') }} {% trans brand_name=owner.brand_name %}A client of <b>{{ brand_name }}</b>{% endtrans %}{% if owner.city %}, {{ owner.city }}{% endif %}{{ _('. Your request goes to them, and they ask their client.') }}{% else %}{{ badge(_('VOW profile')) }} {{ _('Joined VOW directly, so VOW asks them.') }}{% endif %}</p>
 <article class="pick" style="max-width:720px">{{ person_card(p) }}</article>
-<h2>Ask for an introduction</h2>
+<h2>{{ _('Ask for an introduction') }}</h2>
 {% if asked %}
-<p class="flash" style="max-width:720px">You asked on {{ asked.created_at|dt }}: {{ badge(asked.status) }}{% if owner and asked.status in ('approved', 'connected') %} {{ owner.brand_name }} said yes. Reach them on WhatsApp at +{{ owner.whatsapp }} to bring the two families together.{% elif asked.status == 'new' %} Waiting for {{ owner.brand_name if owner else 'VOW' }} to answer.{% endif %}</p>
+<p class="flash" style="max-width:720px">{% trans created_at=asked.created_at|dt %}You asked on {{ created_at }}:{% endtrans %} {{ badge(asked.status) }}{% if owner and asked.status in ('approved', 'connected') %} {% trans brand_name=owner.brand_name, whatsapp=owner.whatsapp %}{{ brand_name }} said yes. Reach them on WhatsApp at +{{ whatsapp }} to bring the two families together.{% endtrans %}{% elif asked.status == 'new' %} {% trans brand_name=owner.brand_name if owner else 'VOW' %}Waiting for {{ brand_name }} to answer.{% endtrans %}{% endif %}</p>
 {% endif %}
 <form method="post" action="/partner/network/{{ p.id }}/intro" class="card form-grid" style="max-width:720px">
-<div class="field"><label for="client_id">For which client?</label><select id="client_id" name="client_id" required><option value="">Choose</option>{% for c in mine %}<option value="{{ c.id }}">{{ c.full_name }} ({{ c.code }})</option>{% endfor %}</select>{% if not mine %}<small><a href="/partner/clients/new">Add a client first.</a></small>{% endif %}</div>
-<div class="field wide"><label for="message">Anything {{ owner.brand_name if owner else 'VOW' }} should tell them</label><textarea id="message" name="message" maxlength="1000"></textarea></div>
-<div class="field wide"><button class="btn small" type="submit">Send request</button></div>
+<div class="field"><label for="client_id">{{ _('For which client?') }}</label><select id="client_id" name="client_id" required><option value="">{{ _('Choose') }}</option>{% for c in mine %}<option value="{{ c.id }}">{{ c.full_name }} ({{ c.code }})</option>{% endfor %}</select>{% if not mine %}<small><a href="/partner/clients/new">{{ _('Add a client first.') }}</a></small>{% endif %}</div>
+<div class="field wide"><label for="message">{% trans brand_name=owner.brand_name if owner else 'VOW' %}Anything {{ brand_name }} should tell them{% endtrans %}</label><textarea id="message" name="message" maxlength="1000"></textarea></div>
+<div class="field wide"><button class="btn small" type="submit">{{ _('Send request') }}</button></div>
 </form>
-{% if owner %}<p class="fine" style="max-width:720px;margin-top:12px">If this becomes a match and you collect a fee, you can record the sale as shared with {{ owner.brand_name }} under Your sales, using the code {{ p.code }}.</p>{% endif %}
+{% if owner %}<p class="fine" style="max-width:720px;margin-top:12px">{% trans brand_name=owner.brand_name, code=p.code %}If this becomes a match and you collect a fee, you can record the sale as shared with {{ brand_name }} under Your sales, using the code {{ code }}.{% endtrans %}</p>{% endif %}
 {% endif %}
 {% endblock %}

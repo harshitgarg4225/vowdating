@@ -1,70 +1,70 @@
 {% extends "base.html" %}
 {% from "_services.html" import tiles, svc_icon %}
 {% from "_card.html" import icon, tabbar, newsline %}
-{% block title %}Wedding services · {{ brand.name }}{% endblock %}
+{% block title %}{% trans name=brand.name %}Wedding services · {{ name }}{% endtrans %}{% endblock %}
 {% block head %}{% if m %}<meta name="robots" content="noindex">{% endif %}{% endblock %}
 {% block content %}
 {% if m %}
 <section class="me">
 <header class="me-top">
-<p class="hello"><a href="{{ here }}/you">Back to you</a></p>
-<h1>For after yes.</h1>
-<p class="lede">Tap what you need. We come back with options and a price, and nothing is booked until you say so.</p>
+<p class="hello"><a href="{{ here }}/you">{{ _('Back to you') }}</a></p>
+<h1>{{ _('For after yes.') }}</h1>
+<p class="lede">{{ _('Tap what you need. We come back with options and a price, and nothing is booked until you say so.') }}</p>
 </header>
 
 {{ newsline(news, flashes) }}
 
 {% if mine %}
-<h2 class="sub first">Your requests.</h2>
+<h2 class="sub first">{{ _('Your requests.') }}</h2>
 {% for c in mine %}{% set e = c.e %}
 <div class="card stack req{{ ' pop' if e.status == 'quoted' else '' }}" id="r{{ e.id }}">
 <div class="reqhead"><span class="disc">{{ svc_icon(c.s.key, 22) }}</span><h3>{{ c.s.title }}</h3></div>
-{% if c.about or c.summary %}<p class="fine">{% if c.about %}About {{ c.about }}. {% endif %}{{ c.summary }}</p>{% endif %}
-<ol class="stage" aria-label="Where it stands">{% for label in stages %}<li{% if loop.index0 < c.stage %} class="done"{% elif loop.index0 == c.stage %} class="now" aria-current="step"{% endif %}>{{ label }}</li>{% endfor %}</ol>
+{% if c.about or c.summary %}<p class="fine">{% if c.about %}{% trans about=c.about %}About {{ about }}.{% endtrans %} {% endif %}{{ c.summary }}</p>{% endif %}
+<ol class="stage" aria-label="{{ _('Where it stands') }}">{% for label in stages %}<li{% if loop.index0 < c.stage %} class="done"{% elif loop.index0 == c.stage %} class="now" aria-current="step"{% endif %}>{{ label }}</li>{% endfor %}</ol>
 {% if e.status == 'quoted' %}
 <p class="price">{{ e.quote_inr|inr }}</p>
 {% if e.quote_note %}<p>{{ e.quote_note }}</p>{% endif %}
 {% if c.pay %}
-<p>To book it, pay <b>{{ c.pay.payee }}</b> by UPI:</p>
+<p>{% trans payee=c.pay.payee %}To book it, pay <b>{{ payee }}</b> by UPI:{% endtrans %}</p>
 <p class="copy">{{ c.pay.vpa }}</p>
-<div class="row"><a class="btn" href="{{ c.pay.link }}">Open my UPI app<span class="dotico end">{{ icon('arrow', 18) }}</span></a></div>
-<div class="qrrow"><div class="qr">{{ c.pay.code }}</div><p class="fine">On a computer? Scan this with any UPI app on your phone. The amount is filled in.</p></div>
+<div class="row"><a class="btn" href="{{ c.pay.link }}">{{ _('Open my UPI app') }}<span class="dotico end">{{ icon('arrow', 18) }}</span></a></div>
+<div class="qrrow"><div class="qr">{{ c.pay.code }}</div><p class="fine">{{ _('On a computer? Scan this with any UPI app on your phone. The amount is filled in.') }}</p></div>
 <form method="post" action="{{ here }}/services/r/{{ e.id }}" class="stack">
-<div class="field"><label for="ref{{ e.id }}">UPI reference, once you have paid</label><input id="ref{{ e.id }}" name="reference" value="{{ e.reference or '' }}" inputmode="numeric" maxlength="40" placeholder="12 digits, from your UPI app"></div>
-<div class="row"><button class="btn small" type="submit">I have paid</button><button class="btn small plain" type="submit" name="cancel" value="1">Not for me</button></div>
+<div class="field"><label for="ref{{ e.id }}">{{ _('UPI reference, once you have paid') }}</label><input id="ref{{ e.id }}" name="reference" value="{{ e.reference or '' }}" inputmode="numeric" maxlength="40" placeholder="{{ _('12 digits, from your UPI app') }}"></div>
+<div class="row"><button class="btn small" type="submit">{{ _('I have paid') }}</button><button class="btn small plain" type="submit" name="cancel" value="1">{{ _('Not for me') }}</button></div>
 </form>
 {% else %}
-<p>To book it, reply yes on WhatsApp and we will tell you how to pay.</p>
-<form method="post" action="{{ here }}/services/r/{{ e.id }}"><button class="btn small plain" type="submit" name="cancel" value="1">Not for me</button></form>
+<p>{{ _('To book it, reply yes on WhatsApp and we will tell you how to pay.') }}</p>
+<form method="post" action="{{ here }}/services/r/{{ e.id }}"><button class="btn small plain" type="submit" name="cancel" value="1">{{ _('Not for me') }}</button></form>
 {% endif %}
 {% elif e.status == 'booked' %}
-<p><b>Booked{% if e.quote_inr %} for {{ e.quote_inr|inr }}{% endif %}.</b> {{ e.quote_note or 'We will message you on WhatsApp with the details.' }}</p>
+<p><b>{{ _('Booked') }}{% if e.quote_inr %} {% trans quote_inr=e.quote_inr|inr %}for {{ quote_inr }}{% endtrans %}{% endif %}.</b> {{ e.quote_note or _('We will message you on WhatsApp with the details.') }}</p>
 {% elif e.status == 'done' %}
-<p>Done. We hope it went well.</p>
+<p>{{ _('Done. We hope it went well.') }}</p>
 {% else %}
-<p>We are putting options together. The price will show here, and we will message you on WhatsApp.</p>
-<form method="post" action="{{ here }}/services/r/{{ e.id }}"><button class="btn small plain" type="submit" name="cancel" value="1">I no longer need this</button></form>
+<p>{{ _('We are putting options together. The price will show here, and we will message you on WhatsApp.') }}</p>
+<form method="post" action="{{ here }}/services/r/{{ e.id }}"><button class="btn small plain" type="submit" name="cancel" value="1">{{ _('I no longer need this') }}</button></form>
 {% endif %}
 </div>
 {% endfor %}
-<h2 class="sub">Ask for something else.</h2>
+<h2 class="sub">{{ _('Ask for something else.') }}</h2>
 {% endif %}
 {{ tiles(items, here, prices) }}
-<p class="fine note">You ask, we reply with a price, you decide. Asking costs nothing.</p>
+<p class="fine note">{{ _('You ask, we reply with a price, you decide. Asking costs nothing.') }}</p>
 </section>
 {{ tabbar(here, tab) }}
 {% else %}
 <section class="band"><div class="wrap">
-<h1 style="margin:8px 0 14px">Help with everything that comes after yes.</h1>
-<p class="lede">Tap what you need. We reply on WhatsApp with options and a price, and nothing is booked until you say so.</p>
+<h1 style="margin:8px 0 14px">{{ _('Help with everything that comes after yes.') }}</h1>
+<p class="lede">{{ _('Tap what you need. We reply on WhatsApp with options and a price, and nothing is booked until you say so.') }}</p>
 {{ tiles(items, brand.base, prices) }}
 </div></section>
 <section class="band paper"><div class="wrap narrow stack">
-<h2>How it goes</h2>
+<h2>{{ _('How it goes') }}</h2>
 <ol class="steps">
-<li><span><b>Tap a service and answer two or three things.</b> Every answer is a tap. It takes under a minute.</span></li>
-<li><span><b>We reply with options and a price.</b> On WhatsApp, from a person.</span></li>
-<li><span><b>You say yes, or not.</b> Nothing is booked or charged before that.</span></li>
+<li><span>{% trans %}<b>Tap a service and answer two or three things.</b> Every answer is a tap. It takes under a minute.{% endtrans %}</span></li>
+<li><span>{% trans %}<b>We reply with options and a price.</b> On WhatsApp, from a person.{% endtrans %}</span></li>
+<li><span>{% trans %}<b>You say yes, or not.</b> Nothing is booked or charged before that.{% endtrans %}</span></li>
 </ol>
 </div></section>
 {% endif %}

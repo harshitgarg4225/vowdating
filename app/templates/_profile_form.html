@@ -1,6 +1,6 @@
 {% from "_fields.html" import field %}
 {# The one profile form. Used on the public site and in a partner's dashboard (partner_mode). #}
-{% if errors %}<p class="flash bad">Some answers need another look. They are marked below.</p>{% endif %}
+{% if errors %}<p class="flash bad">{{ _('Some answers need another look. They are marked below.') }}</p>{% endif %}
 {% for title, fields in choices.PROFILE_SECTIONS %}
 <fieldset><legend>{{ title }}</legend>
 <div class="form-grid">
@@ -9,22 +9,22 @@
 </fieldset>
 {% endfor %}
 
-<fieldset><legend>Your pin on the map</legend>
-<p class="fine" style="margin-bottom:12px">Tap roughly where {{ 'they live' if partner_mode else 'you live' }}. We round it to about a kilometre before anyone sees it. Skip this and we use the centre of the city.</p>
-<div class="mapbox pick" id="pinmap" role="region" aria-label="Choose an approximate location"></div>
+<fieldset><legend>{{ _('Your pin on the map') }}</legend>
+<p class="fine" style="margin-bottom:12px">{% if partner_mode %}{% trans %}Tap roughly where they live. We round it to about a kilometre before anyone sees it. Skip this and we use the centre of the city.{% endtrans %}{% else %}{% trans %}Tap roughly where you live. We round it to about a kilometre before anyone sees it. Skip this and we use the centre of the city.{% endtrans %}{% endif %}</p>
+<div class="mapbox pick" id="pinmap" role="region" aria-label="{{ _('Choose an approximate location') }}"></div>
 <input type="hidden" id="pin_lat" name="pin_lat" value=""><input type="hidden" id="pin_lng" name="pin_lng" value="">
-<p class="fine" id="pin_note" style="margin-top:8px">No pin set yet.</p>
-<div class="field check" style="margin-top:12px"><input type="checkbox" id="show_on_map" name="show_on_map" value="1" checked><label for="show_on_map">Show {{ 'this client' if partner_mode else 'me' }} as an anonymous pin: age, field of work and rough area only.</label></div>
+<p class="fine" id="pin_note" style="margin-top:8px">{{ _('No pin set yet.') }}</p>
+<div class="field check" style="margin-top:12px"><input type="checkbox" id="show_on_map" name="show_on_map" value="1" checked><label for="show_on_map">{% if partner_mode %}{% trans %}Show this client on the map as a dot with no name: only age, kind of work and rough area.{% endtrans %}{% else %}{% trans %}Show me on the map as a dot with no name: only age, kind of work and rough area.{% endtrans %}{% endif %}</label></div>
 </fieldset>
 
-<fieldset><legend>Proof of income</legend>
-<p class="fine" style="margin-bottom:14px">Any one is enough for the verified mark. PDF or a clear photo, up to {{ settings.max_upload_mb }} MB each. Only the team sees these.</p>
+<fieldset><legend>{{ _('Proof of income') }}</legend>
+<p class="fine" style="margin-bottom:14px">{% trans max_upload_mb=settings.max_upload_mb %}Any one is enough for the verified mark. PDF or a clear photo, up to {{ max_upload_mb }} MB each. Only the team sees these.{% endtrans %}</p>
 <div class="form-grid">
 {% for kind, label in choices.DOC_KINDS %}<div class="field"><label for="doc_{{ kind }}">{{ label }}</label><input type="file" id="doc_{{ kind }}" name="doc_{{ kind }}" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/*"></div>{% endfor %}
 </div>
 {% if errors.get('docs') %}<p class="err" style="margin-top:10px">{{ errors.get('docs') }}</p>{% endif %}
 </fieldset>
 
-<div class="field check"><input type="checkbox" id="consent" name="consent" value="1" required><label for="consent">{% if partner_mode %}My client has agreed to share these details for matchmaking and to be contacted on WhatsApp.{% else %}I am sharing these details to be matched, and I agree to be contacted on WhatsApp about my profile.{% endif %}</label></div>
+<div class="field check"><input type="checkbox" id="consent" name="consent" value="1" required><label for="consent">{% if partner_mode %}{{ _('My client has agreed to share these details for matchmaking and to be contacted on WhatsApp.') }}{% else %}{{ _('I am sharing these details to be matched, and I agree to be contacted on WhatsApp about my profile.') }}{% endif %}</label></div>
 {% if errors.get('consent') %}<p class="err">{{ errors.get('consent') }}</p>{% endif %}
-<div class="row" style="margin-top:22px"><button class="btn" type="submit">{{ 'Add client' if partner_mode else 'Create my profile' }}</button></div>
+<div class="row" style="margin-top:22px"><button class="btn" type="submit">{{ _('Add client') if partner_mode else _('Create my profile') }}</button></div>

@@ -1,15 +1,15 @@
 """The home page picture: two people talking over coffee at a beach table, she in a coral lehenga, he in a white sherwani.
-1400 x 1400, drawn in the product's own colours (deep sea, turquoise, coral, warm white) plus skin tones.
+1400 x 1400, drawn in the product's own colours (deep sea, turquoise, coral, the page's off-white) plus skin tones.
 Run scripts/art/make.py to write it to app/static/img/now-day.jpg."""
 import math
 import random
 from lib import *
 
 W = H = 1400
-INK, LIME, LIME_D, MINT, MINT_D, SAND, GRAY = "#142F34", "#E8997B", "#D2795A", "#B5D3D6", "#70A1A6", "#F5EFE1", "#7B8F92"   # LIME is now coral, MINT the sea
+INK, LIME, LIME_D, MINT, MINT_D, SAND, GRAY = "#142F34", "#E8997B", "#D2795A", "#B5D3D6", "#70A1A6", "#F0EFE9", "#7B8F92"   # LIME is now coral, MINT the sea
 N1, N2, N3, N4 = INK, "#1F434A", "#4E6B70", "#FFFFFF"        # darks (N4: wave lines, now white)
 B1, B2, B3 = LIME_D, LIME, "#F8DDD0"                          # her lehenga and his stole: coral
-C1, C2, C3, C4 = "#FFFFFF", "#FBF8EF", "#E9DCBC", "#D9CBA6"   # whites and sand shades
+C1, C2, C3, C4 = "#FFFFFF", "#F7F6F2", "#DEDCD3", "#C4C1B6"   # whites and sand shades
 G1, G2, G3 = "#F8DDD0", INK, "#1F434A"                        # trims and frames: ink
 HZ = 800       # horizon
 SHORE = 1040   # where the water meets the sand

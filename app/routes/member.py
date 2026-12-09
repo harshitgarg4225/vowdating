@@ -18,7 +18,7 @@ from fastapi.responses import FileResponse, RedirectResponse, Response
 from markupsafe import Markup
 from sqlalchemy import func
 
-from .. import choices, daily, geo, membership, prefs, track
+from .. import choices, daily, geo, i18n, membership, prefs, track
 from ..config import settings
 from ..db import get_db
 from ..models import IntroRequest, Pick, PlanRequest, Profile, VasEnquiry, now
@@ -59,8 +59,17 @@ def up(request, marker: str, to: str = ""):
 
 
 def seen_now(request, db, m):
+    """They opened one of their pages. Also keeps their language: the one they picked on this phone is saved on the
+    profile (messages to them use it), and a phone with no choice yet reads in the language the profile already has."""
     request.session["me"] = m.token
     m.last_seen_at = now()
+    picked = request.query_params.get("lang") or request.cookies.get(i18n.COOKIE) or ""
+    if picked in i18n.CODES:
+        if m.lang != picked:
+            m.lang = picked
+    elif m.lang in i18n.CODES and m.lang != i18n.current():
+        i18n.use(m.lang)
+        request.state.remember_lang = m.lang
     db.commit()
 
 

@@ -1,14 +1,14 @@
 {% extends "base.html" %}
 {% from "_card.html" import icon, tabbar, newsline %}
-{% block title %}Plans · {{ brand.name }}{% endblock %}
+{% block title %}{% trans name=brand.name %}Plans · {{ name }}{% endtrans %}{% endblock %}
 {% block head %}<meta name="robots" content="noindex">{% endblock %}
 {% set here = brand.base ~ '/me/' ~ m.token %}
 {% block content %}
 <section class="me">
 <header class="me-top">
-<p class="hello"><a href="{{ here }}/you">Back to you</a></p>
-<h1>{% if a.unlimited %}Your plan is on.{% else %}Keep going.{% endif %}</h1>
-<p class="lede">{% if a.unlimited %}{{ a.plan }} plan: no limit on profiles until {{ a.until.strftime('%d %b %Y') }}.{% else %}You have {{ a.left }} of {{ a.allowed }} profiles left.{% if waiting %} {{ waiting }} more {{ 'person fits' if waiting == 1 else 'people fit' }} you right now.{% endif %}{% endif %}</p>
+<p class="hello"><a href="{{ here }}/you">{{ _('Back to you') }}</a></p>
+<h1>{% if a.unlimited %}{{ _('Your plan is on.') }}{% else %}{{ _('Keep going.') }}{% endif %}</h1>
+<p class="lede">{% if a.unlimited %}{% trans plan=a.plan, strftime=a.until.strftime('%d %b %Y') %}{{ plan }} plan: no limit on profiles until {{ strftime }}.{% endtrans %}{% else %}{% trans left=a.left, allowed=a.allowed %}You have {{ left }} of {{ allowed }} profiles left.{% endtrans %}{% if waiting %} {% trans count=waiting %}{{ count }} more person fits you right now.{% pluralize %}{{ count }} more people fit you right now.{% endtrans %}{% endif %}{% endif %}</p>
 </header>
 
 {{ newsline(news, flashes) }}
@@ -16,51 +16,51 @@
 
 {% if req %}
 <div class="card stack pay" id="pay">
-<p class="eyebrow">Waiting for your payment</p>
+<p class="eyebrow">{{ _('Waiting for your payment') }}</p>
 <h2>{{ req.amount_inr|inr }}</h2>
-<p><b>{{ choices.PLAN_LABEL.get(req.plan_kind, req.plan_kind) }}{% if req.plan_kind == 'per_profile' %}, {{ req.quantity }} profiles{% endif %}.</b> {{ gives(req.plan_kind, req.quantity) }}</p>
+<p><b>{{ choices.PLAN_LABEL.get(req.plan_kind, req.plan_kind) }}{% if req.plan_kind == 'per_profile' %}{% trans quantity=req.quantity %}, {{ quantity }} profiles{% endtrans %}{% endif %}.</b> {{ gives(req.plan_kind, req.quantity) }}</p>
 {% if pay %}
-<p>Pay <b>{{ pay.payee }}</b> by UPI:</p>
+<p>{% trans payee=pay.payee %}Pay <b>{{ payee }}</b> by UPI:{% endtrans %}</p>
 <p class="copy">{{ pay.vpa }}</p>
-<div class="row"><a class="btn pop" href="{{ pay.link }}">Open my UPI app<span class="dotico end">{{ icon('arrow', 18) }}</span></a></div>
-<div class="qrrow"><div class="qr">{{ pay.code }}</div><p class="fine">On a computer? Scan this with any UPI app on your phone. The amount is filled in.</p></div>
+<div class="row"><a class="btn pop" href="{{ pay.link }}">{{ _('Open my UPI app') }}<span class="dotico end">{{ icon('arrow', 18) }}</span></a></div>
+<div class="qrrow"><div class="qr">{{ pay.code }}</div><p class="fine">{{ _('On a computer? Scan this with any UPI app on your phone. The amount is filled in.') }}</p></div>
 <form method="post" action="{{ here }}/upgrade/{{ req.id }}" class="stack">
-<div class="field"><label for="reference">UPI reference, once you have paid</label><input id="reference" name="reference" value="{{ req.reference or '' }}" inputmode="numeric" maxlength="40" placeholder="12 digits, from your UPI app"><small>It helps {{ pay.payee }} find your payment faster.</small></div>
-<div class="row"><button class="btn small" type="submit">I have paid</button><button class="btn small plain" type="submit" name="cancel" value="1">Cancel this request</button></div>
+<div class="field"><label for="reference">{{ _('UPI reference, once you have paid') }}</label><input id="reference" name="reference" value="{{ req.reference or '' }}" inputmode="numeric" maxlength="40" placeholder="{{ _('12 digits, from your UPI app') }}"><small>{% trans payee=pay.payee %}It helps {{ payee }} find your payment faster.{% endtrans %}</small></div>
+<div class="row"><button class="btn small" type="submit">{{ _('I have paid') }}</button><button class="btn small plain" type="submit" name="cancel" value="1">{{ _('Cancel this request') }}</button></div>
 </form>
-<p class="fine">{{ pay.payee }} switches this on once the payment shows on their side, and you get a message here and on WhatsApp.</p>
+<p class="fine">{% trans payee=pay.payee %}{{ payee }} switches this on once the payment shows on their side, and you get a message here and on WhatsApp.{% endtrans %}</p>
 {% else %}
-<p>{{ payee }} will message you on WhatsApp with how to pay. This switches on as soon as the payment is confirmed.</p>
-<form method="post" action="{{ here }}/upgrade/{{ req.id }}"><button class="btn small plain" type="submit" name="cancel" value="1">Cancel this request</button></form>
+<p>{% trans %}{{ payee }} will message you on WhatsApp with how to pay. This switches on as soon as the payment is confirmed.{% endtrans %}</p>
+<form method="post" action="{{ here }}/upgrade/{{ req.id }}"><button class="btn small plain" type="submit" name="cancel" value="1">{{ _('Cancel this request') }}</button></form>
 {% endif %}
 </div>
 {% endif %}
 
 {% if plans %}
-<h2 class="sub">{{ 'Pick a different one' if req else 'Plans' }}.</h2>
+<h2 class="sub">{{ _('Pick a different one') if req else _('Plans') }}.</h2>
 {% for p in plans %}
 {% if p.kind == 'per_match' %}
-<div class="card plan"><div><h3>Per match</h3><p>{{ gives(p.kind) }}{% if p.blurb %} {{ p.blurb }}{% endif %}</p></div><div class="planbuy"><p class="price">{{ p.price_inr|inr }}</p></div></div>
+<div class="card plan"><div><h3>{{ _('Per match') }}</h3><p>{{ gives(p.kind) }}{% if p.blurb %} {{ p.blurb }}{% endif %}</p></div><div class="planbuy"><p class="price">{{ p.price_inr|inr }}</p></div></div>
 {% elif p.kind == 'per_profile' %}
 <form method="post" action="{{ here }}/upgrade" class="card plan pack">
-<div><h3>More profiles</h3><p>{{ p.price_inr|inr }} a profile, used whenever you like.{% if p.blurb %} {{ p.blurb }}{% endif %}</p></div>
+<div><h3>{{ _('More profiles') }}</h3><p>{% trans price_inr=p.price_inr|inr %}{{ price_inr }} a profile, used whenever you like.{% endtrans %}{% if p.blurb %} {{ p.blurb }}{% endif %}</p></div>
 <input type="hidden" name="plan" value="per_profile">
-<div class="row">{% for n in packs %}<button class="btn small {{ '' if loop.first else 'plain' }}" type="submit" name="quantity" value="{{ n }}">{{ n }} for {{ (p.price_inr * n)|inr }}</button>{% endfor %}</div>
+<div class="row">{% for n in packs %}<button class="btn small {{ '' if loop.first else 'plain' }}" type="submit" name="quantity" value="{{ n }}">{% trans v=n, v2=(p.price_inr * n)|inr %}{{ v }} for {{ v2 }}{% endtrans %}</button>{% endfor %}</div>
 </form>
 {% else %}
 <form method="post" action="{{ here }}/upgrade" class="card plan">
 <div><h3>{{ choices.PLAN_LABEL[p.kind] }}</h3><p>{{ gives(p.kind) }}{% if p.blurb %} {{ p.blurb }}{% endif %}</p></div>
-<div class="planbuy"><p class="price">{{ p.price_inr|inr }}</p><button class="btn small" type="submit" name="plan" value="{{ p.kind }}">Choose</button></div>
+<div class="planbuy"><p class="price">{{ p.price_inr|inr }}</p><button class="btn small" type="submit" name="plan" value="{{ p.kind }}">{{ _('Choose') }}</button></div>
 </form>
 {% endif %}
 {% endfor %}
-<p class="fine note">You pay {{ payee }} directly. Nothing is charged here.</p>
+<p class="fine note">{% trans %}You pay {{ payee }} directly. Nothing is charged here.{% endtrans %}</p>
 {% else %}
-<div class="card"><h3>Plans are not on sale yet</h3><p>{{ payee }} has not set prices. Until then, each friend you invite opens {{ a.per }} more profiles.</p></div>
+<div class="card"><h3>{{ _('Plans are not on sale yet') }}</h3><p>{% trans per=a.per %}{{ payee }} has not set prices. Until then, each friend you invite opens {{ per }} more profiles.{% endtrans %}</p></div>
 {% endif %}
 
 <a class="card go" href="{{ here }}/invite">
-<div><h3>Or invite a friend.</h3><p>{{ a.per }} more profiles each time a friend joins and adds a photo. No payment.</p></div>
+<div><h3>{{ _('Or invite a friend.') }}</h3><p>{% trans per=a.per %}{{ per }} more profiles each time a friend joins and adds a photo. No payment.{% endtrans %}</p></div>
 <span class="dotico">{{ icon('arrow', 22) }}</span>
 </a>
 </section>

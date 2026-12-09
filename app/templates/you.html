@@ -1,58 +1,58 @@
 {% extends "base.html" %}
 {% from "_card.html" import icon, tabbar, newsline %}
-{% block title %}You · {{ brand.name }}{% endblock %}
+{% block title %}{% trans name=brand.name %}You · {{ name }}{% endtrans %}{% endblock %}
 {% block head %}<meta name="robots" content="noindex">{% endblock %}
 {% set here = brand.base ~ '/me/' ~ m.token %}
 {% set seen = [a.used, a.allowed]|min %}
 {% block content %}
 <section class="me">
 <header class="me-top">
-<p class="hello">{{ m.first_name }} · your code is {{ m.code }}</p>
-<h1>You.</h1>
+<p class="hello">{% trans first_name=m.first_name, code=m.code %}{{ first_name }} · your code is {{ code }}{% endtrans %}</p>
+<h1>{{ _('You.') }}</h1>
 </header>
 
 {{ newsline(news, flashes) }}
 
 <div class="card stack" id="allowance">
 {% if a.unlimited %}
-<h3>{{ a.plan }} plan</h3>
-<p>No limit on profiles until {{ a.until.strftime('%d %b %Y') }}: five picks every morning and as much of the scroll and map as you like.</p>
+<h3>{% trans plan=a.plan %}{{ plan }} plan{% endtrans %}</h3>
+<p>{% trans strftime=a.until.strftime('%d %b %Y') %}No limit on profiles until {{ strftime }}: five picks every morning and as much of the scroll and map as you like.{% endtrans %}</p>
 {% else %}
-<h3>{{ a.left }} of {{ a.allowed }} profiles left</h3>
-<div class="meter" role="progressbar" aria-valuenow="{{ seen }}" aria-valuemin="0" aria-valuemax="{{ a.allowed }}" aria-label="Profiles seen"><span style="width:{{ (100 * seen / a.allowed)|round|int if a.allowed else 100 }}%"></span></div>
-<p>Your morning picks, the scroll and the map all count towards the same {{ a.allowed }}: {{ a.free }} free{% if a.friends %}, {{ a.friends * a.per }} from {{ a.friends }} {{ 'friend' if a.friends == 1 else 'friends' }} who joined{% endif %}{% if a.extra %}, {{ a.extra }} added{% endif %}. At five picks a day, {{ a.free }} lasts {{ (a.free / settings.picks_per_day)|round(0, 'ceil')|int }} days.</p>
+<h3>{% trans left=a.left, allowed=a.allowed %}{{ left }} of {{ allowed }} profiles left{% endtrans %}</h3>
+<div class="meter" role="progressbar" aria-valuenow="{{ seen }}" aria-valuemin="0" aria-valuemax="{{ a.allowed }}" aria-label="{{ _('Profiles seen') }}"><span style="width:{{ (100 * seen / a.allowed)|round|int if a.allowed else 100 }}%"></span></div>
+<p>{% trans allowed=a.allowed, free=a.free %}Your morning picks, the scroll and the map all count towards the same {{ allowed }}: {{ free }} free{% endtrans %}{% if a.friends %}{% trans per=a.friends * a.per, friends=a.friends, friend='friend' if a.friends == 1 else 'friends' %}, {{ per }} from {{ friends }} {{ friend }} who joined{% endtrans %}{% endif %}{% if a.extra %}{% trans extra=a.extra %}, {{ extra }} added{% endtrans %}{% endif %}{% trans free=a.free, v=(a.free / settings.picks_per_day)|round(0, 'ceil')|int %}. At five picks a day, {{ free }} lasts {{ v }} days.{% endtrans %}</p>
 {% endif %}
-{% if open_request %}<p class="fine">You asked for {{ choices.PLAN_LABEL.get(open_request.plan_kind, 'a plan')|lower }}. <a href="{{ here }}/upgrade#pay">See how to pay</a>.</p>{% endif %}
+{% if open_request %}<p class="fine">{% trans plan=(choices.PLAN_LABEL.get(open_request.plan_kind, 'a plan')|t)|lower, url=here ~ '/upgrade#pay' %}You asked for {{ plan }}. <a href="{{ url }}">See how to pay</a>.{% endtrans %}</p>{% endif %}
 <div class="row">
-{% if has_plans and not open_request %}<a class="btn small" href="{{ here }}/upgrade">{{ 'Add to my plan' if a.unlimited else 'See plans' }}</a>{% endif %}
-<a class="btn small {{ 'plain' if has_plans and not open_request else '' }}" href="{{ here }}/invite">Invite a friend, open {{ a.per }} more</a>
+{% if has_plans and not open_request %}<a class="btn small" href="{{ here }}/upgrade">{{ _('Add to my plan') if a.unlimited else _('See plans') }}</a>{% endif %}
+<a class="btn small {{ 'plain' if has_plans and not open_request else '' }}" href="{{ here }}/invite">{% trans per=a.per %}Invite a friend, open {{ per }} more{% endtrans %}</a>
 </div>
 </div>
 
-<h2 class="sub" id="profile">Your profile.</h2>
+<h2 class="sub" id="profile">{{ _('Your profile.') }}</h2>
 <div class="card stack">
-<div class="meter" role="progressbar" aria-valuenow="{{ percent }}" aria-valuemin="0" aria-valuemax="100" aria-label="Profile completeness"><span style="width:{{ percent }}%"></span></div>
-<p>Your profile is <b>{{ percent }}%</b> complete. {% if not m.photos %}Add your photos to see theirs and to be shown to others.{% elif todo %}Each answer is one tap and sharpens tomorrow's picks.{% else %}Nothing left to answer.{% endif %}</p>
-{% if not m.photos or todo or (m.income_status == 'unverified' and not m.documents) %}<div><a class="btn small" href="{{ brand.base }}/start/next">{{ 'Add photos' if not m.photos else 'Answer the next question' if todo else 'Add income proof' }}</a></div>{% endif %}
+<div class="meter" role="progressbar" aria-valuenow="{{ percent }}" aria-valuemin="0" aria-valuemax="100" aria-label="{{ _('Profile completeness') }}"><span style="width:{{ percent }}%"></span></div>
+<p>{% trans %}Your profile is <b>{{ percent }}%</b> complete.{% endtrans %} {% if not m.photos %}{{ _('Add your photos to see theirs and to be shown to others.') }}{% elif todo %}{{ _("Each answer is one tap and sharpens tomorrow's picks.") }}{% else %}{{ _('Nothing left to answer.') }}{% endif %}</p>
+{% if not m.photos or todo or (m.income_status == 'unverified' and not m.documents) %}<div><a class="btn small" href="{{ brand.base }}/start/next">{{ _('Add photos') if not m.photos else _('Answer the next question') if todo else _('Add income proof') }}</a></div>{% endif %}
 </div>
 <div class="rows" style="margin-top:10px">
-<a href="{{ here }}/details"><span><b>My details</b>Everything you have told us, each answer one tap to change</span>{{ icon('arrow', 18) }}</a>
-<a href="{{ brand.base }}/start/prefs"><span><b>What I want</b>{% if wants %}{{ wants|join('; ') }}{% endif %}{% if m.pref_unique %}{{ '; ' if wants else '' }}"{{ m.pref_unique }}"{% endif %}{% if not wants and not m.pref_unique %}Nothing chosen yet{% endif %}</span>{{ icon('arrow', 18) }}</a>
-<a href="{{ here }}/map"><span><b>Where they should live</b>{{ regions|join('; ') if regions else 'Anywhere' }}</span>{{ icon('arrow', 18) }}</a>
-<a href="{{ brand.base }}/start/photos"><span><b>My photos</b>{{ m.photos|length }} of {{ settings.max_photos }} added</span>{{ icon('arrow', 18) }}</a>
+<a href="{{ here }}/details"><span><b>{{ _('My details') }}</b>{{ _('Everything you have told us, each answer one tap to change') }}</span>{{ icon('arrow', 18) }}</a>
+<a href="{{ brand.base }}/start/prefs"><span><b>{{ _('What I want') }}</b>{% if wants %}{{ wants|join('; ') }}{% endif %}{% if m.pref_unique %}{{ '; ' if wants else '' }}"{{ m.pref_unique }}"{% endif %}{% if not wants and not m.pref_unique %}{{ _('Nothing chosen yet') }}{% endif %}</span>{{ icon('arrow', 18) }}</a>
+<a href="{{ here }}/map"><span><b>{{ _('Where they should live') }}</b>{{ regions|join('; ') if regions else _('Anywhere') }}</span>{{ icon('arrow', 18) }}</a>
+<a href="{{ brand.base }}/start/photos"><span><b>{{ _('My photos') }}</b>{% trans photos=m.photos|length, max_photos=settings.max_photos %}{{ photos }} of {{ max_photos }} added{% endtrans %}</span>{{ icon('arrow', 18) }}</a>
 </div>
 
-<h2 class="sub">More.</h2>
+<h2 class="sub">{{ _('More.') }}</h2>
 <div class="rows">
-<a href="{{ here }}/invite"><span><b>Invite a friend</b>{{ a.friends }} joined so far{% if a.waiting %}, {{ a.waiting }} yet to add a photo{% endif %}</span>{{ icon('arrow', 18) }}</a>
-<a href="{{ here }}/services"><span><b>Wedding services</b>{% if requests %}{{ requests }} {{ 'request' if requests == 1 else 'requests' }} in progress{% else %}Kundli matching, pandits, music and more{% endif %}</span>{{ icon('arrow', 18) }}</a>
-{% if m.google_sub %}<a href="{{ brand.base }}/signin"><span><b>Google is connected</b>Continue with Google opens this profile on any phone</span>{{ icon('check', 18) }}</a>
-{% elif google %}<a href="/auth/google?intent=connect-member&amp;base={{ brand.base }}"><span><b>Connect Google</b>Open your profile on any phone, even without this link</span>{{ icon('arrow', 18) }}</a>{% endif %}
-<a href="{{ brand.base }}/intro/{{ m.code }}"><span><b>How others see me</b>The card with no name, photo or number, safe to show family</span>{{ icon('arrow', 18) }}</a>
-<a href="{{ brand.base }}/privacy"><span><b>How we handle your details</b></span>{{ icon('arrow', 18) }}</a>
-<a href="{{ here }}/leave"><span><b>Take a break, or leave</b>{{ 'You asked us to delete your profile' if m.delete_asked_at else 'Pause your profile, or ask us to delete it' }}</span>{{ icon('arrow', 18) }}</a>
+<a href="{{ here }}/invite"><span><b>{{ _('Invite a friend') }}</b>{% trans friends=a.friends %}{{ friends }} joined so far{% endtrans %}{% if a.waiting %}{% trans waiting=a.waiting %}, {{ waiting }} yet to add a photo{% endtrans %}{% endif %}</span>{{ icon('arrow', 18) }}</a>
+<a href="{{ here }}/services"><span><b>{{ _('Wedding services') }}</b>{% if requests %}{% trans request='request' if requests == 1 else 'requests' %}{{ requests }} {{ request }} in progress{% endtrans %}{% else %}{{ _('Kundli matching, pandits, music and more') }}{% endif %}</span>{{ icon('arrow', 18) }}</a>
+{% if m.google_sub %}<a href="{{ brand.base }}/signin"><span><b>{{ _('Google is connected') }}</b>{{ _('Continue with Google opens this profile on any phone') }}</span>{{ icon('check', 18) }}</a>
+{% elif google %}<a href="/auth/google?intent=connect-member&amp;base={{ brand.base }}"><span><b>{{ _('Connect Google') }}</b>{{ _('Open your profile on any phone, even without this link') }}</span>{{ icon('arrow', 18) }}</a>{% endif %}
+<a href="{{ brand.base }}/intro/{{ m.code }}"><span><b>{{ _('How others see me') }}</b>{{ _('The card with no name, photo or number, safe to show family') }}</span>{{ icon('arrow', 18) }}</a>
+<a href="{{ brand.base }}/privacy"><span><b>{{ _('How we handle your details') }}</b></span>{{ icon('arrow', 18) }}</a>
+<a href="{{ here }}/leave"><span><b>{{ _('Take a break, or leave') }}</b>{{ _('You asked us to delete your profile') if m.delete_asked_at else _('Pause your profile, or ask us to delete it') }}</span>{{ icon('arrow', 18) }}</a>
 </div>
-<p class="fine note">This page is your login. Keep the link, or save it to your home screen.</p>
+<p class="fine note">{{ _('This page is your login. Keep the link, or save it to your home screen.') }}</p>
 </section>
 {{ tabbar(here, tab) }}
 {% endblock %}

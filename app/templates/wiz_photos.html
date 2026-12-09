@@ -1,28 +1,28 @@
 {% extends "base.html" %}
-{% block title %}Your photos · {{ brand.name }}{% endblock %}
+{% block title %}{% trans name=brand.name %}Your photos · {{ name }}{% endtrans %}{% endblock %}
 {% set left = settings.max_photos - m.photos|length %}
 {% block content %}
 <section class="wiz">
-<div class="bar" role="progressbar" aria-valuenow="{{ progress }}" aria-valuemin="0" aria-valuemax="100" aria-label="How far along you are"><span style="width:{{ progress }}%"></span></div>
+<div class="bar" role="progressbar" aria-valuenow="{{ progress }}" aria-valuemin="0" aria-valuemax="100" aria-label="{{ _('How far along you are') }}"><span style="width:{{ progress }}%"></span></div>
 <div class="stack" style="gap:22px">
-<h1 class="q">Add four photos</h1>
-<p class="lede">Clear, recent, and only you. Use the original from your camera, at least {{ settings.min_photo_px }} pixels on the shorter side. Only people we pick for you see them, and never with your name.</p>
+<h1 class="q">{{ _('Add four photos') }}</h1>
+<p class="lede">{% trans min_photo_px=settings.min_photo_px %}Clear, recent, and only you. Use the original from your camera, at least {{ min_photo_px }} pixels on the shorter side. Only people we pick for you see them, and never with your name.{% endtrans %}</p>
 {% for e in errors %}<p class="flash bad">{{ e }}</p>{% endfor %}
 <div class="shots">
-{% for ph in m.photos %}<div class="shot"><img src="{{ photo_url(ph) }}" alt="Your photo {{ loop.index }}"><form method="post" action="{{ brand.base }}/start/photos"><button type="submit" name="remove" value="{{ ph.id }}" aria-label="Remove photo {{ loop.index }}">Remove</button></form></div>{% endfor %}
-{% for n in range(left) %}<div class="shot empty">Photo {{ m.photos|length + loop.index }}</div>{% endfor %}
+{% for ph in m.photos %}<div class="shot"><img src="{{ photo_url(ph) }}" alt="{{ _('Your photo %(index)s', index=loop.index) }}"><form method="post" action="{{ brand.base }}/start/photos"><button type="submit" name="remove" value="{{ ph.id }}" aria-label="{{ _('Remove photo %(index)s', index=loop.index) }}">{{ _('Remove') }}</button></form></div>{% endfor %}
+{% for n in range(left) %}<div class="shot empty">{% trans photos=m.photos|length + loop.index %}Photo {{ photos }}{% endtrans %}</div>{% endfor %}
 </div>
 {% if left %}
 <form method="post" action="{{ brand.base }}/start/photos" enctype="multipart/form-data" class="stack" id="upform">
-<label class="drop" id="photodrop" for="photos"><b id="photosay">Choose {{ 'your photos' if left > 1 else 'a photo' }}</b><span id="photohint">{{ 'Up to ' ~ left ~ ' more' if m.photos else 'Up to ' ~ left }}, straight from your gallery or camera. JPG or PNG.</span><input id="photos" name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple required></label>
-<div><button class="btn" type="submit" id="upbtn">Upload</button></div>
+<label class="drop" id="photodrop" for="photos"><b id="photosay">{% if left > 1 %}{% trans %}Choose your photos{% endtrans %}{% else %}{% trans %}Choose a photo{% endtrans %}{% endif %}</b><span id="photohint">{% if m.photos %}{% trans left=left %}Up to {{ left }} more, straight from your gallery or camera.{% endtrans %}{% else %}{% trans left=left %}Up to {{ left }}, straight from your gallery or camera.{% endtrans %}{% endif %}</span><input id="photos" name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple required></label>
+<div><button class="btn" type="submit" id="upbtn">{{ _('Upload') }}</button></div>
 </form>
 {% endif %}
 <div class="row wiz-foot">
-{% if m.photos %}<a class="btn {{ 'ghost' if left else '' }}" href="{{ brand.base }}{{ '/start/map' if first_run else '/start/next' }}">{{ 'Continue' if not left else 'Continue with ' ~ m.photos|length }}</a>{% else %}<span></span>{% endif %}
-{% if not m.photos %}<a href="{{ brand.base }}/start/photos/skip">Add photos later</a>{% endif %}
+{% if m.photos %}<a class="btn {{ 'ghost' if left else '' }}" href="{{ brand.base }}{{ '/start/map' if first_run else '/start/next' }}">{% if not left %}{% trans %}Continue{% endtrans %}{% else %}{% trans count=m.photos|length %}Continue with {{ count }} photo{% pluralize %}Continue with {{ count }} photos{% endtrans %}{% endif %}</a>{% else %}<span></span>{% endif %}
+{% if not m.photos %}<a href="{{ brand.base }}/start/photos/skip">{{ _('Add photos later') }}</a>{% endif %}
 </div>
-{% if not m.photos %}<p class="fine">Without photos you can still see your picks, but their photos stay blurred and you are not shown to others.</p>{% endif %}
+{% if not m.photos %}<p class="fine">{{ _('Without photos you can still see your picks, but their photos stay blurred and you are not shown to others.') }}</p>{% endif %}
 </div>
 </section>
 {% endblock %}

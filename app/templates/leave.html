@@ -1,31 +1,31 @@
 {% extends "base.html" %}
 {% from "_card.html" import tabbar %}
-{% block title %}Take a break · {{ brand.name }}{% endblock %}
+{% block title %}{% trans name=brand.name %}Take a break · {{ name }}{% endtrans %}{% endblock %}
 {% block head %}<meta name="robots" content="noindex">{% endblock %}
 {% set here = brand.base ~ '/me/' ~ m.token %}
 {% block content %}
 <section class="me">
 <header class="me-top">
-<p class="hello"><a href="{{ here }}/you">Back to you</a></p>
-<h1>A break, or goodbye.</h1>
-<p class="lede">Found someone, or need some time? Choose what suits you.</p>
+<p class="hello"><a href="{{ here }}/you">{{ _('Back to you') }}</a></p>
+<h1>{{ _('A break, or goodbye.') }}</h1>
+<p class="lede">{{ _('Found someone, or need some time? Choose what suits you.') }}</p>
 </header>
 {% if m.delete_asked_at %}
 <form method="post" action="{{ here }}/leave" class="card stack">
-<h3>You asked us to delete your profile</h3>
-<p>It is hidden from everyone already. A person on our team erases it for good: photos, documents, answers and your number.</p>
-<div><button class="btn small plain" type="submit" name="action" value="stay">I changed my mind, keep it</button></div>
+<h3>{{ _('You asked us to delete your profile') }}</h3>
+<p>{{ _('It is hidden from everyone already. A person on our team erases it for good: photos, documents, answers and your number.') }}</p>
+<div><button class="btn small plain" type="submit" name="action" value="stay">{{ _('I changed my mind, keep it') }}</button></div>
 </form>
 {% else %}
 <form method="post" action="{{ here }}/leave" class="card stack">
-<h3>Pause my profile</h3>
-<p>Nobody is shown your profile and we stop sending picks. Everything is kept, and one tap on Today brings you back.</p>
-<div><button class="btn small" type="submit" name="action" value="pause"{% if m.status == 'paused' %} disabled{% endif %}>{{ 'Already paused' if m.status == 'paused' else 'Pause' }}</button></div>
+<h3>{{ _('Pause my profile') }}</h3>
+<p>{{ _('Nobody is shown your profile and we stop sending picks. Everything is kept, and one tap on Today brings you back.') }}</p>
+<div><button class="btn small" type="submit" name="action" value="pause"{% if m.status == 'paused' %} disabled{% endif %}>{{ _('Already paused') if m.status == 'paused' else _('Pause') }}</button></div>
 </form>
 <form method="post" action="{{ here }}/leave" class="card stack" style="margin-top:12px">
-<h3>Delete my profile</h3>
-<p>Your profile is hidden straight away. Then a person on our team erases your photos, documents, answers and number for good. It cannot be brought back.</p>
-<div><button class="btn small plain" type="submit" name="action" value="delete">Ask to delete my profile</button></div>
+<h3>{{ _('Delete my profile') }}</h3>
+<p>{{ _('Your profile is hidden straight away. Then a person on our team erases your photos, documents, answers and number for good. It cannot be brought back.') }}</p>
+<div><button class="btn small plain" type="submit" name="action" value="delete">{{ _('Ask to delete my profile') }}</button></div>
 </form>
 {% endif %}
 </section>

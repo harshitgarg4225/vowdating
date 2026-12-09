@@ -1,42 +1,42 @@
 {% extends "base.html" %}
-{% block title %}How we handle your details · {{ brand.name }}{% endblock %}
+{% block title %}{% trans name=brand.name %}How we handle your details · {{ name }}{% endtrans %}{% endblock %}
 {% block content %}
 <section class="band"><div class="wrap narrow stack" style="gap:22px">
-<h1>How we handle your details</h1>
-<p class="lede">A plain description of what this site does with what you give it. It is a working draft: have a lawyer review it against India's data protection law before launch.</p>
+<h1>{{ _('How we handle your details') }}</h1>
+<p class="lede">{{ _("A plain description of what this site does with what you give it. It is a working draft: have a lawyer review it against India's data protection law before launch.") }}</p>
 <div class="card stack">
-<h3>What we collect</h3>
-<p>Your answers about you, your work and your family, what you want in a partner, the areas you draw on the map, your answers to the question of the day, up to four photos, your WhatsApp number, and any income proof you upload: an offer letter, salary slip or ITR.</p>
-<h3>What strangers can see</h3>
-<p>Only a map pin with your age, your field of work and a rough area, and only if you said yes to it. The pin is moved and rounded to about a kilometre, so it is never your real location.</p>
-<h3>Who sees your photos and details</h3>
-<p>The members we show you to in their daily picks and their scroll, and you for them, plus matchmakers who work with VOW{% if not brand.is_platform %}, including {{ brand.name }}{% endif %}. They see your photos and your details but never your name or number. Location data is removed from every photo you upload.</p>
-<h3>The question of the day</h3>
-<p>Everyone sees the totals: what share of people chose each answer. Someone we show you to is told only when the two of you gave the same answer.</p>
-<h3>What stays private</h3>
-<p>Your name, phone number, birth time and place, exact location and documents are seen only by the team. Income documents are opened only to verify your income.</p>
-<h3>Introductions</h3>
-<p>When someone asks to be introduced, we ask you first. Your number is shared only if both of you agree.</p>
-<h3>Invites</h3>
-<p>If you join through a friend's link, we record that they invited you, so that more profiles open for them. They are told that a friend joined, not which friend.</p>
-<h3>WhatsApp</h3>
-<p>We message you about your own profile, verification and introductions. You can reply in plain words: "pause" hides your profile, "still looking" brings it back. Reply STOP at any time and we will stop messaging you. If messages to your number keep failing, we stop sending and hide your profile until you give us a number that works.</p>
-<h3>Counting, not tracking</h3>
-<p>We count how many people take each step on the site each day, such as opening the home page or adding a photo. The counts are totals with no names attached.</p>
-<h3>Reading done by software</h3>
-<p>Some of what you give us is first read by an AI service (Claude, made by Anthropic) so that a person on our team can check it faster: an income proof, a new photo, a biodata your matchmaker uploads, the wish you write in your own words, and a WhatsApp reply our simple rules did not understand. It prepares a summary or a suggestion. A person approves income proofs and switches profiles on; the software never does.</p>
-<h3>Phone numbers in what you write</h3>
-<p>Phone numbers, email addresses, links and social handles typed into your answers are hidden from other members. People reach each other through an introduction, after both say yes.</p>
-<h3>Getting back in</h3>
-<p>Your private link is your login, so keep it to yourself. If you lose it, we send it again to your WhatsApp number. If you connect Google, we keep the ID Google gives us for your account and your email address, only to let you back in.</p>
-<h3>Reporting someone</h3>
-<p>You can report any profile you are shown. They are not told who reported them, the two of you are not shown to each other again, and a person on our team looks at it.</p>
-<h3>Wedding services</h3>
-<p>What you ask for is seen by our team and passed to the pandit, musician or astrologer only as far as needed to quote and do the job. For a match enquiry we ask the other person before checking anything.</p>
-<h3>Removing your details</h3>
-<p>Open You, then Take a break or leave. Pausing hides you and keeps everything. Asking to be deleted hides your profile at once; a person on our team then erases your photos, documents, answers and number for good. Records of payments are kept, with only your profile code.</p>
-<h3>Credits</h3>
-<p>Maps are by OpenStreetMap contributors. Town and city locations come from GeoNames, used under the Creative Commons Attribution 4.0 licence.</p>
+<h3>{{ _('What we collect') }}</h3>
+<p>{{ _('Your answers about you, your work and your family, what you want in a partner, the areas you draw on the map, your answers to the question of the day, up to four photos, your WhatsApp number, and any income proof you upload: an offer letter, salary slip or ITR.') }}</p>
+<h3>{{ _('What strangers can see') }}</h3>
+<p>{{ _('Only a map pin with your age, your field of work and a rough area, and only if you said yes to it. The pin is moved and rounded to about a kilometre, so it is never your real location.') }}</p>
+<h3>{{ _('Who sees your photos and details') }}</h3>
+<p>{{ _('The members we show you to in their daily picks and their scroll, and you for them, plus matchmakers who work with VOW') }}{% if not brand.is_platform %}{% trans name=brand.name %}, including {{ name }}{% endtrans %}{% endif %}{{ _('. They see your photos and your details but never your name or number. Location data is removed from every photo you upload.') }}</p>
+<h3>{{ _('The question of the day') }}</h3>
+<p>{{ _('Everyone sees the totals: what share of people chose each answer. Someone we show you to is told only when the two of you gave the same answer.') }}</p>
+<h3>{{ _('What stays private') }}</h3>
+<p>{{ _('Your name, phone number, birth time and place, exact location and documents are seen only by the team. Income documents are opened only to verify your income.') }}</p>
+<h3>{{ _('Introductions') }}</h3>
+<p>{{ _('When someone asks to be introduced, we ask you first. Your number is shared only if both of you agree.') }}</p>
+<h3>{{ _('Invites') }}</h3>
+<p>{{ _("If you join through a friend's link, we record that they invited you, so that more profiles open for them. They are told that a friend joined, not which friend.") }}</p>
+<h3>{{ _('WhatsApp') }}</h3>
+<p>{{ _('We message you about your own profile, verification and introductions. You can reply in plain words: "pause" hides your profile, "still looking" brings it back. Reply STOP at any time and we will stop messaging you. If messages to your number keep failing, we stop sending and hide your profile until you give us a number that works.') }}</p>
+<h3>{{ _('Counting, not tracking') }}</h3>
+<p>{{ _('We count how many people take each step on the site each day, such as opening the home page or adding a photo. The counts are totals with no names attached.') }}</p>
+<h3>{{ _('Reading done by software') }}</h3>
+<p>{{ _('Some of what you give us is first read by an AI service (Claude, made by Anthropic) so that a person on our team can check it faster: an income proof, a new photo, a biodata your matchmaker uploads, the wish you write in your own words, and a WhatsApp reply our simple rules did not understand. It prepares a summary or a suggestion. A person approves income proofs and switches profiles on; the software never does.') }}</p>
+<h3>{{ _('Phone numbers in what you write') }}</h3>
+<p>{{ _('Phone numbers, email addresses, links and social handles typed into your answers are hidden from other members. People reach each other through an introduction, after both say yes.') }}</p>
+<h3>{{ _('Getting back in') }}</h3>
+<p>{{ _('Your private link is your login, so keep it to yourself. If you lose it, we send it again to your WhatsApp number. If you connect Google, we keep the ID Google gives us for your account and your email address, only to let you back in.') }}</p>
+<h3>{{ _('Reporting someone') }}</h3>
+<p>{{ _('You can report any profile you are shown. They are not told who reported them, the two of you are not shown to each other again, and a person on our team looks at it.') }}</p>
+<h3>{{ _('Wedding services') }}</h3>
+<p>{{ _('What you ask for is seen by our team and passed to the pandit, musician or astrologer only as far as needed to quote and do the job. For a match enquiry we ask the other person before checking anything.') }}</p>
+<h3>{{ _('Removing your details') }}</h3>
+<p>{{ _('Open You, then Take a break or leave. Pausing hides you and keeps everything. Asking to be deleted hides your profile at once; a person on our team then erases your photos, documents, answers and number for good. Records of payments are kept, with only your profile code.') }}</p>
+<h3>{{ _('Credits') }}</h3>
+<p>{{ _('Maps are by OpenStreetMap contributors. Town and city locations come from GeoNames, used under the Creative Commons Attribution 4.0 licence.') }}</p>
 </div>
 </div></section>
 {% endblock %}

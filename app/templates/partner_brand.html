@@ -1,15 +1,15 @@
 {% extends "dash_base.html" %}
 {% from "_fields.html" import field %}
 {% block content %}
-<h1>Your brand</h1>
-<p class="lede">This is what your clients see. Tap a pair of colours or pick your own, and watch the preview change.</p>
-<p class="fine">The main colour is what people tap. A soft tint of it sits behind the big cards, and the second colour marks what is checked or saved.</p>
+<h1>{{ _('Your brand') }}</h1>
+<p class="lede">{{ _('This is what your clients see. Tap a pair of colours or pick your own, and watch the preview change.') }}</p>
+<p class="fine">{{ _('The main colour is what people tap. A soft tint of it sits behind the big cards, and the second colour marks what is checked or saved.') }}</p>
 <div class="brandgrid">
 <form method="post" action="/partner/brand" class="card stack" id="brandform">
 <div class="form-grid">
 {% for f in fields if f.name in ('brand_name', 'tagline', 'logo_text') %}{{ field(f, values.get(f.name)) }}{% endfor %}
 </div>
-<div class="field"><span class="label" id="l-palette">Colours</span>
+<div class="field"><span class="label" id="l-palette">{{ _('Colours') }}</span>
 <div class="palettes" role="group" aria-labelledby="l-palette">
 {% for name, main, accent in palettes %}<button type="button" class="palette" data-main="{{ main }}" data-accent="{{ accent }}" aria-pressed="{{ 'true' if main|lower == values.color_primary|lower and accent|lower == values.color_accent|lower else 'false' }}"><span style="background:{{ main }}"></span><span style="background:{{ accent }}"></span><b>{{ name }}</b></button>{% endfor %}
 </div></div>
@@ -17,16 +17,16 @@
 {% for f in fields if f.name in ('color_primary', 'color_accent') %}{{ field(f, values.get(f.name)) }}{% endfor %}
 {% for f in fields if f.name not in ('brand_name', 'tagline', 'logo_text', 'color_primary', 'color_accent') %}{{ field(f, values.get(f.name)) }}{% endfor %}
 </div>
-<div class="row"><button class="btn small" type="submit">Save brand</button><a class="btn small plain" href="/p/{{ p.slug }}" target="_blank" rel="noopener">Open your page</a></div>
+<div class="row"><button class="btn small" type="submit">{{ _('Save brand') }}</button><a class="btn small plain" href="/p/{{ p.slug }}" target="_blank" rel="noopener">{{ _('Open your page') }}</a></div>
 </form>
-<div class="preview" id="preview" aria-label="Preview of your page" style="{{ look.vars }}" data-ink="{{ ink }}" data-main="{{ vow.primary }}" data-accent="{{ vow.accent }}" data-signal="{{ vow.signal }}" data-wash="{{ wash.primary }},{{ wash.accent }},{{ wash.signal }}">
+<div class="preview" id="preview" aria-label="{{ _('Preview of your page') }}" style="{{ look.vars }}" data-ink="{{ ink }}" data-main="{{ vow.primary }}" data-accent="{{ vow.accent }}" data-signal="{{ vow.signal }}" data-wash="{{ wash.primary }},{{ wash.accent }},{{ wash.signal }}">
 <div class="phone">
-<div class="phead"><span class="mono" id="pv_logo">{{ values.logo_text or values.brand_name[:1] }}</span><b id="pv_name">{{ values.brand_name }}</b><span class="pbtn">Create profile</span></div>
-<p class="ptitle" id="pv_tag">{{ values.tagline or 'Meet someone you would say your vows with.' }}</p>
-<div class="ptiles"><span>Five picks every morning</span><span>Incomes checked</span></div>
-<span class="pcta">Create your profile<i></i></span>
+<div class="phead"><span class="mono" id="pv_logo">{{ values.logo_text or values.brand_name[:1] }}</span><b id="pv_name">{{ values.brand_name }}</b><span class="pbtn">{{ _('Create profile') }}</span></div>
+<p class="ptitle" id="pv_tag">{{ values.tagline or _('Meet someone you would say your vows with.') }}</p>
+<div class="ptiles"><span>{{ _('Five picks every morning') }}</span><span>{{ _('Incomes checked') }}</span></div>
+<span class="pcta">{{ _('Create your profile') }}<i></i></span>
 </div>
-<p class="fine">A sketch, not the real page. Save, then open your page to see it properly.</p>
+<p class="fine">{{ _('A sketch, not the real page. Save, then open your page to see it properly.') }}</p>
 </div>
 </div>
 {% endblock %}

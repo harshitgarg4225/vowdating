@@ -6,12 +6,17 @@ from datetime import datetime, timedelta
 from fastapi.templating import Jinja2Templates
 from markupsafe import Markup, escape
 
-from . import choices
+from . import choices, i18n
 from .config import settings
 from .tenancy import PAGE
 from .text import discreet
 
 templates = Jinja2Templates(directory=os.path.join(os.path.dirname(__file__), "templates"))
+# every sentence in a template goes through app/i18n.py: {{ _("...") }} for a plain one, {% trans %}...{% endtrans %}
+# for one with values or tags inside. "trimmed" folds line breaks inside a trans block into single spaces.
+templates.env.add_extension("jinja2.ext.i18n")
+templates.env.install_gettext_callables(i18n.gettext, i18n.ngettext, newstyle=True)
+templates.env.policies["ext.i18n.trimmed"] = True
 
 TONES = {"active": "good", "verified": "good", "approved": "good", "connected": "good", "sent": "good",
          "accepted": "good", "settled": "good", "new": "warn", "pending": "warn", "proposed": "warn",
@@ -55,13 +60,24 @@ def lines(*parts):
     return Markup("<br>").join(escape(p) for p in parts if p not in (None, ""))
 
 
-templates.env.filters.update(inr=inr, dt=dt, discreet=discreet)
+def lang_url(request, code: str) -> str:
+    """This page again, in another language."""
+    return str(request.url.include_query_params(lang=code).replace(scheme="", netloc=""))
+
+
+def t(text):
+    """A stored sentence (an option, a step's title) in the reader's language. Empty stays empty."""
+    return i18n.gettext(text) if isinstance(text, str) and text else text
+
+
+templates.env.filters.update(inr=inr, dt=dt, discreet=discreet, t=t)
 def _globals():
     from . import geo, why
     from .onboarding import public_facts
     from .services.photos import photo_url
     return dict(choices=choices, settings=settings, asset_v=str(int(time.time())), badge=badge, photo_url=photo_url,
-                public_facts=public_facts, page_colour=PAGE, why_lines=why.lines, cities_url="/api/cities.json?n=" + str(len(geo.SPOT)))
+                public_facts=public_facts, page_colour=PAGE, why_lines=why.lines, lang=i18n.current, text_dir=i18n.direction,
+                languages=i18n.LANGUAGES, lang_names=i18n.NAMES, lang_url=lang_url, cities_url="/api/cities.json?n=" + str(len(geo.SPOT)))
 
 
 templates.env.globals.update(_globals())

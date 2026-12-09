@@ -1,47 +1,47 @@
 {% extends "base.html" %}
 {% from "_card.html" import icon, tabbar, doors %}
-{% block title %}Your map · {{ brand.name }}{% endblock %}
+{% block title %}{% trans name=brand.name %}Your map · {{ name }}{% endtrans %}{% endblock %}
 {% block head %}<meta name="robots" content="noindex"><link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css"><link rel="stylesheet" href="/static/vendor/markercluster/MarkerCluster.css">{% endblock %}
 {% set here = brand.base ~ '/me/' ~ m.token %}
 {% set far = pins|selectattr('state', 'equalto', 'far')|list|length %}
 {% block content %}
 <section class="me">
 <header class="me-top">
-<p class="hello">Your map</p>
-<h1>{% if fresh %}{{ fresh }} {{ 'person' if fresh == 1 else 'people' }} to open.{% else %}Nobody new on the map.{% endif %}</h1>
-<p class="lede">Only people who fit you are here. Tap a pin for age, work and area, then open the profile{% if not a.unlimited %}; each one you open uses one of your {{ a.allowed }}{% endif %}.</p>
+<p class="hello">{{ _('Your map') }}</p>
+<h1>{% if fresh %}{% trans person='person' if fresh == 1 else 'people' %}{{ fresh }} {{ person }} to open.{% endtrans %}{% else %}{{ _('Nobody new on the map.') }}{% endif %}</h1>
+<p class="lede">{{ _('Only people who fit you are here. Tap a pin for age, work and area, then open the profile') }}{% if not a.unlimited %}{% trans allowed=a.allowed %}; each one you open uses one of your {{ allowed }}{% endtrans %}{% endif %}.</p>
 <ul class="pills">
-<li>{% if a.unlimited %}{{ a.plan }} plan, no limit{% else %}{{ a.left }} of {{ a.allowed }} profiles left{% endif %}</li>
-{% if far %}<li>{{ far }} more outside your areas</li>{% endif %}
+<li>{% if a.unlimited %}{% trans plan=a.plan %}{{ plan }} plan, no limit{% endtrans %}{% else %}{% trans left=a.left, allowed=a.allowed %}{{ left }} of {{ allowed }} profiles left{% endtrans %}{% endif %}</li>
+{% if far %}<li>{% trans %}{{ far }} more outside your areas{% endtrans %}</li>{% endif %}
 </ul>
 </header>
 
 {% for kind, msg in flashes %}<p class="flash {{ 'bad' if kind == 'bad' else '' }}" role="status" style="margin-top:16px">{{ msg }}</p>{% endfor %}
 {% if m.status == 'paused' %}
-<form method="post" action="{{ here }}/resume" class="card warn stack"><h3>Your profile is paused</h3><p>The map fills again when you are back.</p><div><button class="btn" type="submit">I am still looking</button></div></form>
+<form method="post" action="{{ here }}/resume" class="card warn stack"><h3>{{ _('Your profile is paused') }}</h3><p>{{ _('The map fills again when you are back.') }}</p><div><button class="btn" type="submit">{{ _('I am still looking') }}</button></div></form>
 {% endif %}
 
-<div class="mapbox mine" id="vowmap" data-here="{{ here }}" data-left="{{ a.left }}" data-unlimited="{{ 1 if a.unlimited else 0 }}" data-plans="{{ 1 if has_plans else 0 }}" data-lat="{{ m.lat if m.lat is not none else '' }}" data-lng="{{ m.lng if m.lng is not none else '' }}" role="region" aria-label="Map of people who fit you"></div>
-<ul class="legend" aria-label="What the pins mean">
-<li><span class="pin"></span>Not opened yet</li>
-<li><span class="pin pin-open"></span>Opened</li>
-<li><span class="pin pin-interested"></span>You said interested</li>
-{% if far %}<li><span class="pin pin-far"></span>Outside your areas</li>{% endif %}
+<div class="mapbox mine" id="vowmap" data-here="{{ here }}" data-left="{{ a.left }}" data-unlimited="{{ 1 if a.unlimited else 0 }}" data-plans="{{ 1 if has_plans else 0 }}" data-lat="{{ m.lat if m.lat is not none else '' }}" data-lng="{{ m.lng if m.lng is not none else '' }}" role="region" aria-label="{{ _('Map of people who fit you') }}"></div>
+<ul class="legend" aria-label="{{ _('What the pins mean') }}">
+<li><span class="pin"></span>{{ _('Not opened yet') }}</li>
+<li><span class="pin pin-open"></span>{{ _('Opened') }}</li>
+<li><span class="pin pin-interested"></span>{{ _('You said interested') }}</li>
+{% if far %}<li><span class="pin pin-far"></span>{{ _('Outside your areas') }}</li>{% endif %}
 </ul>
 
 {% if not a.unlimited and not a.left and fresh %}{{ doors(here, a, fresh, has_plans) }}{% endif %}
 
-<h2 class="sub">Where you are looking.</h2>
+<h2 class="sub">{{ _('Where you are looking.') }}</h2>
 <div class="card stack" id="regions" data-max="{{ max_regions }}">
-<p>{% if regions %}You only see people inside these circles in your picks and scroll. Move them, or draw new ones.{% else %}Anywhere, for now. Draw up to {{ max_regions }} circles and your picks and scroll stay inside them.{% endif %}</p>
-<div class="row"><button class="btn small plain" type="button" id="region_toggle" aria-pressed="false">Draw a circle</button><span class="fine" id="region_note" role="status">Switch this on, then tap the map.</span></div>
+<p>{% if regions %}{{ _('You only see people inside these circles in your picks and scroll. Move them, or draw new ones.') }}{% else %}{% trans %}Anywhere, for now. Draw up to {{ max_regions }} circles and your picks and scroll stay inside them.{% endtrans %}{% endif %}</p>
+<div class="row"><button class="btn small plain" type="button" id="region_toggle" aria-pressed="false">{{ _('Draw a circle') }}</button><span class="fine" id="region_note" role="status">{{ _('Switch this on, then tap the map.') }}</span></div>
 <ol class="circles" id="region_list"></ol>
 <form method="post" action="{{ here }}/map/regions" id="region_go" class="stack" hidden>
 <input type="hidden" name="regions" id="region_value" value='{{ regions|tojson }}'>
 <b id="region_count"></b>
-<div><button class="btn small" type="submit">Save these areas</button></div>
+<div><button class="btn small" type="submit">{{ _('Save these areas') }}</button></div>
 </form>
-{% if regions %}<form method="post" action="{{ here }}/map/regions"><button class="btn small plain" type="submit" name="anywhere" value="1">Look anywhere instead</button></form>{% endif %}
+{% if regions %}<form method="post" action="{{ here }}/map/regions"><button class="btn small plain" type="submit" name="anywhere" value="1">{{ _('Look anywhere instead') }}</button></form>{% endif %}
 </div>
 </section>
 {{ tabbar(here, tab) }}

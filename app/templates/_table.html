@@ -4,7 +4,7 @@
 <div class="table-wrap">
 {% if t.rows %}
 <table>
-<thead><tr>{% for c in t.columns %}<th scope="col">{{ c }}</th>{% endfor %}{% if t.rows|selectattr('actions')|list %}<th scope="col">Do</th>{% endif %}</tr></thead>
+<thead><tr>{% for c in t.columns %}<th scope="col">{{ c }}</th>{% endfor %}{% if t.rows|selectattr('actions')|list %}<th scope="col">{{ _('Do') }}</th>{% endif %}</tr></thead>
 <tbody>
 {% for r in t.rows %}<tr>{% for c in r.cells %}<td>{{ c if c is not none else '' }}</td>{% endfor %}
 {% if t.rows|selectattr('actions')|list %}<td>{% for a in r.actions %}<form method="post" action="{{ a.url }}">{% for k, v in a.fields.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}<button class="btn {{ a.tone or 'plain' }}" type="submit">{{ a.label }}</button></form>{% endfor %}</td>{% endif %}</tr>

@@ -1,0 +1,7 @@
+{# The language switch: a small menu that needs no script. Each language is written in its own letters. #}
+<details class="lang">
+<summary aria-label="{{ _("Language") }}"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.8 2.6 15.200 0 18M12 3c-2.600 2.800-2.600 15.200 0 18"/></svg><span>{{ lang_names[lang()] }}</span></summary>
+<div class="langmenu" role="group" aria-label="{{ _("Language") }}">
+{% for code, own, english in languages %}<a href="{{ lang_url(request, code) }}" lang="{{ code }}" hreflang="{{ code }}"{% if code == lang() %} aria-current="true"{% endif %}>{{ own }}</a>
+{% endfor %}</div>
+</details>

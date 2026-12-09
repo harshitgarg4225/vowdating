@@ -205,7 +205,7 @@ Webhook for replies: `https://<your site>/webhooks/whatsapp/<interakt|aisensy|gu
 
 ## Design
 
-`app/static/css/vow.css`. The colours are the owner's "Beach Bliss" card: a warm white page, white cards with large rounded corners, deep-sea type and pill buttons, and three colours with one job each.
+`app/static/css/vow.css`. The page is the off-white VOW has always had, with white cards and large rounded corners. On top of it are the colours of the owner's "Beach Bliss" card: deep-sea type and pill buttons, and three colours with one job each.
 
 | | |
 | --- | --- |
@@ -213,8 +213,8 @@ Webhook for replies: `https://<your site>/webhooks/whatsapp/<interakt|aisensy|gu
 | Coral `#E8997B` | `--signal`: only what you tap, what you chose and what is new. Wash `--signal-soft` for a card that needs you |
 | Turquoise `#70A1A6` | `--primary`: solid on small shapes (icon discs); as a wash, `--primary-soft`, on the main card and the first tile |
 | Sea green `#9BBBA7` | `--accent`: says yes (verified, saved, open); as a wash, `--accent-soft`, on calm cards and the second tile |
-| Sand `#E9DCBC` | `--sand-deep`: tracks, dividers, empty photo slots |
-| Warm white `#F5EFE1`, white | `--sand` is the page; `--paper` is cards and anything you type into |
+| Sand beige `#F1E3C3` | `--beige`: a quiet fourth fill (the third empty photo slot). Never the page |
+| Off-white `#F0EFE9`, white | `--sand` is the page and `--sand-deep` `#E3E1D8` its tracks and dividers, both unchanged from the earlier look at the owner's request; `--paper` is cards and anything you type into |
 
 Three rules keep it readable. **Type is always deep sea:** none of the three colours can carry white text (white on coral is 2.3 to 1), so text on a solid colour uses its `--on-*` partner and text on a wash is `--ink`. **Two strengths:** solid for anything the size of a button or smaller, the wash for anything bigger. **Coral is rationed:** one coral thing on a screen asks for a tap; beyond that it marks only "new" and "yours".
 

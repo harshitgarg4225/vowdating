@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "_card.html" import icon, person_card, pick_actions, tabbar, doors, newsline %}
-{% block title %}Your scroll · {{ brand.name }}{% endblock %}
+{% block title %}{% trans name=brand.name %}Your scroll · {{ name }}{% endtrans %}{% endblock %}
 {% block head %}<meta name="robots" content="noindex">{% endblock %}
 {% set here = brand.base ~ '/me/' ~ m.token %}
 {% set blur = not m.photos %}
@@ -8,21 +8,21 @@
 {% block content %}
 <section class="me">
 <header class="me-top">
-<p class="hello">Your scroll</p>
+<p class="hello">{{ _('Your scroll') }}</p>
 {% if a.unlimited %}
-<h1>No limit.</h1>
-<p class="lede">Everyone who fits, best first. Your {{ a.plan|lower }} plan runs to {{ a.until.strftime('%d %b %Y') }}.</p>
+<h1>{{ _('No limit.') }}</h1>
+<p class="lede">{% trans plan=a.plan|lower, strftime=a.until.strftime('%d %b %Y') %}Everyone who fits, best first. Your {{ plan }} plan runs to {{ strftime }}.{% endtrans %}</p>
 {% else %}
-<h1>{{ seen }} of {{ a.allowed }} seen.</h1>
-<div class="meter" role="progressbar" aria-valuenow="{{ seen }}" aria-valuemin="0" aria-valuemax="{{ a.allowed }}" aria-label="Profiles seen"><span style="width:{{ (100 * seen / a.allowed)|round|int if a.allowed else 100 }}%"></span></div>
-<p class="lede">Everyone who fits, best first. Your first {{ a.free }} profiles are free, counting your morning picks. Each friend who joins through your link and adds a photo opens {{ a.per }} more.</p>
+<h1>{% trans allowed=a.allowed %}{{ seen }} of {{ allowed }} seen.{% endtrans %}</h1>
+<div class="meter" role="progressbar" aria-valuenow="{{ seen }}" aria-valuemin="0" aria-valuemax="{{ a.allowed }}" aria-label="{{ _('Profiles seen') }}"><span style="width:{{ (100 * seen / a.allowed)|round|int if a.allowed else 100 }}%"></span></div>
+<p class="lede">{% trans free=a.free, per=a.per %}Everyone who fits, best first. Your first {{ free }} profiles are free, counting your morning picks. Each friend who joins through your link and adds a photo opens {{ per }} more.{% endtrans %}</p>
 {% endif %}
 </header>
 
 {{ newsline(news, flashes) }}
 
 {% if m.status == 'paused' %}
-<form method="post" action="{{ here }}/resume" class="card warn stack"><h3>Your profile is paused</h3><p>The scroll opens again when you are back.</p><div><button class="btn" type="submit">I am still looking</button></div></form>
+<form method="post" action="{{ here }}/resume" class="card warn stack"><h3>{{ _('Your profile is paused') }}</h3><p>{{ _('The scroll opens again when you are back.') }}</p><div><button class="btn" type="submit">{{ _('I am still looking') }}</button></div></form>
 {% endif %}
 
 {% for pk in cards %}
@@ -32,11 +32,11 @@
 <div id="more">
 {% if m.status == 'paused' %}
 {% elif a.left and waiting %}
-<form method="post" action="{{ here }}/explore/more" class="morebar"><button class="btn big" type="submit">Show {{ [page, a.left, waiting]|min }} more<span class="dotico end">{{ icon('arrow', 20) }}</span></button>{% if not a.unlimited %}<span class="fine">{{ a.left }} of your {{ a.allowed }} left</span>{% endif %}</form>
+<form method="post" action="{{ here }}/explore/more" class="morebar"><button class="btn big" type="submit">{% trans v=[page, a.left, waiting]|min %}Show {{ v }} more{% endtrans %}<span class="dotico end">{{ icon('arrow', 20) }}</span></button>{% if not a.unlimited %}<span class="fine">{% trans left=a.left, allowed=a.allowed %}{{ left }} of your {{ allowed }} left{% endtrans %}</span>{% endif %}</form>
 {% elif waiting %}
 {{ doors(here, a, waiting, has_plans) }}
 {% else %}
-<div class="card stack" style="margin-top:20px"><h3>You have seen everyone who fits right now</h3><p>{% if has_regions %}Widening a circle on your map lets more people in. {% endif %}New members join every day, and they show up here and in your morning picks.</p>{% if has_regions %}<div><a class="btn small" href="{{ here }}/map">Change where</a></div>{% endif %}</div>
+<div class="card stack" style="margin-top:20px"><h3>{{ _('You have seen everyone who fits right now') }}</h3><p>{% if has_regions %}{{ _('Widening a circle on your map lets more people in.') }} {% endif %}{{ _('New members join every day, and they show up here and in your morning picks.') }}</p>{% if has_regions %}<div><a class="btn small" href="{{ here }}/map">{{ _('Change where') }}</a></div>{% endif %}</div>
 {% endif %}
 </div>
 </section>

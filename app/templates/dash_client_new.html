@@ -1,9 +1,9 @@
 {% extends "dash_base.html" %}
 {% block head %}<link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css">{% endblock %}
 {% block content %}
-<p><a href="/partner/clients">Back to your clients</a></p>
-<h1>Add a client</h1>
-<p class="lede" style="margin-bottom:30px">Fill this in for someone you represent. They join the shared pool as your client.</p>
+<p><a href="/partner/clients">{{ _('Back to your clients') }}</a></p>
+<h1>{{ _('Add a client') }}</h1>
+<p class="lede" style="margin-bottom:30px">{{ _('Fill this in for someone you represent. They join the shared pool as your client.') }}</p>
 <form method="post" action="/partner/clients/new" enctype="multipart/form-data" class="narrow">
 {% set partner_mode = true %}{% include "_profile_form.html" %}
 </form>

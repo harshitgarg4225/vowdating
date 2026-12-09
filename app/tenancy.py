@@ -69,7 +69,7 @@ def readable_on(hex_colour: str) -> str:
 
 
 INK = "#142F34"                                                # deep sea: type, buttons, and text on any light colour
-PAGE = "#F5EFE1"                                               # the warm white behind every page (--sand in the stylesheet)
+PAGE = "#F0EFE9"                                               # the off-white behind every page (--sand in the stylesheet)
 WASH = {"primary": 30, "accent": 33, "signal": 34}             # how much colour is left in each wash, in percent
 
 

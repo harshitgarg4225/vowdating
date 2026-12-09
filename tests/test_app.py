@@ -364,7 +364,7 @@ def test_daily_picks_without_names_and_mutual_interest(client, db):
     assert said[1] == "Fits what you asked for: age 26 to 32, same city as me." and said[1] in page
     assert "You are 2 years apart." in page and "You both live in Patiala." in page
     assert why.lines("Matches what you asked for: Age 26 to 32.") == ["Matches what you asked for: Age 26 to 32."]   # an older pick
-    assert "1 person is interested in you" in page and "30 km around Patiala" in client.get(f"/me/{asha.token}/you").text
+    assert "1 person has said yes to you" in page and "30 km around Patiala" in client.get(f"/me/{asha.token}/you").text
     r = client.post(f"/me/{asha.token}/pick/{mine.id}", data={"action": "interested"}, follow_redirects=False)
     assert r.headers["location"] == f"/me/{asha.token}/match/{mine.id}"                 # both said yes: its own screen
     r = client.get(r.headers["location"])

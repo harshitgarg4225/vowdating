@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="{{ lang() }}" dir="{{ text_dir() }}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -19,24 +19,25 @@
 {% block head %}{% endblock %}
 </head>
 <body class="{{ 'is-vow' if brand.is_platform else 'is-partner' }}{{ ' app' if bare else '' }}">
-<a class="skip" href="#main">Skip to content</a>
+<a class="skip" href="#main">{{ _('Skip to content') }}</a>
 <header class="site-head"><div class="wrap">
-<a class="logo" href="{{ brand.home }}" aria-label="{{ brand.name }} home">{% include "_logo.html" %}{% if not brand.is_platform %}<span>{{ brand.name }}</span>{% endif %}</a>
-{% if not bare %}<nav aria-label="Main">
-<a href="{{ brand.home }}#map">The map</a>
-<a href="{{ brand.home }}#how">How it works</a>
-<a href="{{ brand.base }}/services">Wedding services</a>
-{% if brand.is_platform %}<a href="/partners">For matchmakers</a>{% endif %}
-<a class="btn small" href="{{ brand.base }}/start">Create profile</a>
+<a class="logo" href="{{ brand.home }}" aria-label="{{ _('%(name)s home', name=brand.name) }}">{% include "_logo.html" %}{% if not brand.is_platform %}<span>{{ brand.name }}</span>{% endif %}</a>
+{% include "_lang.html" %}
+{% if not bare %}<nav aria-label="{{ _('Main') }}">
+<a href="{{ brand.home }}#map">{{ _('The map') }}</a>
+<a href="{{ brand.home }}#how">{{ _('How it works') }}</a>
+<a href="{{ brand.base }}/services">{{ _('Wedding services') }}</a>
+{% if brand.is_platform %}<a href="/partners">{{ _('For matchmakers') }}</a>{% endif %}
+<a class="btn small" href="{{ brand.base }}/start">{{ _('Create profile') }}</a>
 </nav>{% endif %}
 </div></header>
 <main id="main">
 {% block content %}{% endblock %}
 </main>
-{% if bare %}<p class="fine app-foot"><a href="{{ brand.base }}/privacy">How we handle your details</a></p>
+{% if bare %}<p class="fine app-foot"><a href="{{ brand.base }}/privacy">{{ _('How we handle your details') }}</a></p>
 {% else %}<footer class="site-foot"><div class="wrap">
-<div><strong>{{ brand.name }}</strong>{{ brand.tagline }}{% if not brand.is_platform %}<br>Runs on VOW{% endif %}</div>
-<div><a href="{{ brand.base }}/privacy">How we handle your details</a><br><a href="/login">Team and partner login</a></div>
+<div><strong>{{ brand.name }}</strong>{{ brand.tagline }}{% if not brand.is_platform %}<br>{{ _('Runs on VOW') }}{% endif %}</div>
+<div><a href="{{ brand.base }}/privacy">{{ _('How we handle your details') }}</a><br><a href="/login">{{ _('Team and partner login') }}</a></div>
 </div></footer>{% endif %}
 <script src="/static/js/controls.js?v={{ asset_v }}"></script>
 {% block scripts %}{% endblock %}

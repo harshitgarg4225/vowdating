@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "_card.html" import icon, person_card, pick_actions, tabbar, doors, newsline %}
-{% block title %}Today · {{ brand.name }}{% endblock %}
+{% block title %}{% trans name=brand.name %}Today · {{ name }}{% endtrans %}{% endblock %}
 {% block head %}<meta name="robots" content="noindex">{% endblock %}
 {% set here = brand.base ~ '/me/' ~ m.token %}
 {% set blur = not m.photos %}
@@ -8,15 +8,15 @@
 {% block content %}
 <section class="me">
 <header class="me-top">
-<p class="hello">{{ m.first_name }}, this page is only yours</p>
-<h1>{% if welcome %}You are in.{% else %}Today's picks.{% endif %}</h1>
-<p class="lede">{{ settings.picks_per_day }} new people every morning, chosen around what you asked for. When you both say interested, we introduce you on WhatsApp.</p>
+<p class="hello">{% trans first_name=m.first_name %}{{ first_name }}, this page is only yours{% endtrans %}</p>
+<h1>{% if welcome %}{{ _('You are in.') }}{% else %}{{ _("Today's picks.") }}{% endif %}</h1>
+<p class="lede">{% trans picks_per_day=settings.picks_per_day %}{{ picks_per_day }} new people every morning, chosen around what you asked for. When you both say interested, we introduce you on WhatsApp.{% endtrans %}</p>
 <ul class="pills">
-{% if fresh %}<li class="hot">{{ fresh }} new today</li>{% endif %}
-{% if fans %}<li class="hot">{{ fans }} {{ 'person is' if fans == 1 else 'people are' }} interested in you</li>{% endif %}
-{% if unanswered %}<li>{{ unanswered }} yes from you, waiting to hear back</li>{% endif %}
-{% if q.streak %}<li>{{ q.streak }}-day streak</li>{% endif %}
-<li><a href="{{ here }}/you#allowance">{% if a.unlimited %}{{ a.plan }} plan, to {{ a.until.strftime('%d %b') }}{% else %}{{ a.left }} of {{ a.allowed }} profiles left{% endif %}</a></li>
+{% if fresh %}<li class="hot">{% trans %}{{ fresh }} new today{% endtrans %}</li>{% endif %}
+{% if fans %}<li class="hot">{% trans count=fans %}{{ count }} person has said yes to you{% pluralize %}{{ count }} people have said yes to you{% endtrans %}</li>{% endif %}
+{% if unanswered %}<li>{% trans %}{{ unanswered }} yes from you, waiting to hear back{% endtrans %}</li>{% endif %}
+{% if q.streak %}<li>{% trans streak=q.streak %}{{ streak }}-day streak{% endtrans %}</li>{% endif %}
+<li><a href="{{ here }}/you#allowance">{% if a.unlimited %}{% trans plan=a.plan, strftime=a.until.strftime('%d %b') %}{{ plan }} plan, to {{ strftime }}{% endtrans %}{% else %}{% trans left=a.left, allowed=a.allowed %}{{ left }} of {{ allowed }} profiles left{% endtrans %}{% endif %}</a></li>
 </ul>
 </header>
 
@@ -24,58 +24,58 @@
 
 {% if m.wa_unreachable %}
 <form method="post" action="{{ here }}/number" class="card warn stack">
-<h3>We cannot reach you on WhatsApp</h3>
-<p>Three messages to the number ending {{ m.whatsapp[-4:] }} failed, so we stopped sending and other people are not being shown your profile. Give us a number that works.</p>
-<div class="row"><div class="amount lead" style="max-width:260px"><span class="unit">+91</span><input type="tel" name="whatsapp" inputmode="numeric" autocomplete="tel-national" maxlength="16" placeholder="98765 43210" aria-label="WhatsApp number" required></div><button class="btn small" type="submit">Save number</button></div>
+<h3>{{ _('We cannot reach you on WhatsApp') }}</h3>
+<p>{% trans whatsapp=m.whatsapp[-4:] %}Three messages to the number ending {{ whatsapp }} failed, so we stopped sending and other people are not being shown your profile. Give us a number that works.{% endtrans %}</p>
+<div class="row"><div class="amount lead" style="max-width:260px"><span class="unit">+91</span><input type="tel" name="whatsapp" inputmode="numeric" autocomplete="tel-national" maxlength="16" placeholder="98765 43210" aria-label="{{ _('WhatsApp number') }}" required></div><button class="btn small" type="submit">{{ _('Save number') }}</button></div>
 </form>
 {% endif %}
 
 {% if m.status == 'paused' %}
-<form method="post" action="{{ here }}/resume" class="card warn stack"><h3>Your profile is paused</h3><p>Nobody is being shown your profile and there are no new picks.</p><div><button class="btn" type="submit">I am still looking</button></div></form>
+<form method="post" action="{{ here }}/resume" class="card warn stack"><h3>{{ _('Your profile is paused') }}</h3><p>{{ _('Nobody is being shown your profile and there are no new picks.') }}</p><div><button class="btn" type="submit">{{ _('I am still looking') }}</button></div></form>
 {% elif m.status == 'new' %}
-<p class="fine note">Your own profile is being reviewed before others see it. Save this page: it is your private link.</p>
+<p class="fine note">{{ _('Your own profile is being reviewed before others see it. Save this page: it is your private link.') }}</p>
 {% endif %}
 
 {% if both %}
-<h2 class="sub first" id="yes">You both said yes.</h2>
+<h2 class="sub first" id="yes">{{ _('You both said yes.') }}</h2>
 <div class="rows">
-{% for pk, introduced in both %}<a href="{{ here }}/match/{{ pk.id }}"><span><b>{{ pk.candidate.gender }}, {{ pk.candidate.age }}, {{ pk.candidate.current_city.split(',')[0] }}</b>{% if introduced %}Introduced. Carry on from WhatsApp.{% else %}We are introducing the two of you on WhatsApp. It usually takes a day.{% endif %}</span>{{ icon('arrow', 18) }}</a>
+{% for pk, introduced in both %}<a href="{{ here }}/match/{{ pk.id }}"><span><b>{{ pk.candidate.gender }}, {{ pk.candidate.age }}, {{ pk.candidate.current_city.split(',')[0] }}</b>{% if introduced %}{{ _('Introduced. Carry on from WhatsApp.') }}{% else %}{{ _('We are introducing the two of you on WhatsApp. It usually takes a day.') }}{% endif %}</span>{{ icon('arrow', 18) }}</a>
 {% endfor %}</div>
 {% endif %}
 
 <section class="today" id="today" aria-labelledby="qtitle">
-<p class="eyebrow">Question of the day</p>
+<p class="eyebrow">{{ _('Question of the day') }}</p>
 <h2 id="qtitle">{{ q.text }}</h2>
 {% if q.mine %}
-<ul class="choices done">{% for option, percent, votes in q.results %}<li class="choice{% if option == q.mine %} mine{% endif %}">{{ option }}{% if option == q.mine %}<span class="yours"><i>{{ icon('check', 12) }}</i>Your answer</span>{% endif %}<b class="pct">{{ percent }}%</b><span class="meterline" style="--p:{{ percent }}"></span></li>{% endfor %}</ul>
-<p class="fine">{{ q.votes }} {{ 'person has' if q.votes == 1 else 'people have' }} answered. People who answer like you move up your picks. A new question arrives tomorrow.</p>
+<ul class="choices done">{% for option, percent, votes in q.results %}<li class="choice{% if option == q.mine %} mine{% endif %}">{{ option }}{% if option == q.mine %}<span class="yours"><i>{{ icon('check', 12) }}</i>{{ _('Your answer') }}</span>{% endif %}<b class="pct">{{ percent }}%</b><span class="meterline" style="--p:{{ percent }}"></span></li>{% endfor %}</ul>
+<p class="fine">{% trans count=q.votes %}{{ count }} person has answered.{% pluralize %}{{ count }} people have answered.{% endtrans %} {% trans %}People who answer like you move up your picks. A new question comes tomorrow.{% endtrans %}</p>
 {% else %}
 <form method="post" action="{{ here }}/answer" class="choices">{% for o in q.options %}<button class="choice" type="submit" name="choice" value="{{ o }}">{{ o }}</button>{% endfor %}</form>
-<p class="fine">One tap. You see how everyone else answered, and people who answer like you move up your picks.</p>
+<p class="fine">{{ _('One tap. You see how everyone else answered, and people who answer like you move up your picks.') }}</p>
 {% endif %}
 </section>
 
 {% for pk in picks %}
-<article class="pick" id="pick-{{ pk.id }}">{% call person_card(pk.candidate, pk.reasons, blur, same.get(pk.id, []), '' if pk.action else 'New today') %}{{ pick_actions(pk, here) }}{% endcall %}</article>
+<article class="pick" id="pick-{{ pk.id }}">{% call person_card(pk.candidate, pk.reasons, blur, same.get(pk.id, []), '' if pk.action else _('New today')) %}{{ pick_actions(pk, here) }}{% endcall %}</article>
 {% endfor %}
 
 {% if not picks and m.status != 'paused' %}
 {% if wall %}{{ doors(here, a, waiting, has_plans) }}
-{% else %}<div class="card" style="margin-top:20px"><h3>No new picks today</h3><p>You have seen everyone who fits right now. {% if regions %}Widening a circle on <a href="{{ here }}/map">your map</a> lets more people in. {% endif %}New members join every day, and we message you when there is someone for you.</p></div>{% endif %}
+{% else %}<div class="card" style="margin-top:20px"><h3>{{ _('No new picks today') }}</h3><p>{{ _('You have seen everyone who fits right now.') }} {% if regions %}{% trans %}Widening a circle on <a href="{{ here }}/map">your map</a> lets more people in.{% endtrans %} {% endif %}{{ _('New members join every day, and we message you when there is someone for you.') }}</p></div>{% endif %}
 {% elif picks and not a.unlimited and a.left == 0 and waiting %}
-<p class="fine note">These are the last of your {{ a.allowed }} profiles. {% if has_plans %}<a href="{{ here }}/upgrade">Get a plan</a> or {% endif %}<a href="{{ here }}/invite">invite a friend</a> to keep the picks coming.</p>
+<p class="fine note">{% trans allowed=a.allowed %}These are the last of your {{ allowed }} profiles.{% endtrans %} {% if has_plans %}{% trans %}<a href="{{ here }}/upgrade">Get a plan</a> or{% endtrans %} {% endif %}{% trans %}<a href="{{ here }}/invite">invite a friend</a> to keep the picks coming.{% endtrans %}</p>
 {% endif %}
 
 {% if m.status != 'paused' and a.left and waiting %}
 <a class="card go" href="{{ here }}/explore">
-<div><h3>Want more than five today? Open your scroll.</h3>
-<p>{% if a.unlimited %}Everyone who fits, best first.{% else %}{{ a.left }} of your {{ a.allowed }} profiles left. Scrolling ahead uses the same {{ a.allowed }}.{% endif %}</p></div>
+<div><h3>{{ _('Want more than five today? Open your scroll.') }}</h3>
+<p>{% if a.unlimited %}{{ _('Everyone who fits, best first.') }}{% else %}{% trans left=a.left, allowed=a.allowed %}{{ left }} of your {{ allowed }} profiles left. Scrolling ahead uses the same {{ allowed }}.{% endtrans %}{% endif %}</p></div>
 <span class="dotico">{{ icon('arrow', 22) }}</span>
 </a>
 {% endif %}
 
 {% if earlier %}
-<h2 class="sub">Still undecided.</h2>
+<h2 class="sub">{{ _('Still undecided.') }}</h2>
 {% for pk in earlier %}<article class="pick" id="pick-{{ pk.id }}">{% call person_card(pk.candidate, pk.reasons, blur, same.get(pk.id, [])) %}{{ pick_actions(pk, here) }}{% endcall %}</article>{% endfor %}
 {% endif %}
 </section>
