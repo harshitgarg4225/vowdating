@@ -3,6 +3,7 @@
 {% block content %}
 <h1>Your brand</h1>
 <p class="lede">This is what your clients see. Tap a pair of colours or pick your own, and watch the preview change.</p>
+<p class="fine">The main colour is what people tap. A soft tint of it sits behind the big cards, and the second colour marks what is checked or saved.</p>
 <div class="brandgrid">
 <form method="post" action="/partner/brand" class="card stack" id="brandform">
 <div class="form-grid">
@@ -18,7 +19,7 @@
 </div>
 <div class="row"><button class="btn small" type="submit">Save brand</button><a class="btn small plain" href="/p/{{ p.slug }}" target="_blank" rel="noopener">Open your page</a></div>
 </form>
-<div class="preview" id="preview" aria-label="Preview of your page" style="--primary:{{ values.color_primary }};--accent:{{ values.color_accent }};--on-primary:{{ on(values.color_primary) }};--on-accent:{{ on(values.color_accent) }}">
+<div class="preview" id="preview" aria-label="Preview of your page" style="{{ look.vars }}" data-ink="{{ ink }}" data-main="{{ vow.primary }}" data-accent="{{ vow.accent }}" data-signal="{{ vow.signal }}" data-wash="{{ wash.primary }},{{ wash.accent }},{{ wash.signal }}">
 <div class="phone">
 <div class="phead"><span class="mono" id="pv_logo">{{ values.logo_text or values.brand_name[:1] }}</span><b id="pv_name">{{ values.brand_name }}</b><span class="pbtn">Create profile</span></div>
 <p class="ptitle" id="pv_tag">{{ values.tagline or 'Meet someone you would say your vows with.' }}</p>
@@ -34,13 +35,20 @@
 (function () {
   var form = document.getElementById('brandform'), pv = document.getElementById('preview');
   var main = form.querySelector('[name=color_primary]'), accent = form.querySelector('[name=color_accent]');
+  var wash = pv.dataset.wash.split(',');
   function readable(hex) {      // the same rule the server uses (tenancy.readable_on): ink on light colours, white on dark ones
     var c = [1, 3, 5].map(function (i) { var v = parseInt(hex.substr(i, 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
-    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2] < 0.30 ? '#FFFFFF' : '#111111';
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2] < 0.30 ? '#FFFFFF' : pv.dataset.ink;
+  }
+  function tint(hex, percent) {      // tenancy.tint: the colour mixed with white, for anything bigger than a button
+    return '#' + [1, 3, 5].map(function (i) { var c = parseInt(hex.substr(i, 2), 16); return ('0' + Math.round(255 - (255 - c) * percent / 100).toString(16)).slice(-2); }).join('');
   }
   function paint() {
-    pv.style.setProperty('--primary', main.value); pv.style.setProperty('--on-primary', readable(main.value));
-    pv.style.setProperty('--accent', accent.value); pv.style.setProperty('--on-accent', readable(accent.value));
+    var own = main.value.toUpperCase() !== pv.dataset.main || accent.value.toUpperCase() !== pv.dataset.accent;
+    var signal = own ? main.value : pv.dataset.signal;      // tenancy.signal_for: VOW's pair keeps VOW's coral for taps
+    var set = { 'primary': main.value, 'on-primary': readable(main.value), 'accent': accent.value, 'on-accent': readable(accent.value),
+                'signal': signal, 'on-signal': readable(signal), 'primary-soft': tint(main.value, wash[0]), 'accent-soft': tint(accent.value, wash[1]), 'signal-soft': tint(signal, wash[2]) };
+    Object.keys(set).forEach(function (k) { pv.style.setProperty('--' + k, set[k]); });
     var name = form.querySelector('[name=brand_name]').value || 'Your brand';
     document.getElementById('pv_name').textContent = name;
     document.getElementById('pv_logo').textContent = (form.querySelector('[name=logo_text]').value || name.charAt(0)).toUpperCase().slice(0, 4);

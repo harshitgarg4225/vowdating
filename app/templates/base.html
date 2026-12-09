@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#F0EFE9">
+<meta name="theme-color" content="{{ page_colour }}">
 <title>{% block title %}{{ brand.name }}{% endblock %}</title>
 <meta name="description" content="{% block desc %}{{ brand.tagline }}{% endblock %}">
 <link rel="icon" href="/static/img/favicon.svg" type="image/svg+xml">
@@ -15,7 +15,7 @@
 <meta property="og:type" content="website">
 {% include "_fonts.html" %}
 <link rel="stylesheet" href="/static/css/vow.css?v={{ asset_v }}">
-<style>:root{--primary:{{ brand.primary }};--on-primary:{{ brand.on_primary }};--accent:{{ brand.accent }};--on-accent:{{ brand.on_accent }}}</style>
+<style>{{ brand.css }}</style>
 {% block head %}{% endblock %}
 </head>
 <body class="{{ 'is-vow' if brand.is_platform else 'is-partner' }}{{ ' app' if bare else '' }}">

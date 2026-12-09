@@ -8,6 +8,7 @@ from markupsafe import Markup, escape
 
 from . import choices
 from .config import settings
+from .tenancy import PAGE
 from .text import discreet
 
 templates = Jinja2Templates(directory=os.path.join(os.path.dirname(__file__), "templates"))
@@ -60,7 +61,7 @@ def _globals():
     from .onboarding import public_facts
     from .services.photos import photo_url
     return dict(choices=choices, settings=settings, asset_v=str(int(time.time())), badge=badge, photo_url=photo_url,
-                public_facts=public_facts, cities_url="/api/cities.json?n=" + str(len(geo.SPOT)))
+                public_facts=public_facts, page_colour=PAGE, cities_url="/api/cities.json?n=" + str(len(geo.SPOT)))
 
 
 templates.env.globals.update(_globals())

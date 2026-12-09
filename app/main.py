@@ -31,9 +31,9 @@ async def lifespan(app: FastAPI):
         seed.ensure_plans(db)
         seed.ensure_partner_plans(db)
         memory.seed(db)
-        db.query(models.Partner).filter(models.Partner.color_primary == "#7B1E3C",
-                                        models.Partner.color_accent == "#C9A24B").update(
-            {"color_primary": Brand.primary, "color_accent": Brand.accent})      # the defaults before the redesign
+        for old in (("#7B1E3C", "#C9A24B"), ("#EBFF57", "#9EF8E8")):                  # the defaults of the two earlier looks
+            db.query(models.Partner).filter(models.Partner.color_primary == old[0], models.Partner.color_accent == old[1]).update(
+                {"color_primary": Brand.primary, "color_accent": Brand.accent})
         db.commit()
         if settings.seed_demo:
             seed.seed_demo(db)

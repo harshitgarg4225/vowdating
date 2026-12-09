@@ -20,6 +20,7 @@ from app.main import app
 from app.models import (Answer, Biodata, Event, Experiment, IncomeDocument, IntroRequest, Note, Partner, Payment, Photo, Pick,
                         PlanRequest, Profile, Unlock, VasEnquiry, Vendor, WhatsAppMessage, now)
 from app.services import rates, wallet, whatsapp
+from app.tenancy import Brand
 
 PDF = b"%PDF-1.4\n% a tiny stand-in for a salary slip\n"
 ASHA = {"gender": "Woman", "looking_for": "A man", "full_name": "Asha Verma", "whatsapp": "98765 43210",
@@ -118,7 +119,11 @@ def test_public_pages_load(client, db):
     assert "api.fontshare.com/v2/css?f[]=satoshi@400,500,700,900" in home                   # the typeface, from its foundry
     for asset in ("img/now-day.jpg", "img/old-gray.jpg", "img/share.jpg", "img/favicon.svg", "css/vow.css"):
         assert client.get("/static/" + asset).status_code == 200, asset
-    assert "#EBFF57" in home and "#7B1E3C" not in home                                       # the lime pop, not the old burgundy
+    assert "--signal:#E8997B" in home and "--primary-soft:#D4E3E4" in home                    # coral to tap, and the turquoise wash
+    assert "#EBFF57" not in home and "#7B1E3C" not in home                                   # neither of the two earlier looks
+    sheet = client.get("/static/css/vow.css").text                                           # the dashboard has no brand rule of its own,
+    for pair in Brand().vars.split(";"):                                                     # so the stylesheet carries the same colours
+        assert pair in sheet.replace("; ", ";"), pair
     assert counted(db, "visit") >= 1
 
 

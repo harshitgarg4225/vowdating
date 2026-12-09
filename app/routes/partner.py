@@ -21,7 +21,7 @@ from ..db import get_db
 from ..models import Biodata, IntroRequest, Partner, Payment, Plan, PlanRequest, Profile, Unlock, WalletEntry
 from ..security import partner_required
 from ..services import ledger, rates, wallet, whatsapp
-from ..tenancy import HEX, readable_on, resolve_brand
+from ..tenancy import HEX, INK, WASH, Brand, look, resolve_brand
 from ..ui import badge, dt, flash, inr, lines, link, render
 from .admin import (UPI, decide_request, due, edit_page, edit_save, plan_fields, read_sale, request_rows, save_plans, split_rows,
                     start_from_sale, total)
@@ -31,9 +31,9 @@ router = APIRouter(prefix="/partner", include_in_schema=False)
 
 
 # two colours that work together, to tap instead of picking from a wheel: (name, main, accent)
-PALETTES = [("Lime and mint", "#EBFF57", "#9EF8E8"), ("Marigold and rose", "#FFC53D", "#FFB3C7"), ("Indigo and peach", "#3D3BF3", "#FFC9A8"),
+PALETTES = [("Sea and coral", Brand.primary, Brand.accent), ("Marigold and rose", "#FFC53D", "#FFB3C7"), ("Indigo and peach", "#3D3BF3", "#FFC9A8"),
             ("Forest and sand", "#1F5F4A", "#F2D8A7"), ("Plum and lilac", "#5B2A86", "#E2C7FF"), ("Teal and coral", "#0E8C8C", "#FF8A73"),
-            ("Navy and gold", "#14244B", "#F0C24B"), ("Maroon and cream", "#7A1F3D", "#F6E7C8")]
+            ("Navy and gold", "#14244B", "#F0C24B"), ("Maroon and cream", "#7A1F3D", "#F6E7C8"), ("Lime and mint", "#EBFF57", "#9EF8E8")]
 
 
 def terms(db):
@@ -112,7 +112,7 @@ def brand(request: Request, db=Depends(get_db), user=Depends(partner_required)):
                 help="Optional. Point the domain at VOW, then tell us so we can switch it on.")]
     values = {f["name"]: getattr(p, f["name"]) or "" for f in fields}
     return render(request, "partner_brand.html", user=user, title="Your brand", p=p, fields=fields, values=values,
-                  palettes=PALETTES, on=readable_on)
+                  palettes=PALETTES, look=look(p.color_primary, p.color_accent), vow=Brand(), ink=INK, wash=WASH)
 
 
 @router.post("/brand")

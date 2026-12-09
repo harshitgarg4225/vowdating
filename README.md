@@ -205,18 +205,23 @@ Webhook for replies: `https://<your site>/webhooks/whatsapp/<interakt|aisensy|gu
 
 ## Design
 
-`app/static/css/vow.css`. The look comes from the owner's references: a sand background, white cards with large rounded corners, ink-black type and pill buttons, and two pops.
+`app/static/css/vow.css`. The colours are the owner's "Beach Bliss" card: a warm white page, white cards with large rounded corners, deep-sea type and pill buttons, and three colours with one job each.
 
 | | |
 | --- | --- |
-| Lime `#EBFF57` | `--primary`, the pop: the one thing to tap, the chosen answer, highlights |
-| Mint `#9EF8E8` | `--accent`, the second pop |
-| Sand `#F0EFE9` | the page |
-| Ink `#111111`, white | type, buttons, cards |
+| Deep sea `#142F34` | `--ink`: type, pill buttons, the tab bar, the dashboard menu. The only colour that takes white text |
+| Coral `#E8997B` | `--signal`: only what you tap, what you chose and what is new. Wash `--signal-soft` for a card that needs you |
+| Turquoise `#70A1A6` | `--primary`: solid on small shapes (icon discs); as a wash, `--primary-soft`, on the main card and the first tile |
+| Sea green `#9BBBA7` | `--accent`: says yes (verified, saved, open); as a wash, `--accent-soft`, on calm cards and the second tile |
+| Sand `#E9DCBC` | `--sand-deep`: tracks, dividers, empty photo slots |
+| Warm white `#F5EFE1`, white | `--sand` is the page; `--paper` is cards and anything you type into |
+
+Three rules keep it readable. **Type is always deep sea:** none of the three colours can carry white text (white on coral is 2.3 to 1), so text on a solid colour uses its `--on-*` partner and text on a wash is `--ink`. **Two strengths:** solid for anything the size of a button or smaller, the wash for anything bigger. **Coral is rationed:** one coral thing on a screen asks for a tap; beyond that it marks only "new" and "yours".
 
 - **Type** is Satoshi (Indian Type Foundry), loaded from Fontshare. Its licence is not an open one, so the files are not copied into this repository.
-- **The wordmark** (`templates/_logo.html`) is drawn from plain shapes. The O is a ring seen from the side, with a stone set on top; the same mark is the favicon and the home-screen icon.
-- **Partner sites** swap `--primary` and `--accent` for the partner's two colours. Text on them uses `--on-primary` / `--on-accent`, worked out in `app/tenancy.py`.
+- **The wordmark** (`templates/_logo.html`) is drawn from plain shapes. The O is a ring seen from the side, with a coral stone set on top; the same mark is the favicon and the home-screen icon.
+- **Pictures are drawn in code** (`scripts/art/`): the beach picture on the home page, the app icons and the picture a shared link shows. `python scripts/art/make.py` redraws them in the stylesheet's colours; it needs Playwright, so it is a desk job, not part of running the site.
+- **Partner sites** carry the partner's two colours (`tenancy.look`). Their main colour becomes `--primary` and also `--signal`, so it is what people tap and, as a wash, what sits behind the big cards; their second colour becomes `--accent`. A partner who keeps VOW's pair keeps VOW's coral. The washes are mixed on the server (`tenancy.tint`), and text on a solid colour is white or deep sea, whichever reads (`tenancy.readable_on`).
 
 ## Deploying
 

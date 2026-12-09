@@ -14,6 +14,7 @@ from ..models import Pick, Report, now
 from ..onboarding import ESSENTIAL, MORE, applies
 from ..security import current_user
 from ..services import whatsapp
+from ..tenancy import PAGE as PAGE_COLOUR
 from ..ui import flash, render
 from .member import brand_for, find, seen_now, up
 
@@ -150,6 +151,6 @@ def manifest(request: Request, token: str, slug: str | None = None, db=Depends(g
     brand = brand_for(request, db, slug, m, user)
     here = f"{brand.base}/me/{m.token}"
     return JSONResponse({"name": brand.name, "short_name": brand.name[:12], "start_url": here, "scope": here, "display": "standalone",
-                         "background_color": "#F0EFE9", "theme_color": "#F0EFE9",
+                         "background_color": PAGE_COLOUR, "theme_color": PAGE_COLOUR,
                          "icons": [{"src": f"/static/img/icon-{n}.png", "sizes": f"{n}x{n}", "type": "image/png"} for n in (192, 512)]},
                         media_type="application/manifest+json")
