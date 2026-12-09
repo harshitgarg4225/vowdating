@@ -5,7 +5,7 @@
 
 {% if todo %}
 <ol class="todo" aria-label="{{ _('Before you send it') }}">
-{% for done, label, hint, href in todo %}<li><a href="{{ href }}"><span class="tick" aria-hidden="true"></span><span><b>{{ label }}</b>{{ hint }}</span><span class="state">{{ _('To do') }}</span></a></li>{% endfor %}
+{% for done, label, hint, href in todo %}<li><a href="{{ href }}"><span class="tick" aria-hidden="true"></span><span><b>{{ label|t }}</b>{{ hint|t }}</span><span class="state">{{ _('To do') }}</span></a></li>{% endfor %}
 </ol>
 {% endif %}
 
@@ -55,7 +55,7 @@
 {% if rows %}
 <div class="table-wrap"><table>
 <thead><tr><th scope="col">{{ _('Plan') }}</th><th scope="col">{{ _('What they get') }}</th><th scope="col">{{ _('They pay you') }}</th><th scope="col">{{ _('You keep') }}</th><th scope="col">{% trans %}VOW's share ({{ share }}%){% endtrans %}</th></tr></thead>
-<tbody>{% for r in rows %}<tr><td><b>{{ r.label }}</b></td><td>{{ r.gives }}</td><td>{{ r.price|inr }}</td><td><b>{{ r.yours|inr }}</b></td><td>{{ r.vow|inr }}</td></tr>{% endfor %}</tbody>
+<tbody>{% for r in rows %}<tr><td><b>{{ r.label|t }}</b></td><td>{{ r.gives }}</td><td>{{ r.price|inr }}</td><td><b>{{ r.yours|inr }}</b></td><td>{{ r.vow|inr }}</td></tr>{% endfor %}</tbody>
 </table></div>
 <div class="row" style="margin-top:12px"><a class="btn small plain" href="/partner/plans">{{ _('Change your prices') }}</a></div>
 {% else %}

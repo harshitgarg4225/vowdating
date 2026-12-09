@@ -6,7 +6,7 @@
 <div class="bar" role="progressbar" aria-valuenow="{{ progress }}" aria-valuemin="0" aria-valuemax="100" aria-label="{{ _('How far along you are') }}"><span style="width:{{ progress }}%"></span></div>
 <form method="post" action="{{ brand.base }}/start/regions" class="stack" style="gap:20px">
 <h1 class="q">{{ _('Where should they live?') }}</h1>
-<p class="lede">{% trans %}Tap the map to drop up to {{ max_regions }} circles, then slide to set how far around each one. We only show you people inside them.{% endtrans %}</p>
+<p class="lede">{% trans %}Tap the map to draw up to {{ max_regions }} circles, then slide to set how far around each one. We only show you people inside them.{% endtrans %}</p>
 <div class="mapbox pick" id="regionmap" data-lat="{{ m.lat if m.lat is not none else '' }}" data-lng="{{ m.lng if m.lng is not none else '' }}" role="application" aria-label="{{ _('Map. Tap to add a circle.') }}"></div>
 <div id="regions" data-max="{{ max_regions }}">
 <div class="field"><label for="region_city">{{ _('Or type a city') }}</label>

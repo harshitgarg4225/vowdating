@@ -14,7 +14,7 @@
 <p class="lede">{{ _("We will introduce the two of you on WhatsApp. That is where you get each other's name and number.") }}</p>
 {% if same %}
 <div class="agree"><h3>{{ _('You already agree on something') }}</h3>
-<ul class="same">{% for question, choice in same %}<li>{{ question }}: <b>{{ choice }}</b></li>{% endfor %}</ul>
+<ul class="same">{% for question, choice in same %}<li>{{ question|t }}: <b>{{ choice }}</b></li>{% endfor %}</ul>
 <p class="fine" style="margin-top:12px">{{ _('That is your first thing to talk about.') }}</p></div>
 {% else %}
 <div class="agree"><h3>{{ _('Not sure how to start?') }}</h3><p class="fine" style="margin-top:8px">{{ _('Answer the question of the day. When the two of you pick the same thing, it shows up here and on their card.') }}</p></div>

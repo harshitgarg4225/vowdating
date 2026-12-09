@@ -18,9 +18,9 @@
 <h2 class="sub first">{{ _('Your requests.') }}</h2>
 {% for c in mine %}{% set e = c.e %}
 <div class="card stack req{{ ' pop' if e.status == 'quoted' else '' }}" id="r{{ e.id }}">
-<div class="reqhead"><span class="disc">{{ svc_icon(c.s.key, 22) }}</span><h3>{{ c.s.title }}</h3></div>
+<div class="reqhead"><span class="disc">{{ svc_icon(c.s.key, 22) }}</span><h3>{{ c.s.title|t }}</h3></div>
 {% if c.about or c.summary %}<p class="fine">{% if c.about %}{% trans about=c.about %}About {{ about }}.{% endtrans %} {% endif %}{{ c.summary }}</p>{% endif %}
-<ol class="stage" aria-label="{{ _('Where it stands') }}">{% for label in stages %}<li{% if loop.index0 < c.stage %} class="done"{% elif loop.index0 == c.stage %} class="now" aria-current="step"{% endif %}>{{ label }}</li>{% endfor %}</ol>
+<ol class="stage" aria-label="{{ _('Where it stands') }}">{% for label in stages %}<li{% if loop.index0 < c.stage %} class="done"{% elif loop.index0 == c.stage %} class="now" aria-current="step"{% endif %}>{{ label|t }}</li>{% endfor %}</ol>
 {% if e.status == 'quoted' %}
 <p class="price">{{ e.quote_inr|inr }}</p>
 {% if e.quote_note %}<p>{{ e.quote_note }}</p>{% endif %}

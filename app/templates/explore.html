@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "_card.html" import icon, person_card, pick_actions, tabbar, doors, newsline %}
-{% block title %}{% trans name=brand.name %}Your scroll · {{ name }}{% endtrans %}{% endblock %}
+{% block title %}{% trans name=brand.name %}Browse · {{ name }}{% endtrans %}{% endblock %}
 {% block head %}<meta name="robots" content="noindex">{% endblock %}
 {% set here = brand.base ~ '/me/' ~ m.token %}
 {% set blur = not m.photos %}
@@ -8,21 +8,21 @@
 {% block content %}
 <section class="me">
 <header class="me-top">
-<p class="hello">{{ _('Your scroll') }}</p>
+<p class="hello">{{ _('Everyone who fits') }}</p>
 {% if a.unlimited %}
 <h1>{{ _('No limit.') }}</h1>
 <p class="lede">{% trans plan=a.plan|lower, strftime=a.until.strftime('%d %b %Y') %}Everyone who fits, best first. Your {{ plan }} plan runs to {{ strftime }}.{% endtrans %}</p>
 {% else %}
 <h1>{% trans allowed=a.allowed %}{{ seen }} of {{ allowed }} seen.{% endtrans %}</h1>
-<div class="meter" role="progressbar" aria-valuenow="{{ seen }}" aria-valuemin="0" aria-valuemax="{{ a.allowed }}" aria-label="{{ _('Profiles seen') }}"><span style="width:{{ (100 * seen / a.allowed)|round|int if a.allowed else 100 }}%"></span></div>
-<p class="lede">{% trans free=a.free, per=a.per %}Everyone who fits, best first. Your first {{ free }} profiles are free, counting your morning picks. Each friend who joins through your link and adds a photo opens {{ per }} more.{% endtrans %}</p>
+<div class="meter" role="progressbar" aria-valuenow="{{ seen }}" aria-valuemin="0" aria-valuemax="{{ a.allowed }}" aria-label="{{ _('People seen') }}"><span style="width:{{ (100 * seen / a.allowed)|round|int if a.allowed else 100 }}%"></span></div>
+<p class="lede">{% trans free=a.free, per=a.per %}Everyone who fits, best first. Your first {{ free }} people are free, counting your morning picks. Each friend who joins through your link and adds a photo opens {{ per }} more.{% endtrans %}</p>
 {% endif %}
 </header>
 
 {{ newsline(news, flashes) }}
 
 {% if m.status == 'paused' %}
-<form method="post" action="{{ here }}/resume" class="card warn stack"><h3>{{ _('Your profile is paused') }}</h3><p>{{ _('The scroll opens again when you are back.') }}</p><div><button class="btn" type="submit">{{ _('I am still looking') }}</button></div></form>
+<form method="post" action="{{ here }}/resume" class="card warn stack"><h3>{{ _('Your profile is paused') }}</h3><p>{{ _('This list opens again when you are back.') }}</p><div><button class="btn" type="submit">{{ _('I am still looking') }}</button></div></form>
 {% endif %}
 
 {% for pk in cards %}

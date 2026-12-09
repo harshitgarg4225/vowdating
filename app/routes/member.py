@@ -115,17 +115,17 @@ def news(db, m, a) -> list:
     here = ("/p/" + m.partner.slug if m.partner and m.partner.status == "active" else "") + "/me/" + m.token
     for pk, _ in yeses(db, m)[0]:
         if not pk.matched_told:                                  # they were the first to say yes; the other has now said it too
-            out.append(Markup('Someone you said yes to has said yes too. <a href="%s/match/%d">See who</a>') % (here, pk.id))
+            out.append(Markup(i18n.gettext('Someone you said yes to has said yes too. <a href="%(url)s">See who</a>')) % {"url": f"{here}/match/{pk.id}"})
             pk.matched_told = True
     told = m.friends_seen or 0
     if a["friends"] > told:
         opened = (a["friends"] - told) * a["per"]
-        out.append(f"A friend joined through your link and added a photo. {opened} more profiles are open for you.")
+        out.append(i18n._("A friend joined through your link and added a photo. You can now see %(n)s more people.", n=opened))
         m.friends_seen = a["friends"]
     for req in db.query(PlanRequest).filter(PlanRequest.profile_id == m.id, PlanRequest.status == "paid", PlanRequest.told.isnot(True)):
         label = choices.PLAN_LABEL.get(req.plan_kind, req.plan_kind)
-        out.append(f"Payment received. {req.quantity} more profiles are open for you." if req.plan_kind == "per_profile"
-                   else f"Payment received. Your {label.lower()} plan is on until {m.plan_until:%d %b %Y}.")
+        out.append(i18n._("Payment received. You can now see %(n)s more people.", n=req.quantity) if req.plan_kind == "per_profile"
+                   else i18n._("Payment received. Your %(plan)s plan runs until %(day)s.", plan=i18n._(label).lower(), day=f"{m.plan_until:%d %b %Y}"))
         req.told = True
     for e in db.query(VasEnquiry).filter(VasEnquiry.profile_id == m.id, VasEnquiry.status.in_(("quoted", "booked"))):
         if (e.told or "") != e.status:                           # a wedding service they asked for has moved on
@@ -370,7 +370,8 @@ def invite(request: Request, token: str, slug: str | None = None, db=Depends(get
     link = invite_link(brand, m)
     return render(request, "invite.html", brand=brand, bare=True, m=m, a=a, link=link, code=qr.svg(link, 5), news=news(db, m, a),
                   friends=[dict(joined=f.created_at, done=bool(f.photos)) for f in friends],
-                  pitch=f"I am on {brand.name} to find someone serious. Five picks a day, no biodata PDFs. Join here: {link}", tab="you")
+                  pitch=i18n._("I am on %(brand)s to find someone serious about marriage. Five people a day picked for me, no biodata PDFs. Join here: %(link)s",
+                               brand=brand.name, link=link), tab="you")
 
 
 # ---------------------------------------------------------------- upgrade: ask for a plan, pay the seller, they switch it on

@@ -8,7 +8,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse
 
-from .. import choices, geo
+from .. import choices, geo, i18n
 from ..db import get_db
 from ..models import Pick, Report, now
 from ..onboarding import ESSENTIAL, MORE, applies
@@ -41,9 +41,9 @@ def shown(f, v) -> str:
         return "+" + v
     if f["name"] == "height_cm":
         inches = round(v / 2.54)
-        return f"{inches // 12} ft {inches % 12} in"
+        return i18n._("%(ft)s ft %(inch)s in", ft=inches // 12, inch=inches % 12)
     if f["name"] == "annual_income_lpa":
-        return f"{v:g} lakh a year"
+        return i18n._("₹%(lakh)s lakh a year", lakh=f"{v:g}")
     if f["name"] == "dob":
         return v.strftime("%d %b %Y")
     return str(v)
@@ -76,7 +76,7 @@ async def details_save(request: Request, token: str, slug: str | None = None, db
         m.current_city = city
         m.lat, m.lng = geo.pin_for(city, salt=m.code)
         db.commit()
-        flash(request, f"Saved. You are in {city} now, and tomorrow's picks follow.")
+        flash(request, i18n._("Saved. You are in %(city)s now, and tomorrow's picks will follow.", city=city))
     return up(request, "/details", "/details")
 
 

@@ -32,7 +32,7 @@
 
 <section class="pollwrap"><div class="wrap">
 <form method="post" action="{{ brand.base }}/poll" class="poll">
-<div class="ask"><p class="eyebrow">{{ _('Question of the day') }}</p><h2>{{ poll.text }}</h2>
+<div class="ask"><p class="eyebrow">{{ _('Question of the day') }}</p><h2>{{ poll.text|t }}</h2>
 <p class="fine">{{ _('Tap your answer. It goes onto the profile you make next, which takes two minutes, and then you see how everyone else answered.') }}{% if poll.votes >= 10 %} {% trans votes=poll.votes %}{{ votes }} people have answered this one.{% endtrans %}{% endif %}</p></div>
 <div class="choices">{% for o in poll.options %}<button class="choice" type="submit" name="choice" value="{{ o }}">{{ o }}</button>{% endfor %}</div>
 </form>
@@ -42,15 +42,15 @@
 <h2>{% trans %}Three steps. No <span class="nb">drawing-room</span> interview.{% endtrans %}</h2>
 <div class="grid3">
 <div class="card step"><span class="num">1</span><h3>{{ _('Answer a few taps') }}</h3><p>{{ _('One question at a time, no long form. Tell us the three things that matter most, or one thing in your own words, draw where they should live, and add your photos.') }}</p></div>
-<div class="card step"><span class="num">2</span><h3>{{ _('See who fits') }}</h3><p>{% trans %}Five people every morning, chosen around what you asked for. Your first {{ free_scroll }} profiles are free; scroll ahead or open pins on your own map whenever you like. Photos and details, never a name.{% endtrans %}</p></div>
-<div class="card step"><span class="num">3</span><h3>{{ _('Say yes, get introduced') }}</h3><p>{{ _('When you both say interested, we introduce you on WhatsApp. Income is checked against an offer letter, salary slip or ITR.') }}</p></div>
+<div class="card step"><span class="num">2</span><h3>{{ _('See who fits') }}</h3><p>{% trans %}Five people every morning, chosen around what you asked for. Your first {{ free_scroll }} people are free; browse ahead or open dots on your own map whenever you like. Photos and details, never a name.{% endtrans %}</p></div>
+<div class="card step"><span class="num">3</span><h3>{{ _('Say yes, get introduced') }}</h3><p>{{ _('When you both say yes, we introduce you on WhatsApp. Income is checked against an offer letter, salary slip or income tax return.') }}</p></div>
 </div>
 </div></section>
 
 <section class="band navy" id="map"><div class="wrap">
 <div class="maphead">
 <div class="stack" style="gap:12px"><h2>{{ _('Who is looking near you.') }}</h2>
-<p class="lede">{{ _('Every round pin is a person who wants to get married. You see their age, field of work and rough area. Nothing more until both of you agree to an introduction.') }}</p></div>
+<p class="lede">{{ _('Every round dot is a person who wants to get married. You see their age, kind of work and rough area. Nothing more until both of you agree to an introduction.') }}</p></div>
 <div class="stack" style="gap:10px">
 <div class="chips" role="group" aria-label="{{ _('Show on the map') }}">
 <button class="chip" type="button" data-layer="single" aria-pressed="true"><span class="dot"></span>{{ _('Singles') }}</button>
@@ -61,7 +61,7 @@
 </div>
 <div class="mapbox" id="vowmap" data-base="{{ brand.base }}" role="region" aria-label="{{ _('Map of members and wedding services') }}"></div>
 <div class="regionbar" id="regions" data-max="{{ max_regions }}">
-<div class="row"><button class="chip" type="button" id="region_toggle" aria-pressed="false">{{ _('Draw where you are looking') }}</button><span class="fine" id="region_note" role="status">{% trans %}Switch this on, then tap the map to drop up to {{ max_regions }} circles.{% endtrans %}</span></div>
+<div class="row"><button class="chip" type="button" id="region_toggle" aria-pressed="false">{{ _('Draw where you are looking') }}</button><span class="fine" id="region_note" role="status">{% trans %}Switch this on, then tap the map to draw up to {{ max_regions }} circles.{% endtrans %}</span></div>
 <ol class="circles" id="region_list"></ol>
 <form method="post" action="{{ brand.base }}/regions/hold" id="region_go" class="row" hidden>
 <input type="hidden" name="regions" id="region_value" value="[]">
@@ -69,7 +69,7 @@
 <button class="btn pop small" type="submit">{{ _('Create my profile with these areas') }}</button>
 </form>
 </div>
-{% if has_demo %}<p style="margin-top:16px"><span class="demo-note">{{ _('Some pins are demo data while the first members join. They are marked when you tap them.') }}</span></p>{% endif %}
+{% if has_demo %}<p style="margin-top:16px"><span class="demo-note">{{ _('Some dots are samples while the first members join. They are marked when you tap them.') }}</span></p>{% endif %}
 </div></section>
 
 <section class="band paper" id="day"><div class="wrap">
@@ -77,7 +77,7 @@
 <ol class="day">
 <li><b>{{ _('9 in the morning') }}</b><h3>{{ _('Five picks') }}</h3><p>{{ _('Chosen overnight from everyone who fits, with a line on why each one is there.') }}</p></li>
 <li><b>{{ _('One tap') }}</b><h3>{{ _('The question of the day') }}</h3><p>{{ _('Money, in-laws, Sundays. See how everyone answered, and people who answer like you move up your picks.') }}</p></li>
-<li><b>{{ _('Whenever you want more') }}</b><h3>{{ _('Your scroll and map') }}</h3><p>{% trans %}Your first {{ free_scroll }} profiles are free. Each friend who joins through your link and adds a photo opens {{ per_friend }} more.{% endtrans %}</p></li>
+<li><b>{{ _('Whenever you want more') }}</b><h3>{{ _('The full list and your map') }}</h3><p>{% trans %}Your first {{ free_scroll }} profiles are free. Each friend who joins through your link and adds a photo opens {{ per_friend }} more.{% endtrans %}</p></li>
 <li><b>{{ _('When you both say yes') }}</b><h3>{{ _('The introduction') }}</h3><p>{{ _('We connect the two of you on WhatsApp. Families join when you are both ready.') }}</p></li>
 </ol>
 </div></section>
@@ -97,7 +97,7 @@
 <h2>{{ _('Help with everything that comes after yes.') }}</h2>
 <div class="grid3">
 {% for key, title, line, more in choices.SERVICES %}
-<a class="card link" href="{{ brand.base }}/services/{{ key }}"><h3>{{ title }}</h3><p>{{ line }}</p></a>
+<a class="card link" href="{{ brand.base }}/services/{{ key }}"><h3>{{ title|t }}</h3><p>{{ line|t }}</p></a>
 {% endfor %}
 </div>
 </div></section>
@@ -106,7 +106,7 @@
 <section class="band paper" id="plans"><div class="wrap">
 <h2>{{ _('Pay for what you use.') }}</h2>
 <div class="grid3">
-{% for p in plans %}<div class="card"><h3>{{ choices.PLAN_LABEL[p.kind] }}</h3><p class="price">{{ p.price_inr|inr }}</p>{% if p.blurb %}<p>{{ p.blurb }}</p>{% endif %}</div>{% endfor %}
+{% for p in plans %}<div class="card"><h3>{{ (choices.PLAN_LABEL[p.kind])|t }}</h3><p class="price">{{ p.price_inr|inr }}</p>{% if p.blurb %}<p>{{ p.blurb|t }}</p>{% endif %}</div>{% endfor %}
 </div>
 </div></section>
 {% endif %}
@@ -121,14 +121,14 @@
 
 <section class="band" id="faq"><div class="wrap narrow">
 <h2 style="margin-bottom:28px">{{ _('Questions people ask.') }}</h2>
-<details><summary>{{ _('Who can see my details?') }}</summary><p>{{ _('On the public map, only your age, your field of work and a rough area, rounded to about a kilometre. Your photos and details go only to the people we show you to and to matchmakers working with VOW. Your name, number and documents are never shown.') }}</p></details>
-<details><summary>{{ _('How is income verified?') }}</summary><p>{{ _('You upload an offer letter, a salary slip or an ITR. A person on the team compares it with what you entered and marks your profile verified. Nobody else sees the document.') }}</p></details>
-<details><summary>{{ _('How does an introduction happen?') }}</summary><p>{{ _('Two ways. Say interested on someone we showed you; if they say interested on you too, we connect you both on WhatsApp. Or tap a pin on the map and ask for an intro, and we ask them first. Either way, nothing is shared unless both of you agree.') }}</p></details>
-<details><summary>{{ _('What is free?') }}</summary><p>{% trans %}Joining, the question of the day and your first {{ free_scroll }} profiles: five picks every morning, or sooner if you scroll ahead. After that, each friend who joins through your link and adds a photo opens {{ per_friend }} more{% endtrans %}{% if plans %}{{ _(', or you can take a plan') }}{% endif %}.</p></details>
+<details><summary>{{ _('Who can see my details?') }}</summary><p>{{ _('On the public map, only your age, your kind of work and a rough area, rounded to about a kilometre. Your photos and details go only to the people we show you to and to matchmakers working with VOW. Your name, number and documents are never shown.') }}</p></details>
+<details><summary>{{ _('How is income verified?') }}</summary><p>{{ _('You upload an offer letter, a salary slip or an income tax return. A person on the team compares it with what you entered and marks your profile verified. Nobody else sees the document.') }}</p></details>
+<details><summary>{{ _('How does an introduction happen?') }}</summary><p>{{ _('Two ways. Say yes to someone we showed you; if they say yes to you too, we connect you both on WhatsApp. Or tap a dot on the map and ask to be introduced, and we ask them first. Either way, nothing is shared unless both of you agree.') }}</p></details>
+<details><summary>{{ _('What is free?') }}</summary><p>{% if plans %}{% trans %}Joining, the question of the day and your first {{ free_scroll }} people: five picks every morning, or sooner if you browse ahead. After that, each friend who joins through your link and adds a photo lets you see {{ per_friend }} more, or you can take a plan.{% endtrans %}{% else %}{% trans %}Joining, the question of the day and your first {{ free_scroll }} people: five picks every morning, or sooner if you browse ahead. After that, each friend who joins through your link and adds a photo lets you see {{ per_friend }} more.{% endtrans %}{% endif %}</p></details>
 <details><summary>{{ _('Can I choose where they live?') }}</summary><p>{% trans %}Yes. Draw up to {{ max_regions }} circles on the map, each as wide as you like, and you are only shown people inside them.{% endtrans %}</p></details>
 <details><summary>{{ _('Does kundli matter here?') }}</summary><p>{{ _('Only if it matters to you. You can say so on your profile, and we arrange kundli matching with an astrologer when both families want it.') }}</p></details>
-<details><summary>{{ _('What do I see about the people you pick for me?') }}</summary><p>{{ _('Their photos and their details: age, city, work, education, family and more. Never their name or number. Those are shared only when both of you say interested.') }}</p></details>
-{% if brand.is_platform %}<details><summary>{{ _('I am a matchmaker. Can I use this for my clients?') }}</summary><p>{% trans share=100 - share, share2=share, price=price|inr %}Yes. You get your own branded page and set your own prices. You keep {{ share }}% of what your clients pay; VOW's share is {{ share2 }}%. Opening a profile from our network costs {{ price }} on top. <a href="/partners">Apply here</a>.{% endtrans %}</p></details>{% endif %}
+<details><summary>{{ _('What do I see about the people you pick for me?') }}</summary><p>{{ _('Their photos and their details: age, city, work, education, family and more. Never their name or number. Those are shared only when both of you say yes.') }}</p></details>
+{% if brand.is_platform %}<details><summary>{{ _('I am a matchmaker. Can I use this for my clients?') }}</summary><p>{% trans share=100 - share, share2=share, price=price|inr %}Yes. You get a page under your own name and set your own prices. You keep {{ share }}% of what your clients pay; VOW's share is {{ share2 }}%. Opening a profile from our network costs {{ price }} on top. <a href="/partners">Apply here</a>.{% endtrans %}</p></details>{% endif %}
 </div></section>
 {% if top_cities %}<section class="band tight"><div class="wrap"><h3>{{ _('By city') }}</h3><p class="cities">{% for c, n in top_cities %}<a href="/singles/{{ c|lower|replace(' ', '-') }}">{{ c }} ({{ n }})</a>{% endfor %}</p></div></section>{% endif %}
 {% endblock %}

@@ -6,11 +6,11 @@
 <p class="lede">{{ _("A plain description of what this site does with what you give it. It is a working draft: have a lawyer review it against India's data protection law before launch.") }}</p>
 <div class="card stack">
 <h3>{{ _('What we collect') }}</h3>
-<p>{{ _('Your answers about you, your work and your family, what you want in a partner, the areas you draw on the map, your answers to the question of the day, up to four photos, your WhatsApp number, and any income proof you upload: an offer letter, salary slip or ITR.') }}</p>
+<p>{{ _('Your answers about you, your work and your family, what you want in a partner, the areas you draw on the map, your answers to the question of the day, up to four photos, your WhatsApp number, and any income proof you upload: an offer letter, salary slip or income tax return.') }}</p>
 <h3>{{ _('What strangers can see') }}</h3>
-<p>{{ _('Only a map pin with your age, your field of work and a rough area, and only if you said yes to it. The pin is moved and rounded to about a kilometre, so it is never your real location.') }}</p>
+<p>{{ _('Only a dot on the map with your age, your kind of work and a rough area, and only if you said yes to it. The dot is moved and rounded to about a kilometre, so it is never your real location.') }}</p>
 <h3>{{ _('Who sees your photos and details') }}</h3>
-<p>{{ _('The members we show you to in their daily picks and their scroll, and you for them, plus matchmakers who work with VOW') }}{% if not brand.is_platform %}{% trans name=brand.name %}, including {{ name }}{% endtrans %}{% endif %}{{ _('. They see your photos and your details but never your name or number. Location data is removed from every photo you upload.') }}</p>
+<p>{{ _('The members we show you to in their daily picks and their list, and you for them, plus matchmakers who work with VOW') }}{% if not brand.is_platform %}{% trans name=brand.name %}, including {{ name }}{% endtrans %}{% endif %}{{ _('. They see your photos and your details but never your name or number. Location data is removed from every photo you upload.') }}</p>
 <h3>{{ _('The question of the day') }}</h3>
 <p>{{ _('Everyone sees the totals: what share of people chose each answer. Someone we show you to is told only when the two of you gave the same answer.') }}</p>
 <h3>{{ _('What stays private') }}</h3>
@@ -18,7 +18,7 @@
 <h3>{{ _('Introductions') }}</h3>
 <p>{{ _('When someone asks to be introduced, we ask you first. Your number is shared only if both of you agree.') }}</p>
 <h3>{{ _('Invites') }}</h3>
-<p>{{ _("If you join through a friend's link, we record that they invited you, so that more profiles open for them. They are told that a friend joined, not which friend.") }}</p>
+<p>{{ _("If you join through a friend's link, we record that they invited you, so that they can see more people. They are told that a friend joined, not which friend.") }}</p>
 <h3>{{ _('WhatsApp') }}</h3>
 <p>{{ _('We message you about your own profile, verification and introductions. You can reply in plain words: "pause" hides your profile, "still looking" brings it back. Reply STOP at any time and we will stop messaging you. If messages to your number keep failing, we stop sending and hide your profile until you give us a number that works.') }}</p>
 <h3>{{ _('Counting, not tracking') }}</h3>

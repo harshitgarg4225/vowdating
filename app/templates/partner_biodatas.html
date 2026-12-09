@@ -47,7 +47,7 @@
     list.textContent = '';
     [].slice.call(input.files).forEach(function (f, i) {
       var li = document.createElement('li');
-      li.textContent = f.name + (i >= max ? '  (over today’s limit, will be skipped)' : '');
+      li.textContent = f.name + (i >= max ? '  ' + {{ _('(over today’s limit, will be skipped)')|tojson }} : '');
       if (i >= max) li.className = 'over';
       list.appendChild(li);
     });
@@ -56,7 +56,7 @@
   ['dragenter', 'dragover'].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add('over'); }); });
   ['dragleave', 'drop'].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.remove('over'); }); });
   drop.addEventListener('drop', function (e) { if (e.dataTransfer && e.dataTransfer.files.length) { input.files = e.dataTransfer.files; show(); } });
-  form.addEventListener('submit', function () { var b = document.getElementById('biobtn'); b.textContent = 'Uploading...'; b.disabled = true; });
+  form.addEventListener('submit', function () { var b = document.getElementById('biobtn'); b.textContent = {{ _('Uploading...')|tojson }}; b.disabled = true; });
 })();
 </script>
 {% endblock %}

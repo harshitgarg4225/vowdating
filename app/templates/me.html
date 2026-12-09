@@ -10,13 +10,13 @@
 <header class="me-top">
 <p class="hello">{% trans first_name=m.first_name %}{{ first_name }}, this page is only yours{% endtrans %}</p>
 <h1>{% if welcome %}{{ _('You are in.') }}{% else %}{{ _("Today's picks.") }}{% endif %}</h1>
-<p class="lede">{% trans picks_per_day=settings.picks_per_day %}{{ picks_per_day }} new people every morning, chosen around what you asked for. When you both say interested, we introduce you on WhatsApp.{% endtrans %}</p>
+<p class="lede">{% trans picks_per_day=settings.picks_per_day %}{{ picks_per_day }} new people every morning, chosen around what you asked for. When you both say yes, we introduce you on WhatsApp.{% endtrans %}</p>
 <ul class="pills">
 {% if fresh %}<li class="hot">{% trans %}{{ fresh }} new today{% endtrans %}</li>{% endif %}
 {% if fans %}<li class="hot">{% trans count=fans %}{{ count }} person has said yes to you{% pluralize %}{{ count }} people have said yes to you{% endtrans %}</li>{% endif %}
 {% if unanswered %}<li>{% trans %}{{ unanswered }} yes from you, waiting to hear back{% endtrans %}</li>{% endif %}
 {% if q.streak %}<li>{% trans streak=q.streak %}{{ streak }}-day streak{% endtrans %}</li>{% endif %}
-<li><a href="{{ here }}/you#allowance">{% if a.unlimited %}{% trans plan=a.plan, strftime=a.until.strftime('%d %b') %}{{ plan }} plan, to {{ strftime }}{% endtrans %}{% else %}{% trans left=a.left, allowed=a.allowed %}{{ left }} of {{ allowed }} profiles left{% endtrans %}{% endif %}</a></li>
+<li><a href="{{ here }}/you#allowance">{% if a.unlimited %}{% trans plan=a.plan, strftime=a.until.strftime('%d %b') %}{{ plan }} plan, to {{ strftime }}{% endtrans %}{% else %}{% trans left=a.left, allowed=a.allowed %}{{ left }} of {{ allowed }} people left to see{% endtrans %}{% endif %}</a></li>
 </ul>
 </header>
 
@@ -45,9 +45,9 @@
 
 <section class="today" id="today" aria-labelledby="qtitle">
 <p class="eyebrow">{{ _('Question of the day') }}</p>
-<h2 id="qtitle">{{ q.text }}</h2>
+<h2 id="qtitle">{{ q.text|t }}</h2>
 {% if q.mine %}
-<ul class="choices done">{% for option, percent, votes in q.results %}<li class="choice{% if option == q.mine %} mine{% endif %}">{{ option }}{% if option == q.mine %}<span class="yours"><i>{{ icon('check', 12) }}</i>{{ _('Your answer') }}</span>{% endif %}<b class="pct">{{ percent }}%</b><span class="meterline" style="--p:{{ percent }}"></span></li>{% endfor %}</ul>
+<ul class="choices done">{% for option, percent, votes in q.results %}<li class="choice{% if option == q.mine %} mine{% endif %}">{{ option|t }}{% if option == q.mine %}<span class="yours"><i>{{ icon('check', 12) }}</i>{{ _('Your answer') }}</span>{% endif %}<b class="pct">{{ percent }}%</b><span class="meterline" style="--p:{{ percent }}"></span></li>{% endfor %}</ul>
 <p class="fine">{% trans count=q.votes %}{{ count }} person has answered.{% pluralize %}{{ count }} people have answered.{% endtrans %} {% trans %}People who answer like you move up your picks. A new question comes tomorrow.{% endtrans %}</p>
 {% else %}
 <form method="post" action="{{ here }}/answer" class="choices">{% for o in q.options %}<button class="choice" type="submit" name="choice" value="{{ o }}">{{ o }}</button>{% endfor %}</form>
@@ -63,13 +63,13 @@
 {% if wall %}{{ doors(here, a, waiting, has_plans) }}
 {% else %}<div class="card" style="margin-top:20px"><h3>{{ _('No new picks today') }}</h3><p>{{ _('You have seen everyone who fits right now.') }} {% if regions %}{% trans %}Widening a circle on <a href="{{ here }}/map">your map</a> lets more people in.{% endtrans %} {% endif %}{{ _('New members join every day, and we message you when there is someone for you.') }}</p></div>{% endif %}
 {% elif picks and not a.unlimited and a.left == 0 and waiting %}
-<p class="fine note">{% trans allowed=a.allowed %}These are the last of your {{ allowed }} profiles.{% endtrans %} {% if has_plans %}{% trans %}<a href="{{ here }}/upgrade">Get a plan</a> or{% endtrans %} {% endif %}{% trans %}<a href="{{ here }}/invite">invite a friend</a> to keep the picks coming.{% endtrans %}</p>
+<p class="fine note">{% if has_plans %}{% trans allowed=a.allowed, plan_url=here ~ '/upgrade', invite_url=here ~ '/invite' %}These are the last of your {{ allowed }} people. <a href="{{ plan_url }}">Get a plan</a> or <a href="{{ invite_url }}">invite a friend</a> to keep the picks coming.{% endtrans %}{% else %}{% trans allowed=a.allowed, invite_url=here ~ '/invite' %}These are the last of your {{ allowed }} people. <a href="{{ invite_url }}">Invite a friend</a> to keep the picks coming.{% endtrans %}{% endif %}</p>
 {% endif %}
 
 {% if m.status != 'paused' and a.left and waiting %}
 <a class="card go" href="{{ here }}/explore">
-<div><h3>{{ _('Want more than five today? Open your scroll.') }}</h3>
-<p>{% if a.unlimited %}{{ _('Everyone who fits, best first.') }}{% else %}{% trans left=a.left, allowed=a.allowed %}{{ left }} of your {{ allowed }} profiles left. Scrolling ahead uses the same {{ allowed }}.{% endtrans %}{% endif %}</p></div>
+<div><h3>{{ _('Want more than five today? Browse the full list.') }}</h3>
+<p>{% if a.unlimited %}{{ _('Everyone who fits, best first.') }}{% else %}{% trans left=a.left, allowed=a.allowed %}You can see {{ left }} more of your {{ allowed }} people. Browsing ahead uses the same {{ allowed }}.{% endtrans %}{% endif %}</p></div>
 <span class="dotico">{{ icon('arrow', 22) }}</span>
 </a>
 {% endif %}

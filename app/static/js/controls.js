@@ -5,7 +5,7 @@
   function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; return n; }
   function changed(input) { input.dispatchEvent(new Event('input', { bubbles: true })); }
   function list(raw) { try { return JSON.parse(raw || '[]'); } catch (e) { return []; } }
-  function feet(inches) { return Math.floor(inches / 12) + ' ft ' + (inches % 12) + ' in'; }
+  function feet(inches) { return T('%(ft)s ft %(inch)s in', { ft: Math.floor(inches / 12), inch: inches % 12 }); }
 
   // chips: tapping the chosen chip again clears it, unless an answer is needed
   each('.seg, .opts', function (group) {
@@ -83,8 +83,8 @@
       track.style.setProperty('--a', share(lo));
       track.style.setProperty('--b', share(hi));
       lo.style.zIndex = share(lo) > 0.5 ? 3 : 2; hi.style.zIndex = share(lo) > 0.5 ? 2 : 3;
-      if (format === 'height') say(out, feet(+lo.value) + ' to ' + feet(+hi.value), loStore.value + ' to ' + hiStore.value + ' cm');
-      else say(out, lo.value + ' to ' + hi.value + (unit ? ' ' + unit : ''));
+      if (format === 'height') say(out, T('%(lo)s to %(hi)s', { lo: feet(+lo.value), hi: feet(+hi.value) }), loStore.value + ' to ' + hiStore.value + ' cm');
+      else say(out, T('%(lo)s to %(hi)s', { lo: lo.value, hi: hi.value }) + (unit ? ' ' + unit : ''));
     }
     lo.addEventListener('input', function () { paint(lo); });
     hi.addEventListener('input', function () { paint(hi); });
@@ -175,12 +175,12 @@
     function more() { if (wanted) return; wanted = true; longList(box.dataset.optionsUrl, function (names) { if (names.length) { options = names; draw(); } }); }
     var items = store.value.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
     var row = el('div', 'tagrow'), add = el('input'), sug = el('div', 'quick suggest');
-    add.type = 'text'; add.placeholder = store.placeholder || 'Type to add'; add.autocomplete = 'off';
+    add.type = 'text'; add.placeholder = store.placeholder || T('Type to add'); add.autocomplete = 'off';
     add.id = store.id + '-add';
     var label = document.querySelector('label[for="' + store.id + '"]');
     if (label) label.htmlFor = add.id;
     store.type = 'hidden';
-    sug.setAttribute('role', 'group'); sug.setAttribute('aria-label', 'Tap to add');
+    sug.setAttribute('role', 'group'); sug.setAttribute('aria-label', T('Tap to add'));
     [row, add, sug].forEach(function (n) { box.appendChild(n); });
     function taken() { return items.map(function (s) { return s.toLowerCase(); }); }
     function draw() {
@@ -188,7 +188,7 @@
       row.textContent = '';
       items.forEach(function (name) {
         var chip = el('span', 'tagchip', name), x = el('button', '', '×');
-        x.type = 'button'; x.setAttribute('aria-label', 'Remove ' + name);
+        x.type = 'button'; x.setAttribute('aria-label', T('Remove %(name)s', { name: name }));
         x.addEventListener('click', function () { items.splice(items.indexOf(name), 1); draw(); add.focus(); });
         chip.appendChild(x); row.appendChild(chip);
       });
@@ -221,7 +221,7 @@
     btn.addEventListener('click', function () {
       var open = side.classList.toggle('open');
       btn.setAttribute('aria-expanded', open ? 'true' : 'false');
-      btn.textContent = open ? 'Close' : 'Menu';
+      btn.textContent = open ? T('Close') : T('Menu');
     });
   });
 
@@ -244,9 +244,9 @@
       var was = b.dataset.was || b.textContent;
       b.dataset.was = was;
       copyText(b.dataset.copy).then(function () {
-        b.textContent = 'Copied';
+        b.textContent = T('Copied');
         setTimeout(function () { b.textContent = was; }, 1600);
-      }, function () { b.textContent = 'Press and hold the text to copy'; });
+      }, function () { b.textContent = T('Press and hold the text to copy'); });
     }
     if (e.target.closest && e.target.closest('[data-print]')) window.print();
   });

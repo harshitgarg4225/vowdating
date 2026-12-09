@@ -6,13 +6,13 @@
 <form method="post" action="{{ brand.base }}/start/prefs" class="stack" style="gap:22px">
 <h1 class="q">{{ _('What matters most to you in a partner?') }}</h1>
 <p class="lede">{{ _('Pick up to three. We choose your daily picks around them.') }}</p>
-{% if error %}<p class="flash bad">{{ error }}</p>{% endif %}
+{% if error %}<p class="flash bad">{{ error|t }}</p>{% endif %}
 <div class="picks" role="group" aria-label="{{ _('What matters most') }}">
-{% for key, spec in criteria.items() %}<label><input type="checkbox" name="criteria" value="{{ key }}"{% if key in picked %} checked{% endif %}>{{ spec[0] }}</label>{% endfor %}
+{% for key, spec in criteria.items() %}<label><input type="checkbox" name="criteria" value="{{ key }}"{% if key in picked %} checked{% endif %}>{{ spec[0]|t }}</label>{% endfor %}
 </div>
 <p class="tally" id="tally" role="status" hidden><b>0</b> {{ _('of 3 picked') }}</p>
 <div class="field"><label for="unique">{{ _('Or tell us in your own words') }}</label>
-<textarea id="unique" name="unique" maxlength="400" placeholder="Someone who will happily live in Patiala and wants to build a business together.">{{ unique }}</textarea>
+<textarea id="unique" name="unique" maxlength="400" placeholder="{{ _('Someone who will happily live in Patiala and wants to build a business together.') }}">{{ unique }}</textarea>
 <small>{{ _('One thing that is specific to you. You can use this with your three, or on its own.') }}</small></div>
 <div><button class="btn" type="submit">{{ _('Next') }}</button></div>
 </form>

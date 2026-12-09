@@ -12,7 +12,7 @@ usually by UPI, and marks the request paid. That one click records the sale with
 from datetime import timedelta
 from urllib.parse import quote
 
-from . import choices, track
+from . import choices, i18n, track
 from .models import Pick, Plan, PlanRequest, Profile, now
 from .services import ledger, rates, whatsapp
 
@@ -55,11 +55,11 @@ def plans_for(db, profile) -> list:
 def gives(kind: str, quantity: int = 1) -> str:
     """What a plan gets you, in a line."""
     if kind in PLAN_DAYS:
-        span = {"monthly": "30 days", "half_yearly": "6 months", "yearly": "12 months"}[kind]
-        return f"No limit on profiles for {span}: five picks every morning and as much of the scroll and map as you like."
+        span = {"monthly": i18n._("30 days"), "half_yearly": i18n._("6 months"), "yearly": i18n._("12 months")}[kind]
+        return i18n._("See as many people as you like for %(span)s: five picks every morning, plus the full list and the map.", span=span)
     if kind == "per_profile":
-        return f"{quantity} more profile{'s' if quantity != 1 else ''}, used whenever you like."
-    return "Paid only when you are introduced to someone you both said yes to."
+        return i18n._n("See %(n)s more person, whenever you like.", "See %(n)s more people, whenever you like.", quantity)
+    return i18n._("You pay only when we introduce you to someone you both said yes to.")
 
 
 def ask(db, profile, kind: str, quantity: int = 1):

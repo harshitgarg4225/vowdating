@@ -15,7 +15,7 @@ from datetime import date
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse
 
-from .. import choices, daily, geo, prefs, throttle, track
+from .. import choices, daily, geo, i18n, prefs, throttle, track
 from ..db import get_db
 from ..forms import age_error, parse_fields
 from ..models import Answer, Photo, Profile, now
@@ -142,7 +142,7 @@ def pref_page(request: Request, i: int, slug: str | None = None, db=Depends(get_
 def pref_step(i, of, key, help=True):
     """One preference as a wizard screen: a single list of options is one tap, a range is two thumbs on a track."""
     label, question, fields = prefs.CRITERIA[key]
-    return dict(key=f"pref/{i}", title=question, help=f"Preference {i + 1} of {of}: {label.lower()}." if help else "",
+    return dict(key=f"pref/{i}", title=question, help=i18n._("%(n)s of %(of)s things that matter to you: %(what)s.", n=i + 1, of=of, what=i18n._(label).lower()) if help else "",
                 choice=len(fields) == 1 and fields[0]["type"] == "select", pair=prefs.RANGES.get(key), optional=False, fields=fields)
 
 
@@ -248,7 +248,7 @@ def map_page(request: Request, slug: str | None = None, db=Depends(get_db), user
     if not m:
         return go(brand, "/start")
     step = dict(key="map", title="May we show you on the map?", choice=True, optional=False,
-                help="As an anonymous pin: your age, your field of work and a rough area. No name, no photo, no number.",
+                help="As a dot with no name: your age, your kind of work and a rough area. No name, no photo, no number.",
                 fields=[choices.F("show", "Show me", "select", options=["Yes, show my pin", "No, keep me off the map"])])
     return render(request, "wiz_step.html", brand=brand, bare=True, step=step, values={}, errors={}, progress=94,
                   back="/start/photos", skip="")

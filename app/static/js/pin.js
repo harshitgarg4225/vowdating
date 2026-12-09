@@ -11,10 +11,10 @@
   function place(ll) {
     if (marker) marker.setLatLng(ll); else marker = L.marker(ll, {
       icon: L.divIcon({ className: 'pinwrap', html: '<span class="pin"></span>', iconSize: [22, 22], iconAnchor: [11, 11] }),
-      alt: 'Your approximate pin'
+      alt: T('Roughly where you are')
     }).addTo(map);
     lat.value = ll.lat.toFixed(4); lng.value = ll.lng.toFixed(4);
-    if (note) note.textContent = 'Pin set. We will round it before anyone sees it.';
+    if (note) note.textContent = T('Marked. We will round it before anyone sees it.');
   }
   map.on('click', function (e) { place(e.latlng); });
   if (lat.value && lng.value) { place(L.latLng(parseFloat(lat.value), parseFloat(lng.value))); map.setView(marker.getLatLng(), 9); }

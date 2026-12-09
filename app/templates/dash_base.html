@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="{{ lang() }}" dir="{{ text_dir() }}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -29,6 +29,7 @@
 <div class="dash">
 <aside class="side">
 <a class="logo" href="/" aria-label="{{ _('VOW home') }}">{% include "_logo.html" %}</a>
+{% if user.role != 'admin' %}{% include "_lang.html" %}{% endif %}
 <button class="menu-btn" type="button" aria-expanded="false" aria-controls="dashnav" hidden>{{ _('Menu') }}</button>
 <nav aria-label="{{ _('Dashboard') }}" id="dashnav" style="display:contents">
 {% for heading, links in (admin_nav if user.role == 'admin' else partner_nav) %}<span class="navhead">{{ heading }}</span>
@@ -38,10 +39,11 @@
 <form method="post" action="/logout"><small><a href="/account"{% if request.url.path == '/account' %} aria-current="page"{% endif %}>{{ user.email }}</a></small><button class="btn small plain" type="submit" style="margin-top:8px">{{ _('Log out') }}</button></form>
 </aside>
 <main class="main" id="main">
-{% for kind, msg in flashes %}<p class="flash {{ 'bad' if kind == 'bad' else '' }}" role="status">{{ msg }}</p>{% endfor %}
+{% for kind, msg in flashes %}<p class="flash {{ 'bad' if kind == 'bad' else '' }}" role="status">{{ msg|t }}</p>{% endfor %}
 {% block content %}{% endblock %}
 </main>
 </div>
+<script>window.VOW_T={{ js_text()|tojson }};function T(s,v){var t=window.VOW_T[s]||s;return v?t.replace(/%\((\w+)\)s/g,function(m,k){return v[k]}):t}</script>
 <script src="/static/js/controls.js?v={{ asset_v }}"></script>
 {% block scripts %}{% endblock %}
 </body>

@@ -6,9 +6,9 @@
 {% macro person_card(p, why='', blur=false, same=(), tag='') %}
 <div class="shotwrap">
 <div class="gallery" tabindex="0" aria-label="{{ _('Photos') }}">
-{% for ph in p.photos %}<img src="{{ photo_url(ph, 'blur' if blur else 'card') }}" alt="{{ _('Blurred photo') if blur else _('Photo %(n)s', n=loop.index) }}" loading="lazy">{% else %}<div class="none"><span>{{ _('Demo profile, no photos') if p.is_demo else _('No photos yet') }}</span></div>{% endfor %}
+{% for ph in p.photos %}<img src="{{ photo_url(ph, 'blur' if blur else 'card') }}" alt="{{ _('Blurred photo') if blur else _('Photo %(n)s', n=loop.index) }}" loading="lazy">{% else %}<div class="none"><span>{{ _('Sample profile, no photos') if p.is_demo else _('No photos yet') }}</span></div>{% endfor %}
 </div>
-{% if tag %}<span class="count fresh">{{ tag }}</span>{% endif %}
+{% if tag %}<span class="count fresh">{{ tag|t }}</span>{% endif %}
 {% if p.photos|length > 1 %}<span class="count">{% trans photos=p.photos|length %}{{ photos }} photos, swipe{% endtrans %}</span>{% endif %}
 </div>
 <div class="who">
@@ -16,11 +16,11 @@
 <p>{{ p.current_city.split(',')[0] }}</p>
 </div>
 <div class="pick-body">
-{% if p.income_status == 'verified' or p.is_demo %}<p class="marks">{% if p.income_status == 'verified' %}{{ badge(_('Income verified'), 'good') }}{% endif %}{% if p.is_demo %}{{ badge(_('Demo profile'), 'muted') }}{% endif %}</p>{% endif %}
+{% if p.income_status == 'verified' or p.is_demo %}<p class="marks">{% if p.income_status == 'verified' %}{{ badge(_('Income verified'), 'good') }}{% endif %}{% if p.is_demo %}{{ badge(_('Sample profile'), 'muted') }}{% endif %}</p>{% endif %}
 {% if blur and p.photos %}<p class="fine">{{ _('Their photos are blurred until you add yours.') }}</p>{% endif %}
-{% set said = why_lines(why) %}{% if said %}<div class="why"><b>{{ _('Why this pick') }}</b>{% for line in said %}<span>{{ line }}</span>{% endfor %}</div>{% endif %}
+{% set said = why_lines(why) %}{% if said %}<div class="why"><b>{{ _('Why we picked them') }}</b>{% for line in said %}<span>{{ line|t }}</span>{% endfor %}</div>{% endif %}
 {% if same %}<ul class="same" aria-label="{{ _('You answered the same') }}">{% for question, choice in same %}<li>{% trans %}You both said <b>{{ choice }}</b>{% endtrans %}</li>{% endfor %}</ul>{% endif %}
-<ul class="facts">{% for label, value in public_facts(p) %}<li><b>{{ label }}:</b> {{ value }}</li>{% endfor %}</ul>
+<ul class="facts">{% for label, value in public_facts(p) %}<li><b>{{ label|t }}:</b> {{ value|t }}</li>{% endfor %}</ul>
 {% if p.about %}<p class="about">{{ p.about|discreet }}</p>{% endif %}
 {{ caller() if caller else '' }}
 </div>
@@ -28,34 +28,34 @@
 
 {# Interested or pass, or what they already said. `here` is the member's own address. #}
 {% macro pick_actions(pk, here) %}
-{% if pk.action %}<p class="acted">{{ _('You said interested.') if pk.action == 'interested' else _('You passed.') }}</p>
-{% else %}<form method="post" action="{{ here }}/pick/{{ pk.id }}" class="decide"><button class="btn" type="submit" name="action" value="interested"><span class="dotico start">{{ icon('heart', 18) }}</span>{{ _('Interested') }}</button><button class="btn ghost" type="submit" name="action" value="pass">{{ _('Pass') }}</button></form>{% endif %}
+{% if pk.action %}<p class="acted">{{ _('You said yes.') if pk.action == 'interested' else _('You said no.') }}</p>
+{% else %}<form method="post" action="{{ here }}/pick/{{ pk.id }}" class="decide"><button class="btn" type="submit" name="action" value="interested"><span class="dotico start">{{ icon('heart', 18) }}</span>{{ _('Interested') }}</button><button class="btn ghost" type="submit" name="action" value="pass">{{ _('Not for me') }}</button></form>{% endif %}
 <p class="fine wrong"><a href="{{ here }}/report/{{ pk.id }}">{{ _('Something wrong with this profile?') }}</a></p>
 {% endmacro %}
 
 {# The allowance is used up and people are still waiting: a plan, or a friend. `a` is membership.allowance(). #}
 {% macro doors(here, a, waiting, has_plans) %}
 <div class="card gate stack" id="wall">
-<h2>{% trans allowed=a.allowed %}You have seen all {{ allowed }} of your profiles.{% endtrans %}</h2>
+<h2>{% trans allowed=a.allowed %}You have seen all {{ allowed }} people you can see for now.{% endtrans %}</h2>
 <p>{% trans count=waiting %}<b>{{ count }}</b> more person fits you right now.{% pluralize %}<b>{{ count }}</b> more people fit you right now.{% endtrans %} {% if has_plans %}{% trans %}Two ways to keep going.{% endtrans %}{% else %}{% trans %}Here is how to keep going.{% endtrans %}{% endif %}</p>
 <div class="doors">
-{% if has_plans %}<a class="door" href="{{ here }}/upgrade"><span><b>{{ _('Get a plan') }}</b>{{ _('No limit on profiles while it runs.') }}</span><span class="dotico">{{ icon('arrow', 20) }}</span></a>{% endif %}
-<a class="door" href="{{ here }}/invite"><span>{% trans per=a.per %}<b>Invite a friend</b>{{ per }} more open each time a friend joins and adds a photo.{% endtrans %}</span><span class="dotico">{{ icon('arrow', 20) }}</span></a>
+{% if has_plans %}<a class="door" href="{{ here }}/upgrade"><span><b>{{ _('Get a plan') }}</b>{{ _('See as many people as you like while it runs.') }}</span><span class="dotico">{{ icon('arrow', 20) }}</span></a>{% endif %}
+<a class="door" href="{{ here }}/invite"><span>{% trans per=a.per %}<b>Invite a friend</b>See {{ per }} more people each time a friend joins and adds a photo.{% endtrans %}</span><span class="dotico">{{ icon('arrow', 20) }}</span></a>
 </div>
 </div>
 {% endmacro %}
 
 {# What changed since they last looked: said once, at the top of whichever page they open first. #}
 {% macro newsline(news, flashes) %}
-{% for line in news %}<p class="flash news" role="status">{{ line }}</p>{% endfor %}
-{% for kind, msg in flashes %}<p class="flash {{ 'bad' if kind == 'bad' else '' }}" role="status">{{ msg }}</p>{% endfor %}
+{% for line in news %}<p class="flash news" role="status">{{ line|t }}</p>{% endfor %}
+{% for kind, msg in flashes %}<p class="flash {{ 'bad' if kind == 'bad' else '' }}" role="status">{{ msg|t }}</p>{% endfor %}
 {% endmacro %}
 
 {# The four places a member can be. #}
 {% macro tabbar(here, tab) %}
 <nav class="tabbar" aria-label="{{ _('Your pages') }}">
 <a href="{{ here }}"{% if tab == 'today' %} aria-current="page"{% endif %}>{{ _('Today') }}</a>
-<a href="{{ here }}/explore"{% if tab == 'scroll' %} aria-current="page"{% endif %}>{{ _('Scroll') }}</a>
+<a href="{{ here }}/explore"{% if tab == 'scroll' %} aria-current="page"{% endif %}>{{ _('Browse') }}</a>
 <a href="{{ here }}/map"{% if tab == 'map' %} aria-current="page"{% endif %}>{{ _('Map') }}</a>
 <a href="{{ here }}/you"{% if tab == 'you' %} aria-current="page"{% endif %}>{{ _('You') }}</a>
 </nav>

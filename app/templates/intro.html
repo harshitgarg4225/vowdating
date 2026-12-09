@@ -6,7 +6,7 @@
 <div><p class="eyebrow">{{ _('Ask for an introduction') }}</p>
 <h1 style="margin-top:8px">{% trans gender=p.gender, age=p.age, split=p.current_city.split(',')[0] %}{{ gender }}, {{ age }}, near {{ split }}{% endtrans %}</h1></div>
 <div class="card">
-{% if p.is_demo %}<p style="margin-bottom:14px"><span class="demo-note">{{ _('Demo profile, not a real person.') }}</span></p>{% endif %}
+{% if p.is_demo %}<p style="margin-bottom:14px"><span class="demo-note">{{ _('Sample profile, not a real person.') }}</span></p>{% endif %}
 <ul class="facts">
 {% if p.work_field %}<li><b>{{ _('Works in:') }}</b> {{ p.work_field }}</li>{% endif %}
 {% if p.education_degree %}<li><b>{{ _('Education:') }}</b> {{ p.education_degree }}</li>{% endif %}
@@ -20,7 +20,7 @@
 </div>
 <p class="lede">{{ _('We ask them first. If they say yes, we connect you both on WhatsApp. Your number is not shared before that.') }}</p>
 <form method="post" action="{{ brand.base }}/intro/{{ p.code }}" class="form-grid">
-<div class="field"><label for="name">{% trans %}Your name <span class="req">needed</span>{% endtrans %}</label><input id="name" name="name" value="{{ values.get('name', '') }}" autocomplete="name" required>{% if errors.get('name') %}<p class="err">{{ errors.get('name') }}</p>{% endif %}</div>
+<div class="field"><label for="name">{% trans %}Your name <span class="req">needed</span>{% endtrans %}</label><input id="name" name="name" value="{{ values.get('name', '') }}" autocomplete="name" required>{% if errors.get('name') %}<p class="err">{{ errors.get('name')|t }}</p>{% endif %}</div>
 {{ field({'name': 'whatsapp', 'label': _('Your WhatsApp number'), 'type': 'tel', 'ui': 'phone', 'required': True}, values.get('whatsapp', ''), errors.get('whatsapp')) }}
 <div class="field"><label for="my_code">{{ _('Your profile code') }}</label><input id="my_code" name="my_code" maxlength="8" value="{{ values.get('my_code', '') }}"><small>{% trans base=brand.base %}If you have a profile. No profile yet? <a href="{{ base }}/join">Create one</a>; requests from members are answered first.{% endtrans %}</small></div>
 <div class="field wide"><label for="message">{{ _('Anything you want them to know') }}</label><textarea id="message" name="message" maxlength="1000">{{ values.get('message', '') }}</textarea></div>

@@ -3,25 +3,25 @@
 {% from "_table.html" import show_table %}
 {# One template for every list-and-form dashboard screen. See app/dash.py. #}
 {% block content %}
-<h1>{{ title }}</h1>
-{% if intro %}<p class="lede">{{ intro }}</p>{% endif %}
-{% if notice %}<p class="flash warn">{{ notice }}</p>{% endif %}
+<h1>{{ title|t }}</h1>
+{% if intro %}<p class="lede">{{ intro|t }}</p>{% endif %}
+{% if notice %}<p class="flash warn">{{ notice|t }}</p>{% endif %}
 {% if steps %}
 <ol class="todo" aria-label="{{ _('Getting started') }}">
-{% for done, label, hint, href in steps %}<li class="{{ 'done' if done else '' }}"><a href="{{ href }}"><span class="tick" aria-hidden="true"></span><span><b>{{ label }}</b>{{ hint }}</span><span class="state">{{ _('Done') if done else _('To do') }}</span></a></li>{% endfor %}
+{% for done, label, hint, href in steps %}<li class="{{ 'done' if done else '' }}"><a href="{{ href }}"><span class="tick" aria-hidden="true"></span><span><b>{{ label|t }}</b>{{ hint }}</span><span class="state">{{ _('Done') if done else _('To do') }}</span></a></li>{% endfor %}
 </ol>
 {% endif %}
-{% if links %}<div class="row" style="margin-top:16px">{% for label, href in links %}<a class="btn small {{ '' if loop.first else 'ghost' }}" href="{{ href }}">{{ label }}</a>{% endfor %}</div>{% endif %}
+{% if links %}<div class="row" style="margin-top:16px">{% for label, href in links %}<a class="btn small {{ '' if loop.first else 'ghost' }}" href="{{ href }}">{{ label|t }}</a>{% endfor %}</div>{% endif %}
 {% if demo %}<form method="post" action="/admin/demo/clear" class="card row" style="margin-top:18px;justify-content:space-between"><span>{% trans %}{{ demo }} demo rows are on the map so you can see how it looks. Remove them before you launch.{% endtrans %}</span><button class="btn small bad" type="submit">{{ _('Remove demo data') }}</button></form>{% endif %}
-{% if tiles %}<div class="tiles">{% for label, value, href in tiles %}{% if href == '#' %}<div class="tile"><b>{{ value }}</b><span>{{ label }}</span></div>{% else %}<a class="tile" href="{{ href }}"><b>{{ value }}</b><span>{{ label }}</span></a>{% endif %}{% endfor %}</div>{% endif %}
+{% if tiles %}<div class="tiles">{% for label, value, href in tiles %}{% if href == '#' %}<div class="tile"><b>{{ value }}</b><span>{{ label|t }}</span></div>{% else %}<a class="tile" href="{{ href }}"><b>{{ value }}</b><span>{{ label|t }}</span></a>{% endif %}{% endfor %}</div>{% endif %}
 {% for t in top_tables or [] %}{{ show_table(t) }}{% endfor %}
 {% for fm in forms or [] %}
-{% if fm.title %}<h2>{{ fm.title }}</h2>{% endif %}
+{% if fm.title %}<h2>{{ fm.title|t }}</h2>{% endif %}
 <form method="post" action="{{ fm.action }}" class="card" style="margin-top:14px">
-{% if fm.intro %}<p class="fine" style="margin-bottom:16px">{{ fm.intro }}</p>{% endif %}
+{% if fm.intro %}<p class="fine" style="margin-bottom:16px">{{ fm.intro|t }}</p>{% endif %}
 {% if fm.aside %}<div class="qrrow" style="margin-bottom:18px">{{ fm.aside }}</div>{% endif %}
 <div class="form-grid">{% for f in fm.fields %}{{ field(f, fm['values'].get(f.name, '')) }}{% endfor %}</div>
-<div class="row" style="margin-top:18px"><button class="btn small" type="submit">{{ fm.submit }}</button></div>
+<div class="row" style="margin-top:18px"><button class="btn small" type="submit">{{ fm.submit|t }}</button></div>
 </form>
 {% endfor %}
 {% for t in tables or [] %}{{ show_table(t) }}{% endfor %}

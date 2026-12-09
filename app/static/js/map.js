@@ -33,16 +33,16 @@
     var box = node('div');
     if (p.t === 'single') {
       box.appendChild(node('b', p.who + ', ' + p.age));
-      box.appendChild(node('div', (p.field ? p.field + ', near ' : 'Near ') + p.area));
-      box.appendChild(node('div', p.verified ? 'Income verified' : 'Income not yet verified'));
-      if (p.demo) box.appendChild(node('div', 'Demo pin, not a real person'));
-      box.appendChild(node('a', 'Ask for an intro', { class: 'btn small', href: base + '/intro/' + p.code }));
+      box.appendChild(node('div', p.field ? T('%(work)s, near %(area)s', { work: T(p.field), area: p.area }) : T('Near %(area)s', { area: p.area })));
+      box.appendChild(node('div', p.verified ? T('Income verified') : T('Income not yet verified')));
+      if (p.demo) box.appendChild(node('div', T('Sample dot, not a real person')));
+      box.appendChild(node('a', T('Ask to be introduced'), { class: 'btn small', href: base + '/intro/' + p.code }));
     } else {
       box.appendChild(node('b', p.name));
       box.appendChild(node('div', p.kind + ', ' + p.area));
-      if (p.from) box.appendChild(node('div', 'From ' + rupees(p.from)));
-      if (p.demo) box.appendChild(node('div', 'Demo listing'));
-      box.appendChild(node('a', 'Enquire', { class: 'btn small', href: base + '/services?vendor=' + p.id + '#enquire' }));
+      if (p.from) box.appendChild(node('div', T('From %(price)s', { price: rupees(p.from) })));
+      if (p.demo) box.appendChild(node('div', T('Sample listing')));
+      box.appendChild(node('a', T('Ask about this'), { class: 'btn small', href: base + '/services?vendor=' + p.id + '#enquire' }));
     }
     return box;
   }
@@ -53,7 +53,7 @@
       layers[p.t].addLayer(L.marker([p.lat, p.lng], { icon: icon(p.t), title: title, alt: title }).bindPopup(popup(p)));
     });
     var count = document.getElementById('pincount');
-    if (count) count.textContent = d.pins.length + ' pins on the map';
+    if (count) count.textContent = T('%(n)s people on the map', { n: d.pins.length });
     window.vowPins = d.pins;
     document.dispatchEvent(new Event('vow:pins'));
   });

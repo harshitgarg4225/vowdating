@@ -4,7 +4,7 @@
 <section class="band"><div class="wrap slim stack">
 <h1>{{ _('Set up your admin account') }}</h1>
 <p class="lede">{{ _('This page works once. After that, log in with the email and password you choose here.') }}</p>
-{% if error %}<p class="flash bad">{{ error }}</p>{% endif %}
+{% if error %}<p class="flash bad">{{ error|t }}</p>{% endif %}
 <form method="post" action="/setup" class="stack">
 {% if token_needed %}<div class="field"><label for="token">{{ _('Set-up code') }}</label><input id="token" name="token" type="password" autocomplete="off" required><small>{{ _('In Railway, open the vowdating project, then the web service, then Variables, and copy SETUP_TOKEN.') }}</small></div>{% endif %}
 <div class="field"><label for="email">{{ _('Your email') }}</label><input id="email" name="email" type="email" autocomplete="username" required></div>

@@ -2,7 +2,7 @@
 {# The one profile form. Used on the public site and in a partner's dashboard (partner_mode). #}
 {% if errors %}<p class="flash bad">{{ _('Some answers need another look. They are marked below.') }}</p>{% endif %}
 {% for title, fields in choices.PROFILE_SECTIONS %}
-<fieldset><legend>{{ title }}</legend>
+<fieldset><legend>{{ title|t }}</legend>
 <div class="form-grid">
 {% for f in fields %}{{ field(f, values.get(f.name), errors.get(f.name)) }}{% endfor %}
 </div>
@@ -20,11 +20,11 @@
 <fieldset><legend>{{ _('Proof of income') }}</legend>
 <p class="fine" style="margin-bottom:14px">{% trans max_upload_mb=settings.max_upload_mb %}Any one is enough for the verified mark. PDF or a clear photo, up to {{ max_upload_mb }} MB each. Only the team sees these.{% endtrans %}</p>
 <div class="form-grid">
-{% for kind, label in choices.DOC_KINDS %}<div class="field"><label for="doc_{{ kind }}">{{ label }}</label><input type="file" id="doc_{{ kind }}" name="doc_{{ kind }}" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/*"></div>{% endfor %}
+{% for kind, label in choices.DOC_KINDS %}<div class="field"><label for="doc_{{ kind }}">{{ label|t }}</label><input type="file" id="doc_{{ kind }}" name="doc_{{ kind }}" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/*"></div>{% endfor %}
 </div>
-{% if errors.get('docs') %}<p class="err" style="margin-top:10px">{{ errors.get('docs') }}</p>{% endif %}
+{% if errors.get('docs') %}<p class="err" style="margin-top:10px">{{ errors.get('docs')|t }}</p>{% endif %}
 </fieldset>
 
 <div class="field check"><input type="checkbox" id="consent" name="consent" value="1" required><label for="consent">{% if partner_mode %}{{ _('My client has agreed to share these details for matchmaking and to be contacted on WhatsApp.') }}{% else %}{{ _('I am sharing these details to be matched, and I agree to be contacted on WhatsApp about my profile.') }}{% endif %}</label></div>
-{% if errors.get('consent') %}<p class="err">{{ errors.get('consent') }}</p>{% endif %}
+{% if errors.get('consent') %}<p class="err">{{ errors.get('consent')|t }}</p>{% endif %}
 <div class="row" style="margin-top:22px"><button class="btn" type="submit">{{ _('Add client') if partner_mode else _('Create my profile') }}</button></div>

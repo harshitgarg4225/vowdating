@@ -50,7 +50,7 @@
               {'name': 'city', 'label': _('City'), 'type': 'text', 'ui': 'city', 'suggest': 'cities', 'top': choices.TOP_CITIES, 'placeholder': _('Type your city')}] %}
 {{ field(f, values.get(f.name, ''), errors.get(f.name)) }}
 {% endfor %}
-<div class="field"><label for="password">{% trans %}Choose a password <span class="req">needed</span>{% endtrans %}</label><input id="password" name="password" type="password" minlength="10" autocomplete="new-password" required><small>{{ _('At least 10 characters.') }}</small>{% if errors.get('password') %}<p class="err">{{ errors.get('password') }}</p>{% endif %}</div>
+<div class="field"><label for="password">{% trans %}Choose a password <span class="req">needed</span>{% endtrans %}</label><input id="password" name="password" type="password" minlength="10" autocomplete="new-password" required><small>{{ _('At least 10 characters.') }}</small>{% if errors.get('password') %}<p class="err">{{ errors.get('password')|t }}</p>{% endif %}</div>
 <div class="field wide"><button class="btn" type="submit">{{ _('Apply and open my dashboard') }}</button></div>
 </form>
 </div></section>

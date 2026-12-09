@@ -10,7 +10,7 @@ Every page also exists under /p/<slug> on a partner's site.
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse
 
-from .. import choices, membership, throttle, vas
+from .. import choices, i18n, membership, throttle, vas
 from ..choices import F
 from ..db import get_db
 from ..models import Pick, Profile, VasEnquiry, Vendor, now
@@ -133,7 +133,7 @@ async def service_send(request: Request, key: str, slug: str | None = None, db=D
     if again:
         return again
     return render(request, "message.html", brand=brand, title="Request sent.",
-                  body=f"We will message you on WhatsApp with options and a price for {CATALOGUE[key]['title'].lower()}.",
+                  body=i18n._("We will message you on WhatsApp with options and a price for %(service)s.", service=i18n._(CATALOGUE[key]["title"]).lower()),
                   note="Nothing is booked or charged until you say yes to a price.")
 
 
@@ -177,8 +177,8 @@ async def my_service_send(request: Request, token: str, key: str, slug: str | No
     e, again = await take(request, db, brand, key, m=m)
     if again:
         return again
-    flash(request, f"Sent. We will message you on WhatsApp with options and a price for {CATALOGUE[key]['title'].lower()}. "
-                   "It will also show here.")
+    flash(request, i18n._("Sent. We will message you on WhatsApp with options and a price for %(service)s. It will also show here.",
+                          service=i18n._(CATALOGUE[key]["title"]).lower()))
     return RedirectResponse(f"{brand.base}/me/{m.token}/services#r{e.id}", status_code=303)
 
 

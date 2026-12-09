@@ -97,7 +97,7 @@ PROFILE_SECTIONS = [
     ]),
     ("Professional details", [
         F("work_field", "Field of work", "select", options=WORK_FIELD,
-          help="Shown on your map pin instead of your job title."),
+          help="Shown on the map instead of your job title."),
         F("designation", "Designation"),
         F("company", "Company"),
         F("education_degree", "Education degree", "select", options=EDUCATION),

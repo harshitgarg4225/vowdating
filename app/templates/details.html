@@ -11,19 +11,19 @@
 <h1>{{ _('Your details.') }}</h1>
 <p class="lede">{{ _('Everything we hold about you. Tap an answer to change it. Others see the details, never your name, number or birthday.') }}</p>
 </header>
-{% for kind, msg in flashes %}<p class="flash {{ 'bad' if kind == 'bad' else '' }}" role="status">{{ msg }}</p>{% endfor %}
+{% for kind, msg in flashes %}<p class="flash {{ 'bad' if kind == 'bad' else '' }}" role="status">{{ msg|t }}</p>{% endfor %}
 
 {% for title, rows in sections %}
-<h2 class="sub{{ ' first' if loop.first else '' }}">{{ title }}.</h2>
+<h2 class="sub{{ ' first' if loop.first else '' }}">{{ title|t }}.</h2>
 <div class="rows detail">
 {% for r in rows %}
 {% if r.city %}
-<details class="cityrow"><summary><span><b>{{ r.label }}</b>{{ r.value or _('Not answered') }}</span><span class="chg">{{ _('Change') }}</span></summary>
+<details class="cityrow"><summary><span><b>{{ r.label|t }}</b>{{ (r.value|t) or _('Not answered') }}</span><span class="chg">{{ _('Change') }}</span></summary>
 <form method="post" action="{{ here }}/details" class="stack">{{ field(city, m.current_city) }}<div><button class="btn small" type="submit">{{ _('Save city') }}</button></div></form></details>
 {% elif r.fixed %}
-<div class="row-fixed"><span><b>{{ r.label }}</b>{{ r.value or _('Not answered') }}</span></div>
+<div class="row-fixed"><span><b>{{ r.label|t }}</b>{{ (r.value|t) or _('Not answered') }}</span></div>
 {% else %}
-<a href="{{ brand.base }}/start/{{ r.step }}?edit=1"><span><b>{{ r.label }}</b>{{ r.value or _('Not answered') }}</span><span class="chg">{{ _('Change') if r.value else _('Add') }}</span></a>
+<a href="{{ brand.base }}/start/{{ r.step }}?edit=1"><span><b>{{ r.label|t }}</b>{{ (r.value|t) or _('Not answered') }}</span><span class="chg">{{ _('Change') if r.value else _('Add') }}</span></a>
 {% endif %}
 {% endfor %}
 </div>

@@ -8,24 +8,24 @@
 <section class="me">
 <header class="me-top">
 <p class="hello">{{ _('Your map') }}</p>
-<h1>{% if fresh %}{% trans person='person' if fresh == 1 else 'people' %}{{ fresh }} {{ person }} to open.{% endtrans %}{% else %}{{ _('Nobody new on the map.') }}{% endif %}</h1>
-<p class="lede">{{ _('Only people who fit you are here. Tap a pin for age, work and area, then open the profile') }}{% if not a.unlimited %}{% trans allowed=a.allowed %}; each one you open uses one of your {{ allowed }}{% endtrans %}{% endif %}.</p>
+<h1>{% if fresh %}{% trans count=fresh %}{{ count }} person to open.{% pluralize %}{{ count }} people to open.{% endtrans %}{% else %}{{ _('Nobody new on the map.') }}{% endif %}</h1>
+<p class="lede">{% if a.unlimited %}{{ _('Only people who fit you are here. Tap a dot for age, work and area, then open the profile.') }}{% else %}{% trans allowed=a.allowed %}Only people who fit you are here. Tap a dot for age, work and area, then open the profile. Each one you open uses one of your {{ allowed }}.{% endtrans %}{% endif %}</p>
 <ul class="pills">
-<li>{% if a.unlimited %}{% trans plan=a.plan %}{{ plan }} plan, no limit{% endtrans %}{% else %}{% trans left=a.left, allowed=a.allowed %}{{ left }} of {{ allowed }} profiles left{% endtrans %}{% endif %}</li>
+<li>{% if a.unlimited %}{% trans plan=a.plan %}{{ plan }} plan, no limit{% endtrans %}{% else %}{% trans left=a.left, allowed=a.allowed %}{{ left }} of {{ allowed }} people left to see{% endtrans %}{% endif %}</li>
 {% if far %}<li>{% trans %}{{ far }} more outside your areas{% endtrans %}</li>{% endif %}
 </ul>
 </header>
 
-{% for kind, msg in flashes %}<p class="flash {{ 'bad' if kind == 'bad' else '' }}" role="status" style="margin-top:16px">{{ msg }}</p>{% endfor %}
+{% for kind, msg in flashes %}<p class="flash {{ 'bad' if kind == 'bad' else '' }}" role="status" style="margin-top:16px">{{ msg|t }}</p>{% endfor %}
 {% if m.status == 'paused' %}
 <form method="post" action="{{ here }}/resume" class="card warn stack"><h3>{{ _('Your profile is paused') }}</h3><p>{{ _('The map fills again when you are back.') }}</p><div><button class="btn" type="submit">{{ _('I am still looking') }}</button></div></form>
 {% endif %}
 
 <div class="mapbox mine" id="vowmap" data-here="{{ here }}" data-left="{{ a.left }}" data-unlimited="{{ 1 if a.unlimited else 0 }}" data-plans="{{ 1 if has_plans else 0 }}" data-lat="{{ m.lat if m.lat is not none else '' }}" data-lng="{{ m.lng if m.lng is not none else '' }}" role="region" aria-label="{{ _('Map of people who fit you') }}"></div>
-<ul class="legend" aria-label="{{ _('What the pins mean') }}">
+<ul class="legend" aria-label="{{ _('What the dots mean') }}">
 <li><span class="pin"></span>{{ _('Not opened yet') }}</li>
 <li><span class="pin pin-open"></span>{{ _('Opened') }}</li>
-<li><span class="pin pin-interested"></span>{{ _('You said interested') }}</li>
+<li><span class="pin pin-interested"></span>{{ _('You said yes') }}</li>
 {% if far %}<li><span class="pin pin-far"></span>{{ _('Outside your areas') }}</li>{% endif %}
 </ul>
 
@@ -33,7 +33,7 @@
 
 <h2 class="sub">{{ _('Where you are looking.') }}</h2>
 <div class="card stack" id="regions" data-max="{{ max_regions }}">
-<p>{% if regions %}{{ _('You only see people inside these circles in your picks and scroll. Move them, or draw new ones.') }}{% else %}{% trans %}Anywhere, for now. Draw up to {{ max_regions }} circles and your picks and scroll stay inside them.{% endtrans %}{% endif %}</p>
+<p>{% if regions %}{{ _('You only see people inside these circles in your picks and the list. Move them, or draw new ones.') }}{% else %}{% trans %}Anywhere, for now. Draw up to {{ max_regions }} circles and your picks and the list stay inside them.{% endtrans %}{% endif %}</p>
 <div class="row"><button class="btn small plain" type="button" id="region_toggle" aria-pressed="false">{{ _('Draw a circle') }}</button><span class="fine" id="region_note" role="status">{{ _('Switch this on, then tap the map.') }}</span></div>
 <ol class="circles" id="region_list"></ol>
 <form method="post" action="{{ here }}/map/regions" id="region_go" class="stack" hidden>

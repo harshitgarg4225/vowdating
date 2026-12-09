@@ -38,7 +38,7 @@ MORE = [
     Step("education_degree", "How far did you study?", choice=True),
     Step("work_field", "What field do you work in?", choice=True),
     Step("job", "What do you do, and where?", ["designation", "company"]),
-    Step("annual_income_lpa", "What do you earn in a year?", help="In lakh rupees. Add proof later to earn the verified mark."),
+    Step("annual_income_lpa", "What do you earn in a year?", help="In lakhs of rupees. Add proof later to get the verified mark."),
     Step("time_to_settle", "How soon do you want to settle down?", choice=True),
     Step("relocation", "Would you move cities?", choice=True),
     Step("staying_after_marriage", "After marriage, where would you live?", choice=True),

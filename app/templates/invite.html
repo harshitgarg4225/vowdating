@@ -8,7 +8,7 @@
 <header class="me-top">
 <p class="hello"><a href="{{ here }}/you">{{ _('Back to you') }}</a></p>
 <h1>{% trans per=a.per %}Bring a friend, open {{ per }} more.{% endtrans %}</h1>
-<p class="lede">{% trans per=a.per %}Each friend who joins through your link and adds a photo opens {{ per }} more profiles for you, the same minute. Every time.{% endtrans %}</p>
+<p class="lede">{% trans per=a.per %}Each friend who joins through your link and adds a photo lets you see {{ per }} more people, the same minute. Every time.{% endtrans %}</p>
 </header>
 
 {{ newsline(news, flashes) }}
@@ -35,7 +35,7 @@
 </ul>
 {% if a.waiting %}<p class="fine note">{% trans count=a.waiting, per=a.per %}{{ count }} friend has joined but not added a photo yet. Remind them: your {{ per }} extra people open up the moment they add one.{% pluralize %}{{ count }} friends have joined but not added a photo yet. Remind them: your {{ per }} extra people open up the moment they add one.{% endtrans %}</p>{% endif %}
 {% else %}
-<div class="card"><p>{% trans per=a.per %}Nobody has joined through your link yet. The first one opens {{ per }} more profiles.{% endtrans %}</p></div>
+<div class="card"><p>{% trans per=a.per %}Nobody has joined through your link yet. The first one lets you see {{ per }} more people.{% endtrans %}</p></div>
 {% endif %}
 
 <div class="card stack" style="margin-top:20px">

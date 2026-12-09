@@ -65,6 +65,27 @@ def lang_url(request, code: str) -> str:
     return str(request.url.include_query_params(lang=code).replace(scheme="", netloc=""))
 
 
+def _script_words():
+    """Every sentence the scripts ask for with T('...'), read once from the script files."""
+    here = os.path.join(os.path.dirname(__file__), "static", "js")
+    words = set(choices.WORK_FIELD)                       # the map's pop-ups show a person's kind of work
+    for name in sorted(os.listdir(here)):
+        if name.endswith(".js"):
+            with open(os.path.join(here, name), encoding="utf-8") as f:
+                words.update(i18n.script_words(f.read()))
+    return sorted(words)
+
+
+SCRIPT_WORDS = _script_words()
+
+
+def js_text():
+    """What the scripts need in the reader's language: only the sentences that differ from English, so English pages carry nothing."""
+    if i18n.current() == "en":
+        return {}
+    return {w: i18n.gettext(w) for w in SCRIPT_WORDS if i18n.gettext(w) != w}
+
+
 def t(text):
     """A stored sentence (an option, a step's title) in the reader's language. Empty stays empty."""
     return i18n.gettext(text) if isinstance(text, str) and text else text
@@ -77,7 +98,7 @@ def _globals():
     from .services.photos import photo_url
     return dict(choices=choices, settings=settings, asset_v=str(int(time.time())), badge=badge, photo_url=photo_url,
                 public_facts=public_facts, page_colour=PAGE, why_lines=why.lines, lang=i18n.current, text_dir=i18n.direction,
-                languages=i18n.LANGUAGES, lang_names=i18n.NAMES, lang_url=lang_url, cities_url="/api/cities.json?n=" + str(len(geo.SPOT)))
+                languages=i18n.LANGUAGES, lang_names=i18n.NAMES, lang_url=lang_url, js_text=js_text, cities_url="/api/cities.json?n=" + str(len(geo.SPOT)))
 
 
 templates.env.globals.update(_globals())

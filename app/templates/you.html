@@ -16,11 +16,11 @@
 <div class="card stack" id="allowance">
 {% if a.unlimited %}
 <h3>{% trans plan=a.plan %}{{ plan }} plan{% endtrans %}</h3>
-<p>{% trans strftime=a.until.strftime('%d %b %Y') %}No limit on profiles until {{ strftime }}: five picks every morning and as much of the scroll and map as you like.{% endtrans %}</p>
+<p>{% trans strftime=a.until.strftime('%d %b %Y') %}See as many people as you like until {{ strftime }}: five picks every morning, plus the full list and the map.{% endtrans %}</p>
 {% else %}
-<h3>{% trans left=a.left, allowed=a.allowed %}{{ left }} of {{ allowed }} profiles left{% endtrans %}</h3>
-<div class="meter" role="progressbar" aria-valuenow="{{ seen }}" aria-valuemin="0" aria-valuemax="{{ a.allowed }}" aria-label="{{ _('Profiles seen') }}"><span style="width:{{ (100 * seen / a.allowed)|round|int if a.allowed else 100 }}%"></span></div>
-<p>{% trans allowed=a.allowed, free=a.free %}Your morning picks, the scroll and the map all count towards the same {{ allowed }}: {{ free }} free{% endtrans %}{% if a.friends %}{% trans per=a.friends * a.per, friends=a.friends, friend='friend' if a.friends == 1 else 'friends' %}, {{ per }} from {{ friends }} {{ friend }} who joined{% endtrans %}{% endif %}{% if a.extra %}{% trans extra=a.extra %}, {{ extra }} added{% endtrans %}{% endif %}{% trans free=a.free, v=(a.free / settings.picks_per_day)|round(0, 'ceil')|int %}. At five picks a day, {{ free }} lasts {{ v }} days.{% endtrans %}</p>
+<h3>{% trans left=a.left, allowed=a.allowed %}{{ left }} of {{ allowed }} people left to see{% endtrans %}</h3>
+<div class="meter" role="progressbar" aria-valuenow="{{ seen }}" aria-valuemin="0" aria-valuemax="{{ a.allowed }}" aria-label="{{ _('People seen') }}"><span style="width:{{ (100 * seen / a.allowed)|round|int if a.allowed else 100 }}%"></span></div>
+<p>{% trans allowed=a.allowed, free=a.free %}Your morning picks, the full list and the map all count towards the same {{ allowed }} people. {{ free }} are free.{% endtrans %}{% if a.friends %} {% trans count=a.friends, per=a.friends * a.per %}{{ per }} came from {{ count }} friend who joined.{% pluralize %}{{ per }} came from {{ count }} friends who joined.{% endtrans %}{% endif %}{% if a.extra %} {% trans extra=a.extra %}{{ extra }} were added with a plan.{% endtrans %}{% endif %} {% trans free=a.free, days=(a.free / settings.picks_per_day)|round(0, 'ceil')|int %}At five picks a day, {{ free }} lasts {{ days }} days.{% endtrans %}</p>
 {% endif %}
 {% if open_request %}<p class="fine">{% trans plan=(choices.PLAN_LABEL.get(open_request.plan_kind, 'a plan')|t)|lower, url=here ~ '/upgrade#pay' %}You asked for {{ plan }}. <a href="{{ url }}">See how to pay</a>.{% endtrans %}</p>{% endif %}
 <div class="row">
@@ -31,7 +31,7 @@
 
 <h2 class="sub" id="profile">{{ _('Your profile.') }}</h2>
 <div class="card stack">
-<div class="meter" role="progressbar" aria-valuenow="{{ percent }}" aria-valuemin="0" aria-valuemax="100" aria-label="{{ _('Profile completeness') }}"><span style="width:{{ percent }}%"></span></div>
+<div class="meter" role="progressbar" aria-valuenow="{{ percent }}" aria-valuemin="0" aria-valuemax="100" aria-label="{{ _('How complete your profile is') }}"><span style="width:{{ percent }}%"></span></div>
 <p>{% trans %}Your profile is <b>{{ percent }}%</b> complete.{% endtrans %} {% if not m.photos %}{{ _('Add your photos to see theirs and to be shown to others.') }}{% elif todo %}{{ _("Each answer is one tap and sharpens tomorrow's picks.") }}{% else %}{{ _('Nothing left to answer.') }}{% endif %}</p>
 {% if not m.photos or todo or (m.income_status == 'unverified' and not m.documents) %}<div><a class="btn small" href="{{ brand.base }}/start/next">{{ _('Add photos') if not m.photos else _('Answer the next question') if todo else _('Add income proof') }}</a></div>{% endif %}
 </div>
@@ -44,8 +44,8 @@
 
 <h2 class="sub">{{ _('More.') }}</h2>
 <div class="rows">
-<a href="{{ here }}/invite"><span><b>{{ _('Invite a friend') }}</b>{% trans friends=a.friends %}{{ friends }} joined so far{% endtrans %}{% if a.waiting %}{% trans waiting=a.waiting %}, {{ waiting }} yet to add a photo{% endtrans %}{% endif %}</span>{{ icon('arrow', 18) }}</a>
-<a href="{{ here }}/services"><span><b>{{ _('Wedding services') }}</b>{% if requests %}{% trans request='request' if requests == 1 else 'requests' %}{{ requests }} {{ request }} in progress{% endtrans %}{% else %}{{ _('Kundli matching, pandits, music and more') }}{% endif %}</span>{{ icon('arrow', 18) }}</a>
+<a href="{{ here }}/invite"><span><b>{{ _('Invite a friend') }}</b>{% if a.waiting %}{% trans friends=a.friends, waiting=a.waiting %}{{ friends }} joined so far, {{ waiting }} yet to add a photo{% endtrans %}{% else %}{% trans friends=a.friends %}{{ friends }} joined so far{% endtrans %}{% endif %}</span>{{ icon('arrow', 18) }}</a>
+<a href="{{ here }}/services"><span><b>{{ _('Wedding services') }}</b>{% if requests %}{% trans count=requests %}{{ count }} request in progress{% pluralize %}{{ count }} requests in progress{% endtrans %}{% else %}{{ _('Kundli matching, pandits, music and more') }}{% endif %}</span>{{ icon('arrow', 18) }}</a>
 {% if m.google_sub %}<a href="{{ brand.base }}/signin"><span><b>{{ _('Google is connected') }}</b>{{ _('Continue with Google opens this profile on any phone') }}</span>{{ icon('check', 18) }}</a>
 {% elif google %}<a href="/auth/google?intent=connect-member&amp;base={{ brand.base }}"><span><b>{{ _('Connect Google') }}</b>{{ _('Open your profile on any phone, even without this link') }}</span>{{ icon('arrow', 18) }}</a>{% endif %}
 <a href="{{ brand.base }}/intro/{{ m.code }}"><span><b>{{ _('How others see me') }}</b>{{ _('The card with no name, photo or number, safe to show family') }}</span>{{ icon('arrow', 18) }}</a>

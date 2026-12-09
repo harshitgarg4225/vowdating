@@ -28,20 +28,20 @@
   function popup(p) {
     var box = node('div');
     box.appendChild(node('b', p.who + ', ' + p.age));
-    box.appendChild(node('div', (p.field ? p.field + ', near ' : 'Near ') + p.area));
-    box.appendChild(node('div', p.verified ? 'Income verified' : 'Income not yet verified'));
-    if (p.state === 'far') box.appendChild(node('div', 'Outside the areas you drew'));
+    box.appendChild(node('div', p.field ? T('%(work)s, near %(area)s', { work: T(p.field), area: p.area }) : T('Near %(area)s', { area: p.area })));
+    box.appendChild(node('div', p.verified ? T('Income verified') : T('Income not yet verified')));
+    if (p.state === 'far') box.appendChild(node('div', T('Outside the areas you drew')));
     if (p.pick) {
-      box.appendChild(node('div', p.state === 'interested' ? 'You said interested' : 'You opened this one'));
-      box.appendChild(node('a', 'See profile', { 'class': 'btn small', href: here + '/profile/' + p.pick }));
+      box.appendChild(node('div', p.state === 'interested' ? T('You said yes') : T('You opened this one')));
+      box.appendChild(node('a', T('See profile'), { 'class': 'btn small', href: here + '/profile/' + p.pick }));
     } else if (unlimited || left > 0) {
       var form = node('form', '', { method: 'post', action: here + '/open/' + p.code });
-      form.appendChild(node('button', 'Open profile', { 'class': 'btn small', type: 'submit' }));
+      form.appendChild(node('button', T('Open profile'), { 'class': 'btn small', type: 'submit' }));
       box.appendChild(form);
-      if (!unlimited) box.appendChild(node('small', 'Uses 1 of your ' + left + ' left'));
+      if (!unlimited) box.appendChild(node('small', T('Uses 1 of the %(left)s you have left', { left: left })));
     } else {
-      box.appendChild(node('div', 'You have used all your profiles.'));
-      box.appendChild(node('a', plans ? 'See plans' : 'Invite a friend', { 'class': 'btn small', href: here + (plans ? '/upgrade' : '/invite') }));
+      box.appendChild(node('div', T('You have opened everyone you can for now.')));
+      box.appendChild(node('a', plans ? T('See plans') : T('Invite a friend'), { 'class': 'btn small', href: here + (plans ? '/upgrade' : '/invite') }));
     }
     return box;
   }

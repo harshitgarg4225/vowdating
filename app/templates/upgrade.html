@@ -8,17 +8,17 @@
 <header class="me-top">
 <p class="hello"><a href="{{ here }}/you">{{ _('Back to you') }}</a></p>
 <h1>{% if a.unlimited %}{{ _('Your plan is on.') }}{% else %}{{ _('Keep going.') }}{% endif %}</h1>
-<p class="lede">{% if a.unlimited %}{% trans plan=a.plan, strftime=a.until.strftime('%d %b %Y') %}{{ plan }} plan: no limit on profiles until {{ strftime }}.{% endtrans %}{% else %}{% trans left=a.left, allowed=a.allowed %}You have {{ left }} of {{ allowed }} profiles left.{% endtrans %}{% if waiting %} {% trans count=waiting %}{{ count }} more person fits you right now.{% pluralize %}{{ count }} more people fit you right now.{% endtrans %}{% endif %}{% endif %}</p>
+<p class="lede">{% if a.unlimited %}{% trans plan=a.plan, strftime=a.until.strftime('%d %b %Y') %}{{ plan }} plan: see as many people as you like until {{ strftime }}.{% endtrans %}{% else %}{% trans left=a.left, allowed=a.allowed %}You can see {{ left }} more of your {{ allowed }} people.{% endtrans %}{% if waiting %} {% trans count=waiting %}{{ count }} more person fits you right now.{% pluralize %}{{ count }} more people fit you right now.{% endtrans %}{% endif %}{% endif %}</p>
 </header>
 
 {{ newsline(news, flashes) }}
-{% if error %}<p class="flash bad">{{ error }}</p>{% endif %}
+{% if error %}<p class="flash bad">{{ error|t }}</p>{% endif %}
 
 {% if req %}
 <div class="card stack pay" id="pay">
 <p class="eyebrow">{{ _('Waiting for your payment') }}</p>
 <h2>{{ req.amount_inr|inr }}</h2>
-<p><b>{{ choices.PLAN_LABEL.get(req.plan_kind, req.plan_kind) }}{% if req.plan_kind == 'per_profile' %}{% trans quantity=req.quantity %}, {{ quantity }} profiles{% endtrans %}{% endif %}.</b> {{ gives(req.plan_kind, req.quantity) }}</p>
+<p><b>{% if req.plan_kind == 'per_profile' %}{% trans count=req.quantity %}{{ count }} more person{% pluralize %}{{ count }} more people{% endtrans %}{% else %}{{ choices.PLAN_LABEL.get(req.plan_kind, req.plan_kind)|t }}{% endif %}.</b> {{ gives(req.plan_kind, req.quantity) }}</p>
 {% if pay %}
 <p>{% trans payee=pay.payee %}Pay <b>{{ payee }}</b> by UPI:{% endtrans %}</p>
 <p class="copy">{{ pay.vpa }}</p>
@@ -40,27 +40,27 @@
 <h2 class="sub">{{ _('Pick a different one') if req else _('Plans') }}.</h2>
 {% for p in plans %}
 {% if p.kind == 'per_match' %}
-<div class="card plan"><div><h3>{{ _('Per match') }}</h3><p>{{ gives(p.kind) }}{% if p.blurb %} {{ p.blurb }}{% endif %}</p></div><div class="planbuy"><p class="price">{{ p.price_inr|inr }}</p></div></div>
+<div class="card plan"><div><h3>{{ _('Per match') }}</h3><p>{{ (gives(p.kind))|t }}{% if p.blurb %} {{ p.blurb|t }}{% endif %}</p></div><div class="planbuy"><p class="price">{{ p.price_inr|inr }}</p></div></div>
 {% elif p.kind == 'per_profile' %}
 <form method="post" action="{{ here }}/upgrade" class="card plan pack">
-<div><h3>{{ _('More profiles') }}</h3><p>{% trans price_inr=p.price_inr|inr %}{{ price_inr }} a profile, used whenever you like.{% endtrans %}{% if p.blurb %} {{ p.blurb }}{% endif %}</p></div>
+<div><h3>{{ _('More people') }}</h3><p>{% trans price_inr=p.price_inr|inr %}{{ price_inr }} for each person, whenever you like.{% endtrans %}{% if p.blurb %} {{ p.blurb|t }}{% endif %}</p></div>
 <input type="hidden" name="plan" value="per_profile">
 <div class="row">{% for n in packs %}<button class="btn small {{ '' if loop.first else 'plain' }}" type="submit" name="quantity" value="{{ n }}">{% trans v=n, v2=(p.price_inr * n)|inr %}{{ v }} for {{ v2 }}{% endtrans %}</button>{% endfor %}</div>
 </form>
 {% else %}
 <form method="post" action="{{ here }}/upgrade" class="card plan">
-<div><h3>{{ choices.PLAN_LABEL[p.kind] }}</h3><p>{{ gives(p.kind) }}{% if p.blurb %} {{ p.blurb }}{% endif %}</p></div>
+<div><h3>{{ (choices.PLAN_LABEL[p.kind])|t }}</h3><p>{{ (gives(p.kind))|t }}{% if p.blurb %} {{ p.blurb|t }}{% endif %}</p></div>
 <div class="planbuy"><p class="price">{{ p.price_inr|inr }}</p><button class="btn small" type="submit" name="plan" value="{{ p.kind }}">{{ _('Choose') }}</button></div>
 </form>
 {% endif %}
 {% endfor %}
 <p class="fine note">{% trans %}You pay {{ payee }} directly. Nothing is charged here.{% endtrans %}</p>
 {% else %}
-<div class="card"><h3>{{ _('Plans are not on sale yet') }}</h3><p>{% trans per=a.per %}{{ payee }} has not set prices. Until then, each friend you invite opens {{ per }} more profiles.{% endtrans %}</p></div>
+<div class="card"><h3>{{ _('Plans are not on sale yet') }}</h3><p>{% trans per=a.per %}{{ payee }} has not set prices. Until then, each friend you invite lets you see {{ per }} more people.{% endtrans %}</p></div>
 {% endif %}
 
 <a class="card go" href="{{ here }}/invite">
-<div><h3>{{ _('Or invite a friend.') }}</h3><p>{% trans per=a.per %}{{ per }} more profiles each time a friend joins and adds a photo. No payment.{% endtrans %}</p></div>
+<div><h3>{{ _('Or invite a friend.') }}</h3><p>{% trans per=a.per %}{{ per }} more people each time a friend joins and adds a photo. Nothing to pay.{% endtrans %}</p></div>
 <span class="dotico">{{ icon('arrow', 22) }}</span>
 </a>
 </section>

@@ -9,7 +9,7 @@
 </div>
 <form method="get" action="/partner/network" class="card form-grid">
 <div class="field"><label for="client">{{ _('Rank for one of your clients') }}</label><select id="client" name="client"><option value="0">{{ _('No, just browse') }}</option>{% for c in mine %}<option value="{{ c.id }}"{% if for_client and for_client.id == c.id %} selected{% endif %}>{{ c.full_name }} ({{ c.code }})</option>{% endfor %}</select><small>{{ _('Sorts the network by how well each person fits what that client asked for.') }}</small></div>
-<div class="field"><span class="label" id="l-looking">{{ _('Or show only') }}</span><div class="seg" role="radiogroup" aria-labelledby="l-looking">{% for value, label in [('', _('Everyone')), ('Woman', _('Women')), ('Man', _('Men'))] %}<label><input type="radio" name="looking" value="{{ value }}"{% if value == looking %} checked{% endif %}><span>{{ label }}</span></label>{% endfor %}</div></div>
+<div class="field"><span class="label" id="l-looking">{{ _('Or show only') }}</span><div class="seg" role="radiogroup" aria-labelledby="l-looking">{% for value, label in [('', _('Everyone')), ('Woman', _('Women')), ('Man', _('Men'))] %}<label><input type="radio" name="looking" value="{{ value|t }}"{% if value == looking %} checked{% endif %}><span>{{ label|t }}</span></label>{% endfor %}</div></div>
 <div class="field"><label for="city">{{ _('City') }}</label><input id="city" name="city" value="{{ city }}" placeholder="{{ _('Any') }}"></div>
 <div class="field" style="justify-content:flex-end"><button class="btn small" type="submit">{{ _('Show') }}</button></div>
 </form>

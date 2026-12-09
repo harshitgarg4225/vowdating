@@ -455,10 +455,10 @@ def test_free_profiles_run_out_then_a_plan_or_a_friend(client, db):
     me = f"/me/{vikram.token}"
     page = client.get(me).text                                   # three free, so three picks this morning, not five
     assert db.query(Pick).filter(Pick.viewer_id == vikram.id, Pick.source == "pick").count() == 3
-    assert "3 new today" in page and "0 of 3 profiles left" in page and "the last of your 3 profiles" in page
+    assert "3 new today" in page and "0 of 3 people left to see" in page and "the last of your 3 people" in page
     assert page.count("New today") == 3 and "Scroll Woman" not in page
     page = client.get(me + "/explore").text                      # nothing more to scroll: the wall, with the one door that is open
-    assert "You have seen all 3 of your profiles" in page and "<b>5</b> more people fit" in page       # the other four, and Asha
+    assert "You have seen all 3 people you can see for now" in page and "<b>5</b> more people fit" in page       # the other four, and Asha
     assert "Invite a friend" in page and "Get a plan" not in page and "Show " not in page
     assert client.post(me + "/explore/more", follow_redirects=False).headers["location"].endswith("/explore#more")
     assert db.query(Pick).filter(Pick.viewer_id == vikram.id).count() == 3 and counted(db, "gate") >= 1
@@ -468,10 +468,10 @@ def test_free_profiles_run_out_then_a_plan_or_a_friend(client, db):
         pk.day = track.today() - timedelta(days=1)
     db.commit()
     page = client.get(me).text                                   # no new picks: the wall is on the home page, old ones stay
-    assert "You have seen all 3 of your profiles" in page and "Still undecided" in page and "New today" not in page
+    assert "You have seen all 3 people you can see for now" in page and "Still undecided" in page and "New today" not in page
     assert db.query(Pick).filter(Pick.viewer_id == vikram.id).count() == 3
     you = client.get(me + "/you").text
-    assert "0 of 3 profiles left" in you and "3 lasts 1 days" in you and "See plans" not in you
+    assert "0 of 3 people left to see" in you and "3 lasts 1 days" in you and "See plans" not in you
 
     # a friend who only joins opens nothing; the moment she adds a photo, two more open and he is told once
     friend = TestClient(app)
@@ -486,8 +486,8 @@ def test_free_profiles_run_out_then_a_plan_or_a_friend(client, db):
     assert (a["allowed"], a["used"], a["left"], a["friends"], a["waiting"]) == (5, 3, 2, 1, 0)
     assert db.query(WhatsAppMessage).filter(WhatsAppMessage.template == "referral_unlocked").count() == 1
     page = client.get(me).text
-    assert "2 more profiles are open for you" in page and "2 new today" in page
-    assert "2 more profiles are open for you" not in client.get(me).text
+    assert "You can now see 2 more people" in page and "2 new today" in page
+    assert "You can now see 2 more people" not in client.get(me).text
     assert db.query(Pick).filter(Pick.viewer_id == vikram.id).count() == 5
     assert "2 opened" in client.get(me + "/invite").text
 
@@ -520,8 +520,8 @@ def test_free_profiles_run_out_then_a_plan_or_a_friend(client, db):
     assert vikram.plan_kind == "monthly" and vikram.plan_until == track.today() + timedelta(days=30)
     assert membership.allowance(db, vikram)["unlimited"] and counted(db, "paid") == 1 and counted(db, "upgrade") == 2
     page = client.get(me).text
-    assert "Your monthly plan is on until" in page and "Monthly plan, to" in page
-    assert "Your monthly plan is on until" not in client.get(me).text
+    assert "Your monthly plan runs until" in page and "Monthly plan, to" in page
+    assert "Your monthly plan runs until" not in client.get(me).text
     page = client.get(me + "/explore").text                      # the scroll opens the rest: no limit while the plan runs
     assert "No limit." in page and "seen everyone who fits" in page
     assert db.query(Pick).filter(Pick.viewer_id == vikram.id).count() == 8

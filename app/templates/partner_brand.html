@@ -49,10 +49,10 @@
     var set = { 'primary': main.value, 'on-primary': readable(main.value), 'accent': accent.value, 'on-accent': readable(accent.value),
                 'signal': signal, 'on-signal': readable(signal), 'primary-soft': tint(main.value, wash[0]), 'accent-soft': tint(accent.value, wash[1]), 'signal-soft': tint(signal, wash[2]) };
     Object.keys(set).forEach(function (k) { pv.style.setProperty('--' + k, set[k]); });
-    var name = form.querySelector('[name=brand_name]').value || 'Your brand';
+    var name = form.querySelector('[name=brand_name]').value || {{ _('Your brand')|tojson }};
     document.getElementById('pv_name').textContent = name;
     document.getElementById('pv_logo').textContent = (form.querySelector('[name=logo_text]').value || name.charAt(0)).toUpperCase().slice(0, 4);
-    document.getElementById('pv_tag').textContent = form.querySelector('[name=tagline]').value || 'Meet someone you would say your vows with.';
+    document.getElementById('pv_tag').textContent = form.querySelector('[name=tagline]').value || {{ _('Meet someone you would say your vows with.')|tojson }};
     [].forEach.call(document.querySelectorAll('.palette'), function (b) {
       b.setAttribute('aria-pressed', b.dataset.main.toLowerCase() === main.value.toLowerCase() && b.dataset.accent.toLowerCase() === accent.value.toLowerCase() ? 'true' : 'false');
     });

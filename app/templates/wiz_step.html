@@ -1,20 +1,20 @@
 {% extends "base.html" %}
 {% from "_fields.html" import field, pair %}
-{% block title %}{{ step.title }} · {{ brand.name }}{% endblock %}
+{% block title %}{{ step.title|t }} · {{ brand.name }}{% endblock %}
 {% block content %}
 <section class="wiz">
 <div class="bar" role="progressbar" aria-valuenow="{{ progress }}" aria-valuemin="0" aria-valuemax="100" aria-label="{{ _('How far along you are') }}"><span style="width:{{ progress }}%"></span></div>
 <form method="post" action="{{ brand.base }}/start/{{ step.key }}" class="stack" style="gap:22px">
 {% if count %}<p class="fine howmany">{% trans n=count[0], n2=count[1] %}Question {{ n }} of {{ n2 }}. Answer what you like; each one sharpens your picks.{% endtrans %}</p>{% endif %}
-<h1 class="q">{{ step.title }}</h1>
-{% if step.help %}<p class="lede">{{ step.help }}</p>{% endif %}
+<h1 class="q">{{ step.title|t }}</h1>
+{% if step.help %}<p class="lede">{{ step.help|t }}</p>{% endif %}
 {% if step.choice %}
 {# one list of options: a tap answers and moves on #}
 {% set f = step.fields[0] %}
-<div class="opts" role="group" aria-label="{{ step.title }}">
+<div class="opts" role="group" aria-label="{{ step.title|t }}">
 {% for o in f.options %}<button class="opt{% if values.get(f.name) == o %} on{% endif %}" type="submit" name="{{ f.name }}" value="{{ o }}">{{ o }}</button>{% endfor %}
 </div>
-{% if errors.get(f.name) %}<p class="err">{{ errors.get(f.name) }}</p>{% endif %}
+{% if errors.get(f.name) %}<p class="err">{{ errors.get(f.name)|t }}</p>{% endif %}
 {% else %}
 {% if step.pair %}
 {# a range: two thumbs on one track #}
@@ -24,7 +24,7 @@
 {% endif %}
 {% if step.key == 'whatsapp' %}
 <div class="field check"><input type="checkbox" id="consent" name="consent" value="1" required><label for="consent">{% trans base=brand.base %}I agree to be matched using what I share here and to be messaged on WhatsApp about it. <a href="{{ base }}/privacy" target="_blank" rel="noopener">How we handle your details</a>{% endtrans %}</label></div>
-{% if errors.get('consent') %}<p class="err">{{ errors.get('consent') }}</p>{% endif %}
+{% if errors.get('consent') %}<p class="err">{{ errors.get('consent')|t }}</p>{% endif %}
 {% endif %}
 <div><button class="btn" type="submit">{{ _('Next') }}</button></div>
 {% endif %}

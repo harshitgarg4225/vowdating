@@ -17,6 +17,7 @@ This module imports nothing from the app, so anything may import it.
 import contextvars
 import json
 import os
+import re
 from contextlib import contextmanager
 
 # code, the language's own name (shown in the switch), its English name. Order: English, then by number of speakers
@@ -30,8 +31,17 @@ RTL = {"ur"}                       # written right to left; base.html sets dir="
 COOKIE = "vow_lang"
 HERE = os.path.join(os.path.dirname(__file__), "locales")
 
+_VALUES = re.compile(r"%\((\w+)\)s")
 _lang = contextvars.ContextVar("vow_lang", default="en")
 CATALOG: dict[str, dict] = {}
+
+
+def fits(key: str, value: str) -> bool:
+    """A translation must carry the same %(values)s as its sentence, or filling them in would fail. Such a one is
+    left out (the English shows) and `python scripts/i18n.py check` names it."""
+    if "%" not in key:
+        return True
+    return sorted(_VALUES.findall(key)) == sorted(_VALUES.findall(value))
 
 
 def load():
@@ -41,7 +51,7 @@ def load():
         path = os.path.join(HERE, code + ".json")
         try:
             with open(path, encoding="utf-8") as f:
-                CATALOG[code] = {k: v for k, v in json.load(f).items() if isinstance(v, str) and v}
+                CATALOG[code] = {k: v for k, v in json.load(f).items() if isinstance(v, str) and v and fits(k, v)}
         except (OSError, ValueError):
             CATALOG[code] = {}
 
@@ -119,6 +129,37 @@ def choose(asked: str = "", cookie: str = "", accept: str = "") -> str:
         if code in CODES:
             return code
     return "en"
+
+
+def script_words(src: str) -> list:
+    """The sentences a script asks for: every string inside the first argument of T(...)."""
+    out, start = [], 0
+    while True:
+        at = src.find("T(", start)
+        if at < 0:
+            return out
+        start = i = at + 2
+        if at and (src[at - 1].isalnum() or src[at - 1] in "_$."):
+            continue
+        depth = 0
+        while i < len(src):
+            c = src[i]
+            if c in "'\"":
+                j = i + 1
+                while j < len(src) and src[j] != c:
+                    j += 2 if src[j] == "\\" else 1
+                out.append(src[i + 1:j])
+                i = j + 1
+                continue
+            if c in "([{":
+                depth += 1
+            elif c in ")]}":
+                if depth == 0:
+                    break
+                depth -= 1
+            elif c == "," and depth == 0:
+                break
+            i += 1
 
 
 def coverage(code: str, keys) -> float:

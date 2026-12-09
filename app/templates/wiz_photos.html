@@ -6,7 +6,7 @@
 <div class="bar" role="progressbar" aria-valuenow="{{ progress }}" aria-valuemin="0" aria-valuemax="100" aria-label="{{ _('How far along you are') }}"><span style="width:{{ progress }}%"></span></div>
 <div class="stack" style="gap:22px">
 <h1 class="q">{{ _('Add four photos') }}</h1>
-<p class="lede">{% trans min_photo_px=settings.min_photo_px %}Clear, recent, and only you. Use the original from your camera, at least {{ min_photo_px }} pixels on the shorter side. Only people we pick for you see them, and never with your name.{% endtrans %}</p>
+<p class="lede">{% trans %}Clear, recent, and only you. Use the original from your camera, not a small copy forwarded on WhatsApp. Only people we pick for you see them, and never with your name.{% endtrans %}</p>
 {% for e in errors %}<p class="flash bad">{{ e }}</p>{% endfor %}
 <div class="shots">
 {% for ph in m.photos %}<div class="shot"><img src="{{ photo_url(ph) }}" alt="{{ _('Your photo %(index)s', index=loop.index) }}"><form method="post" action="{{ brand.base }}/start/photos"><button type="submit" name="remove" value="{{ ph.id }}" aria-label="{{ _('Remove photo %(index)s', index=loop.index) }}">{{ _('Remove') }}</button></form></div>{% endfor %}
@@ -60,24 +60,24 @@
     if (!files.length) return;
     files.forEach(function (f, i) {
       var im = new Image();
-      im.alt = 'Photo you chose, ' + (i + 1);
+      im.alt = {{ _('Photo you chose')|tojson }} + ' ' + (i + 1);
       im.src = URL.createObjectURL(f);
       slots[i].textContent = '';
       slots[i].appendChild(im);
       slots[i].classList.add('going');
     });
-    status('Getting ' + (files.length === 1 ? 'your photo' : 'your ' + files.length + ' photos') + ' ready');
+    status(files.length === 1 ? {{ _('Getting your photo ready')|tojson }} : {{ _('Getting your photos ready')|tojson }});
     Promise.all(files.map(smaller)).then(function (small) {
       try {
         var box = new DataTransfer();
         small.forEach(function (f) { box.items.add(f); });
         input.files = box.files;
       } catch (e) { /* an old browser sends the originals */ }
-      status('Uploading', 'Keep this page open. It takes a few seconds.');
+      status({{ _('Uploading')|tojson }}, {{ _('Keep this page open. It takes a few seconds.')|tojson }});
       form.submit();
     });
   });
-  form.addEventListener('submit', function () { status('Uploading', 'Keep this page open.'); });
+  form.addEventListener('submit', function () { status({{ _('Uploading')|tojson }}, {{ _('Keep this page open.')|tojson }}); });
 })();
 </script>
 {% endblock %}

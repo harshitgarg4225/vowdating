@@ -75,6 +75,8 @@ details.lang summary::after{display:none}
 .langmenu a:hover{background:var(--primary-soft)} .langmenu a[aria-current]{background:var(--ink);color:#fff;font-weight:700}
 .site-head nav + .lang,.site-head .lang + nav{margin-left:0}
 [dir=rtl] .langmenu{right:auto;left:0}
+.side details.lang{margin:0 0 4px;align-self:flex-start} .side .langmenu{right:auto;left:0}
+@media (max-width:560px){.site-head .wrap{position:relative} .site-head details.lang{position:static} .site-head .langmenu{left:16px;right:16px;top:calc(100% + 4px);width:auto;max-width:none}}
 .site-head nav a:not(.btn){text-decoration:none;font-weight:500;padding:10px 0}
 .site-head nav a:not(.btn):hover{text-decoration:underline}
 .site-foot{padding:14px 0 28px}
