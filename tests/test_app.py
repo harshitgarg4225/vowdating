@@ -1848,7 +1848,7 @@ def test_the_matchmakers_side_in_their_own_language(db):
     from app.routes import biodata as uploads
     known = json.load(open("app/locales/messages.json", encoding="utf-8"))
     as_typed = {"DD", "MM", "YYYY", "UPI", "Google", "VOW", "yourname@bank"}          # the same in every language
-    spoken = ("hi", "pa", "bn", "mr", "te")                                             # add a language here when its file is complete
+    spoken = ("hi", "pa", "bn", "mr", "te", "ta", "gu", "ur")                           # add a language here when its file is complete
     for code in spoken:
         missing = sorted(k for k, v in known.items() if v["part"] != "owner" and k not in i18n.CATALOG[code] and k not in as_typed
                          and not (code not in ("hi", "pa") and all(a.startswith("privacy.html") for a in v["at"])))
@@ -1913,6 +1913,15 @@ def test_the_matchmakers_side_in_their_own_language(db):
     assert "Woman or man is needed." in empty and "Tick the box to confirm this client has agreed." in empty
     from app.dash import tall
     assert tall(160) == "5 ft 3 in (160 cm)" and tall("") == ""                         # a height as people say it, not a bare 160
+    # Urdu reads right to left. A list takes its own comma, and what must keep its own order (an amount, a number to dial,
+    # a link, a file's name) is held by a mark no one sees; in every other language nothing is added.
+    from app.ui import inr
+    assert i18n.joined(["a", "b"]) == "a, b" and i18n.ltr("+919876543210") == "+919876543210" and inr(-6000) == "-₹6,000"
+    with i18n.speaking("ur"):
+        assert i18n.joined(["a", "b"]) == "a، b" and i18n.listed("Hindi, English").count("، ") == 1
+        assert i18n.ltr("+919876543210") == "\u200e+919876543210\u200e" and inr(-6000) == "\u200e-₹6,000\u200e" and i18n.ltr("") == ""
+        for sentence in i18n.CATALOG["ur"].values():                                      # no sentence writes "₹" before a value itself
+            assert "₹%(" not in sentence and "+%(" not in sentence, sentence
     with i18n.speaking("hi"):
         assert uploads.note(Biodata(note="Already your client: K7Q2.")) == "यह पहले से आपका क्लाइंट है: K7Q2।"
         assert uploads.note(Biodata(note="Something a person wrote by hand.")) == "Something a person wrote by hand."

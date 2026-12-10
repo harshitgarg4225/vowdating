@@ -35,7 +35,7 @@ def inr(n):
             parts.insert(0, head[-2:])
             head = head[:-2]
         s = ",".join(([head] if head else []) + parts + [tail])
-    return ("-" if n < 0 else "") + "₹" + s
+    return i18n.ltr(("-" if n < 0 else "") + "₹" + s)
 
 
 def dt(v, year=True):
@@ -97,7 +97,7 @@ def t(text):
     return i18n.gettext(text) if isinstance(text, str) and text else text
 
 
-templates.env.filters.update(inr=inr, dt=dt, discreet=discreet, t=t, tl=i18n.listed)
+templates.env.filters.update(inr=inr, dt=dt, discreet=discreet, t=t, tl=i18n.listed, ltr=i18n.ltr)
 def _globals():
     from . import geo, why
     from .onboarding import public_facts

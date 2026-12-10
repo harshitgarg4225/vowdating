@@ -38,6 +38,14 @@ html:not([lang=en]) :is(h1,h2,h3,legend,.q,p,li,dd,dt,label,summary,.btn,.opt,.c
 html:not([lang=en]) .btn{white-space:normal;text-align:center;line-height:1.25;padding-block:10px;text-wrap:balance}   /* two even lines, not one word left over */
 html:not([lang=en]) .btn.small{padding-block:6px}
 html:not([lang=en]) :is(.choice .yours,.badge,th){white-space:normal}
+html:not([lang=en]) .main h1{font-size:clamp(2.1rem,4vw,2.9rem)}   /* the dashboard's heading stays the dashboard's size in every language */
+/* Urdu is drawn in Nastaliq: a word climbs as it goes and its tails hang far under the line, so a line needs close to twice
+   the height of its letters. Headings, ledes, buttons, tabs and rows get that room too (without it two lines of a heading
+   run into each other), and the headings come down a size to pay for it. */
+html[lang=ur] :is(h1,h2,h3,legend,.q,.lede,.btn,.choice,.opt,.door,.door b,.svc b,.svc .words,.who h3,.rows a,.rows summary,.rows .row-fixed,.site-foot strong,.langmenu a,.choice .yours,.seg span,.tabbar a,.ptitle,.ptiles span,.table-wrap td::before){line-height:1.9}
+html[lang=ur] :is(h1,h2,.q){line-height:1.75;font-size:clamp(1.9rem,5.4vw,3.8rem)}
+html[lang=ur] h2{font-size:clamp(1.7rem,3.9vw,2.8rem)} html[lang=ur] .q{font-size:clamp(1.7rem,6.4vw,2.4rem)}
+html[lang=ur] .main h1{font-size:clamp(1.8rem,3.4vw,2.5rem)} html[lang=ur] .main h2{font-size:1.5rem}
 html:not([lang=en]) .hero .wrap > *,html:not([lang=en]) .grid2 > *,html:not([lang=en]) .grid3 > *{min-width:0}
 html:not([lang=en]) .site-head .btn.small{max-width:44vw;font-size:.92rem}
 html:is([lang=ta],[lang=ml],[lang=kn],[lang=te],[lang=or]) h1{font-size:clamp(1.85rem,6.8vw,3.9rem)}
@@ -605,8 +613,9 @@ details.danger summary{padding:14px 0;padding-inline-end:44px;font-size:1rem} de
 .case h3{margin:14px 0 12px;font-weight:900;font-size:1.6rem;letter-spacing:-.04em}
 .case .eyebrow{background:var(--sand)}
 .sum{list-style:none;margin:0 0 12px;padding:0}
-.sum li{display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-top:1.5px solid var(--sand)}
-.sum b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.sum li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 16px;padding:9px 0;border-top:1.5px solid var(--sand)}
+.sum span{flex:1 1 55%;min-width:0}   /* an amount sits beside its label; a value of a few words ("₹25 to that broker") that does not fit drops to its own line */
+.sum b{max-width:100%;margin-inline-start:auto;font-variant-numeric:tabular-nums;text-align:end;overflow-wrap:normal}
 .plain{margin:0;padding:0;list-style:none;display:grid;gap:12px;color:var(--muted)} .plain b{color:var(--ink)}
 .brandgrid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(260px,.7fr);gap:20px;align-items:start;margin-top:22px}
 .palettes{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}

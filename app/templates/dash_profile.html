@@ -63,7 +63,7 @@
 {% for title, fields in choices.PROFILE_SECTIONS %}
 <h2>{{ title|theirs|t }}</h2>
 <div class="card"><ul class="facts">
-{% for f in fields %}{% set v = p[f.name] %}<li{% if f.type == 'textarea' %} style="grid-column:1/-1"{% endif %}><b>{% trans label=(f.label|theirs|t).rstrip('?') %}{{ label }}:{% endtrans %}</b> {% if f.name == 'whatsapp' and v %}+{{ v }}{% elif v is none or v == '' %}{{ _('Not specified') }}{% elif f.name == 'dob' %}{{ v|dt }}{% elif f.format == 'height' %}{{ v|tall }}{% elif (f.options or f.suggest or f.ui == 'tags') and v is string %}{{ v|tl }}{% else %}{{ v }}{% endif %}</li>{% endfor %}
+{% for f in fields %}{% set v = p[f.name] %}<li{% if f.type == 'textarea' %} style="grid-column:1/-1"{% endif %}><b>{% trans label=(f.label|theirs|t).rstrip('?') %}{{ label }}:{% endtrans %}</b> {% if f.name == 'whatsapp' and v %}{{ ('+' ~ v)|ltr }}{% elif v is none or v == '' %}{{ _('Not specified') }}{% elif f.name == 'dob' %}{{ v|dt }}{% elif f.format == 'height' %}{{ v|tall }}{% elif (f.options or f.suggest or f.ui == 'tags') and v is string %}{{ v|tl }}{% else %}{{ v }}{% endif %}</li>{% endfor %}
 </ul></div>
 {% endfor %}
 

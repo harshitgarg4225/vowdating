@@ -83,6 +83,18 @@ def direction() -> str:
     return "rtl" if current() in RTL else "ltr"
 
 
+LRM = "\u200e"   # left-to-right mark: nobody sees it, and what stands beside it keeps its left-to-right order
+
+
+def ltr(text) -> str:
+    """Something that must keep its own order on a page read right to left: "₹500", "-₹500", "+919876543210",
+    "/p/your-name", a file's name. After an Urdu word a browser takes digits for Arabic numbers and moves "₹", "+", "-"
+    and "/" to their far side ("500₹", "919876543210+"). On such a page a mark no one sees goes on each side of the
+    text; on every other page nothing is added."""
+    text = str(text or "")
+    return f"{LRM}{text}{LRM}" if text and current() in RTL else text
+
+
 def gettext(text: str) -> str:
     """The sentence in the current language, or itself. This is what Jinja calls."""
     return CATALOG.get(current(), {}).get(text, text)
@@ -159,8 +171,16 @@ def listed(text: str) -> str:
         return whole
     for sep in ("; ", ", "):
         if sep in text:
-            return sep.join(gettext(part) for part in text.split(sep))
+            return joined((gettext(part) for part in text.split(sep)), sep)
     return text
+
+
+MARKS = {"ur": {", ": "، ", "; ": "؛ "}}     # the comma and semicolon a language puts between the things in a list, where it has its own
+
+
+def joined(parts, sep: str = ", ") -> str:
+    """Things put into one list the way the reader writes a list: "Hindi, English", and in Urdu "ہندی، انگریزی"."""
+    return MARKS.get(current(), {}).get(sep, sep).join(str(p) for p in parts)
 
 
 def choose(asked: str = "", cookie: str = "", accept: str = "") -> str:

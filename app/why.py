@@ -106,7 +106,7 @@ def lines(reasons, neutral=False, most=2) -> list:
 
 
 def _fill(neutral, which, things) -> str:
-    listed = ", ".join(t for t in things if t)
+    listed = i18n.joined(t for t in things if t)
     if which == "fits":
         return _("Fits what their client asked for: %(things)s.", things=listed) if neutral else _("Fits what you asked for: %(things)s.", things=listed)
     if which == "words":

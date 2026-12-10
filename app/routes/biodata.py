@@ -62,8 +62,8 @@ def values_of(b) -> dict:
 def summary(b) -> str:
     """One line on what was read: "Simran Kaur Gill, Woman, born 1998, Chandigarh"."""
     v = values_of(b)
-    return ", ".join(str(x) for x in (v.get("full_name"), i18n.gettext(v.get("gender") or ""),
-                                      _("born %(year)s", year=v["dob"][:4]) if v.get("dob") else "", v.get("current_city")) if x)
+    return i18n.joined(x for x in (v.get("full_name"), i18n.gettext(v.get("gender") or ""),
+                                   _("born %(year)s", year=v["dob"][:4]) if v.get("dob") else "", v.get("current_city")) if x)
 
 
 def also_read(v) -> list:
@@ -111,7 +111,7 @@ async def upload(request: Request, background: BackgroundTasks, db=Depends(get_d
     taken, refused = [], []
     for f in files:
         if len(taken) >= left:
-            refused.append(_("%(file)s: over today's limit of %(cap)s", file=f.filename, cap=cap))
+            refused.append(_("%(file)s: over today's limit of %(cap)s", file=i18n.ltr(f.filename), cap=cap))
             continue
         try:
             path, ctype, size, name = await storage.save_biodata(f, user.partner)

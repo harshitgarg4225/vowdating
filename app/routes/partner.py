@@ -383,8 +383,8 @@ def who(p) -> str:
 
 def intro_summary(p) -> str:
     """One line a broker may read about someone who is not their client: no name, no number."""
-    return ", ".join(str(x) for x in (who(p), p.current_city.split(",")[0], i18n.gettext(p.work_field or ""),
-                                      i18n.gettext(p.education_degree or "")) if x)
+    return i18n.joined(x for x in (who(p), p.current_city.split(",")[0], i18n.gettext(p.work_field or ""),
+                                   i18n.gettext(p.education_degree or "")) if x)
 
 
 @router.get("/intros")

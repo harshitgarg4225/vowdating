@@ -38,7 +38,7 @@ def shown(f, v) -> str:
     if v in (None, ""):
         return ""
     if f["name"] == "whatsapp":
-        return "+" + v
+        return i18n.ltr("+" + v)
     if f["name"] == "height_cm":
         inches = round(v / 2.54)
         return i18n._("%(ft)s ft %(inch)s in", ft=inches // 12, inch=inches % 12)

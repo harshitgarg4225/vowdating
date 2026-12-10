@@ -2805,84 +2805,84 @@
 "part": "journey",
 "fmt": false,
 "at": [
-"app/i18n.py:142"
+"app/i18n.py:154"
 ]
 },
 "Aug": {
 "part": "journey",
 "fmt": false,
 "at": [
-"app/i18n.py:142"
+"app/i18n.py:154"
 ]
 },
 "Dec": {
 "part": "journey",
 "fmt": false,
 "at": [
-"app/i18n.py:142"
+"app/i18n.py:154"
 ]
 },
 "Feb": {
 "part": "journey",
 "fmt": false,
 "at": [
-"app/i18n.py:142"
+"app/i18n.py:154"
 ]
 },
 "Jan": {
 "part": "journey",
 "fmt": false,
 "at": [
-"app/i18n.py:142"
+"app/i18n.py:154"
 ]
 },
 "Jul": {
 "part": "journey",
 "fmt": false,
 "at": [
-"app/i18n.py:142"
+"app/i18n.py:154"
 ]
 },
 "Jun": {
 "part": "journey",
 "fmt": false,
 "at": [
-"app/i18n.py:142"
+"app/i18n.py:154"
 ]
 },
 "Mar": {
 "part": "journey",
 "fmt": false,
 "at": [
-"app/i18n.py:142"
+"app/i18n.py:154"
 ]
 },
 "May": {
 "part": "journey",
 "fmt": false,
 "at": [
-"app/i18n.py:142"
+"app/i18n.py:154"
 ]
 },
 "Nov": {
 "part": "journey",
 "fmt": false,
 "at": [
-"app/i18n.py:142"
+"app/i18n.py:154"
 ]
 },
 "Oct": {
 "part": "journey",
 "fmt": false,
 "at": [
-"app/i18n.py:142"
+"app/i18n.py:154"
 ]
 },
 "Sep": {
 "part": "journey",
 "fmt": false,
 "at": [
-"app/i18n.py:142"
+"app/i18n.py:154"
 ]
 },
 "30 days": {
@@ -7871,36 +7871,36 @@
 "part": "member",
 "fmt": true,
 "at": [
-"app/services/storage.py:60"
+"app/services/storage.py:61"
 ]
 },
 "%(file)s is larger than %(mb)s MB.": {
 "part": "member",
 "fmt": true,
 "at": [
-"app/services/storage.py:36",
-"app/services/storage.py:62"
+"app/services/storage.py:37",
+"app/services/storage.py:63"
 ]
 },
 "%(file)s is not a PDF, JPG, PNG or WebP file.": {
 "part": "member",
 "fmt": true,
 "at": [
-"app/services/storage.py:39"
+"app/services/storage.py:40"
 ]
 },
 "%(file)s is not a PDF, a Word (.docx) file, or a JPG, PNG or WebP picture.": {
 "part": "member",
 "fmt": true,
 "at": [
-"app/services/storage.py:67"
+"app/services/storage.py:68"
 ]
 },
 "One of the files had no name.": {
 "part": "member",
 "fmt": true,
 "at": [
-"app/services/storage.py:56"
+"app/services/storage.py:57"
 ]
 },
 "100 to 300": {
@@ -12322,7 +12322,7 @@
 "partner_network.html:12"
 ]
 },
-"%(brand_name)s said yes. Reach them on WhatsApp at +%(whatsapp)s to bring the two families together.": {
+"%(brand_name)s said yes. Reach them on WhatsApp at %(whatsapp)s to bring the two families together.": {
 "part": "partner",
 "fmt": true,
 "at": [
@@ -12817,7 +12817,7 @@
 "partners.html:21"
 ]
 },
-"This becomes your link, for example /p/sharma-matches.": {
+"This becomes your link, for example %(link)s.": {
 "part": "partner",
 "fmt": true,
 "at": [

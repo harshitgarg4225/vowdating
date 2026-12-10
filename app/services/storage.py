@@ -4,6 +4,7 @@ import re
 import uuid
 
 from ..config import settings
+from .. import i18n
 from ..i18n import _
 from ..models import IncomeDocument
 
@@ -33,10 +34,10 @@ async def save_income_doc(db, profile, upload, kind: str):
     if not data:
         return None
     if len(data) > limit:
-        raise ValueError(_("%(file)s is larger than %(mb)s MB.", file=upload.filename, mb=settings.max_upload_mb))
+        raise ValueError(_("%(file)s is larger than %(mb)s MB.", file=i18n.ltr(upload.filename), mb=settings.max_upload_mb))
     ctype, ext = sniff(data[:16])
     if not ctype:
-        raise ValueError(_("%(file)s is not a PDF, JPG, PNG or WebP file.", file=upload.filename))
+        raise ValueError(_("%(file)s is not a PDF, JPG, PNG or WebP file.", file=i18n.ltr(upload.filename)))
     folder = os.path.join(settings.upload_dir, "income", profile.code)
     os.makedirs(folder, exist_ok=True)
     path = os.path.join(folder, uuid.uuid4().hex + ext)
@@ -57,14 +58,14 @@ async def save_biodata(upload, partner):
     limit = settings.max_upload_mb * 1024 * 1024
     data = await upload.read(limit + 1)
     if not data:
-        raise ValueError(_("%(file)s is empty.", file=name))
+        raise ValueError(_("%(file)s is empty.", file=i18n.ltr(name)))
     if len(data) > limit:
-        raise ValueError(_("%(file)s is larger than %(mb)s MB.", file=name, mb=settings.max_upload_mb))
+        raise ValueError(_("%(file)s is larger than %(mb)s MB.", file=i18n.ltr(name), mb=settings.max_upload_mb))
     ctype, ext = sniff(data[:16])
     if not ctype and data[:4] == b"PK\x03\x04" and b"word/document.xml" in data:
         ctype, ext = DOCX, ".docx"
     if not ctype:
-        raise ValueError(_("%(file)s is not a PDF, a Word (.docx) file, or a JPG, PNG or WebP picture.", file=name))
+        raise ValueError(_("%(file)s is not a PDF, a Word (.docx) file, or a JPG, PNG or WebP picture.", file=i18n.ltr(name)))
     folder = os.path.join(settings.upload_dir, "biodata", partner.slug)
     os.makedirs(folder, exist_ok=True)
     path = os.path.join(folder, uuid.uuid4().hex + ext)
