@@ -36,7 +36,7 @@ OWNER_T = {"setup.html", "summary.html"}
 JOURNEY_PY = {"app/onboarding.py", "app/prefs.py", "app/why.py", "app/routes/onboard.py", "app/routes/member.py", "app/routes/own.py",
               "app/membership.py", "app/text.py", "app/ui.py", "app/i18n.py"}
 PARTNER_PY = {"app/routes/partner.py", "app/routes/biodata.py", "app/dash.py", "app/tenancy.py", "app/services/wallet.py",
-              "app/services/ledger.py", "agents/biodata.py"}
+              "app/services/ledger.py", "agents/biodata.py", "app/visible.py"}
 # functions only the owner reaches, in a file other people use too
 OWNER_FUNCS = {"app/routes/auth.py": {"setup_page", "setup", "forgot_page", "forgot"}}
 # functions in the owner's dashboard that the matchmaker's dashboard uses too: their sentences are the partner's
@@ -57,6 +57,7 @@ DATA = {
     "app/routes/services.py": None,
     "app/routes/partner.py": None,
     "app/routes/biodata.py": None,
+    "app/visible.py": ["CHOICES", "EXPLAIN"],
 }
 SKIP_NAMES = {"TOP_CITIES", "CITIES", "ALIASES", "PALETTES", "EDU_RANK", "RANGES", "VEG", "SERVICE_VENDOR", "VENDOR_SERVICE", "FIELD",
               "SHOWN", "ESSENTIAL", "MORE", "ESSENTIAL_KEYS", "PACKS", "KEYS"}

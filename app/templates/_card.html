@@ -3,15 +3,17 @@
 
 {# One person, as another member or a partner sees them: photos and details, never the name or number.
    `tag` is a short label over the photo, such as "New today". `shut`: one of the member's free profiles, which shows
-   details only (membership.shut); no photo of it is sent to the page at all. #}
+   details only (membership.shut). `held`: their matchmaker shows them without photos (app/visible.py), which the card
+   works out for itself so that no page can forget it. Either way no photo is sent to the page at all. #}
 {% macro person_card(p, why='', blur=false, same=(), tag='', shut=false) %}
-{% set shut = shut and p.photos %}
+{% set held = p.photos and not sends_photos(p) %}
+{% set shut = shut and p.photos and not held %}
 <div class="shotwrap">
 <div class="gallery" tabindex="0" aria-label="{{ _('Photos') }}">
-{% if shut %}<div class="none"><span>{{ _('Photos locked') }}</span></div>{% else %}{% for ph in p.photos %}<img src="{{ photo_url(ph, 'blur' if blur else 'card') }}" alt="{{ _('Blurred photo') if blur else _('Photo %(n)s', n=loop.index) }}" loading="lazy">{% else %}<div class="none"><span>{{ _('Sample profile, no photos') if p.is_demo else _('No photos yet') }}</span></div>{% endfor %}{% endif %}
+{% if held %}<div class="none"><span>{{ _('Photos not shown') }}</span></div>{% elif shut %}<div class="none"><span>{{ _('Photos locked') }}</span></div>{% else %}{% for ph in p.photos %}<img src="{{ photo_url(ph, 'blur' if blur else 'card') }}" alt="{{ _('Blurred photo') if blur else _('Photo %(n)s', n=loop.index) }}" loading="lazy">{% else %}<div class="none"><span>{{ _('Sample profile, no photos') if p.is_demo else _('No photos yet') }}</span></div>{% endfor %}{% endif %}
 </div>
 {% if tag %}<span class="count fresh">{{ tag|t }}</span>{% endif %}
-{% if p.photos|length > 1 and not shut %}<span class="count">{% trans photos=p.photos|length %}{{ photos }} photos, swipe{% endtrans %}</span>{% endif %}
+{% if p.photos|length > 1 and not shut and not held %}<span class="count">{% trans photos=p.photos|length %}{{ photos }} photos, swipe{% endtrans %}</span>{% endif %}
 </div>
 <div class="who">
 <h3>{{ p.gender|t }}, {{ p.age }}</h3>
@@ -19,7 +21,7 @@
 </div>
 <div class="pick-body">
 {% if p.income_status == 'verified' or p.is_demo %}<p class="marks">{% if p.income_status == 'verified' %}{{ badge(_('Income verified'), 'good') }}{% endif %}{% if p.is_demo %}{{ badge(_('Sample profile'), 'muted') }}{% endif %}</p>{% endif %}
-{% if shut %}<p class="fine">{{ _('Free profiles show details only. Photos come with the ones you pay for.') }}</p>{% elif blur and p.photos %}<p class="fine">{{ _('Their photos are blurred until you add yours.') }}</p>{% endif %}
+{% if held %}<p class="fine">{{ _('Their photos are not shown here. Ask for them when you are introduced.') }}</p>{% elif shut %}<p class="fine">{{ _('Free profiles show details only. Photos come with the ones you pay for.') }}</p>{% elif blur and p.photos %}<p class="fine">{{ _('Their photos are blurred until you add yours.') }}</p>{% endif %}
 {% set said = why_lines(why) %}{% if said %}<div class="why"><b>{{ _('Why we picked them') }}</b>{% for line in said %}<span>{{ line|t }}</span>{% endfor %}</div>{% endif %}
 {% if same %}<ul class="same" aria-label="{{ _('You answered the same') }}">{% for question, choice in same %}<li>{% trans choice=choice|t %}You both said <b>{{ choice }}</b>{% endtrans %}</li>{% endfor %}</ul>{% endif %}
 <ul class="facts">{% for label, value in public_facts(p) %}<li><b>{{ label|t }}:</b> {{ value|tl }}</li>{% endfor %}</ul>

@@ -129,6 +129,9 @@ class Profile(Base):
     google_sub = S(40)                                    # set when they join through Google or connect it from their own page
     link_asked_at = Column(DateTime, nullable=True)       # they asked for their link again and it could not be sent by itself
     delete_asked_at = Column(DateTime, nullable=True)     # they asked to be deleted: hidden at once, erased by a person
+    # how far their matchmaker lets the profile go (app/visible.py): "" or photos | details | none. Empty in every row made
+    # before the choice existed, and for people who joined on their own: shown to everyone who fits, with photos
+    publish = S(10)
 
     # map pin: stored already rounded, never the exact spot
     lat = Column(Float, nullable=True); lng = Column(Float, nullable=True)
@@ -193,6 +196,7 @@ class Biodata(Base):
     fields = Column(Text, default="")                     # JSON: what was read off the file, already cleaned
     missing = S(120)                                      # essentials still needed, comma separated
     note = S(300)                                         # a line for the partner
+    publish = S(10)                                       # what the partner chose for this upload; the profile starts with it
     profile_id = Column(Integer, ForeignKey("profiles.id"), nullable=True)
     created_at = Column(DateTime, default=now)
     profile = relationship("Profile")
@@ -241,8 +245,11 @@ class VasEnquiry(Base):
     about = relationship("Profile", foreign_keys=[about_id])
 
 
+BOTH_SAID_YES = "Both said interested."        # the note on an introduction that two yeses made (routes/member.py)
+
+
 class IntroRequest(Base):
-    """Someone tapped a pin and asked to be introduced."""
+    """Someone tapped a pin and asked to be introduced, a broker asked for a client, or two members both said yes."""
     __tablename__ = "intro_requests"
     id = Column(Integer, primary_key=True)
     profile_id = Column(Integer, ForeignKey("profiles.id"), nullable=False, index=True)
@@ -251,7 +258,8 @@ class IntroRequest(Base):
     message = Column(Text, default="")
     status = Column(String(12), default="new")            # new | approved | declined | connected
     # partner_id above is the partner who looks after the person asked for (NULL = VOW). When one broker asks
-    # on behalf of a client, this is the broker who asked.
+    # on behalf of a client, this is the broker who asked; when two members both said yes, it is the matchmaker of
+    # the one whose yes came second, so both matchmakers find the match under Introductions.
     from_partner_id = Column(Integer, ForeignKey("partners.id"), nullable=True, index=True)
     created_at = Column(DateTime, default=now)
     profile = relationship("Profile")

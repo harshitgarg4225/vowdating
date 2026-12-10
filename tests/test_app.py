@@ -638,9 +638,11 @@ def test_partner_split_wallet_and_opening_profiles(client, db):
     karan = db.query(Profile).filter(Profile.full_name == "Karan Sharma").one()
     assert karan.partner_id == partner.id and karan.source == "partner"
 
-    # the network shows VOW's people without names; opening one needs approval and money
+    # the network shows VOW's people without names; opening one needs approval and money. Looking is free and shows every
+    # detail a member's card would, but no photo
     page = client.get(f"/partner/network?client={karan.id}").text
     assert "Woman" in page and "Asha" not in page and "Open for ₹50" in page
+    assert "Look for free" in page and "All details" in page and "/media/" not in page and asha.whatsapp[-10:] not in page
     assert client.get(f"/partner/network/{asha.id}").status_code == 404
     r = client.post(f"/partner/network/{asha.id}/open", follow_redirects=True)
     assert "once your page is approved" in r.text
@@ -752,7 +754,9 @@ def test_brokers_share_the_network_and_the_commission(client, db):
     assert f"/partner/network/{karan.id}/open" in gupta.get("/partner/network").text
     before = wallet.balance(db, sharma_p.id)
     r = sharma.post(f"/partner/network/{simran.id}/open", follow_redirects=True)
-    assert "A client of <b>Gupta Rishtey</b>" in r.text and "Simran" not in r.text and "9855555555" not in r.text
+    assert "A client of <b>Gupta Rishtey</b>" in r.text and "Simran" not in r.text and "9844444444" not in r.text   # never the client's own
+    assert "Message on WhatsApp" in r.text and "https://wa.me/919855555555?text=" in r.text and "+919855555555" in r.text
+    assert simran.code in r.text.split("wa.me/919855555555?text=")[1].split('"')[0]     # the first words name the profile, by its code
     assert wallet.balance(db, sharma_p.id) == before - 50 and wallet.balance(db, gupta_p.id) == 25 and wallet.earned(db, gupta_p.id) == 25
     opened = db.query(Unlock).filter(Unlock.partner_id == sharma_p.id, Unlock.profile_id == simran.id).one()
     assert (opened.price_inr, opened.owner_partner_id, opened.owner_share_inr) == (50, gupta_p.id, 25)
@@ -765,11 +769,14 @@ def test_brokers_share_the_network_and_the_commission(client, db):
     ask = db.query(IntroRequest).filter(IntroRequest.profile_id == simran.id).one()
     assert (ask.partner_id, ask.from_partner_id, ask.requester_code, ask.status) == (gupta_p.id, sharma_p.id, karan.code, "new")
     page = gupta.get("/partner/intros").text
-    assert "Sharma Matches" in page and "My client says yes" in page and "Karan" not in page and "9811111111" not in page
+    assert "Sharma Matches" in page and "My client says yes" in page and "Karan" not in page and "9822222222" not in page
+    assert "https://wa.me/919811111111?text=" in page and "+919811111111" in page       # the broker who asks can be messaged at once
     card = gupta.get(f"/partner/intros/{ask.id}").text
     assert "They want to meet " + simran.code in card and "Man, " in card and "Karan" not in card and "9822222222" not in card
-    assert sharma.get(f"/partner/intros/{ask.id}").status_code == 404                   # not his to answer
-    assert sharma.post(f"/partner/intros/{ask.id}", data={"status": "approved"}).status_code == 404
+    assert "A client of <b>Sharma Matches</b>" in card and "https://wa.me/919811111111?text=" in card
+    assert sharma.get(f"/partner/intros/{ask.id}").status_code == 404                   # the asker sees no card until the other side says yes
+    assert sharma.post(f"/partner/intros/{ask.id}", data={"status": "approved"}).status_code == 404     # not his to answer
+    assert sharma.post(f"/partner/intros/{ask.id}", data={"status": "connected"}, follow_redirects=True).text.count("already moved on") == 1
     r = gupta.post(f"/partner/intros/{ask.id}", data={"status": "approved"}, follow_redirects=True)
     assert "can now see each other" in r.text and "+919811111111" in r.text              # Sharma's business WhatsApp
     assert "+919855555555" in sharma.get("/partner/intros").text and "+919855555555" in sharma.get(f"/partner/network/{simran.id}").text
@@ -951,6 +958,173 @@ def test_biodatas_become_profiles(db, monkeypatch):
     assert code.headers["content-type"] == "image/png" and code.content[:8] == b"\x89PNG\r\n\x1a\n" and "attachment" in code.headers["content-disposition"]
     assert TestClient(app).get("/partner/sell", follow_redirects=False).status_code in (302, 303, 401)
     g.post("/logout")
+
+
+def test_a_matchmaker_chooses_how_far_each_client_goes(client, db):
+    """With photos, without photos, or not on the app: the matchmaker's choice for each client is obeyed on every page.
+    Brokers see every profile's details either way and reach each other on WhatsApp, and a match two yeses made shows
+    for both of them."""
+    from agents import recommender
+    from app import visible
+    sharma_p = db.query(Partner).filter(Partner.slug == "sharma-matches").one()
+    gupta_p = db.query(Partner).filter(Partner.slug == "gupta-rishtey").one()
+    karan = db.query(Profile).filter(Profile.full_name == "Karan Sharma").one()
+    simran = db.query(Profile).filter(Profile.full_name == "Simran Gupta").one()
+    karan.status = simran.status = "active"
+    db.add(Photo(profile_id=simran.id, position=0, path="/nowhere/simran"))
+    db.commit()
+    sharma, gupta = TestClient(app), TestClient(app)
+    sharma.post("/login", data={"email": "sharma@example.com", "password": "partner-password"})
+    gupta.post("/login", data={"email": "gupta@example.com", "password": "another-password"})
+    vik = make(db, "Vik Fresh", "Man", "919700000011")                      # two members who joined on their own and fit Simran
+    nav = make(db, "Nav Fresh", "Man", "919700000012")
+    nav.plan_kind, nav.plan_until = "half_yearly", track.today() + timedelta(days=30)   # on a plan, so photos are his to see
+    old = Pick(viewer_id=nav.id, candidate_id=simran.id, day=track.today(), source="scroll")     # Nav has her in his list already
+    db.add(old)
+    db.commit()
+
+    # as it was before the choice existed: on the app, with photos. Her matchmaker's page says so and offers the three choices
+    assert simran.publish == "photos" and visible.choice(simran) == "photos" and visible.sends_photos(simran) and visible.on_app(karan)
+    page = gupta.get(f"/partner/clients/{simran.id}").text
+    assert "Who sees them" in page and page.count('name="publish"') == 3 and 'value="photos" checked' in page
+    assert "With photos" in gupta.get("/partner/clients").text and "Three ways to add a client" in gupta.get("/partner/clients").text
+    assert "/media/" in sharma.get(f"/partner/network/{simran.id}").text               # Sharma opened her earlier
+    assert simran.id in {c.id for c in recommender.candidates(db, vik, anywhere=True)}
+    assert f"pick-{old.id}" in client.get(f"/me/{nav.token}/explore").text and "/media/" in client.get(f"/me/{nav.token}/profile/{old.id}").text
+
+    # without photos: the same people see her details, and no photo of her is sent to any page but her own and her matchmaker's
+    r = gupta.post(f"/partner/clients/{simran.id}/publish", data={"publish": "details"}, follow_redirects=True)
+    db.refresh(simran)
+    assert simran.publish == "details" and "is shown without photos" in r.text and 'value="details" checked' in r.text
+    assert "/media/" in r.text                                                          # her own matchmaker still sees them
+    page = sharma.get(f"/partner/network/{simran.id}").text
+    assert "/media/" not in page and "Photos not shown" in page and "without photos, for them to say yes or no" in page
+    assert "Photos with their broker" in sharma.get("/partner/network").text
+    page = client.get(f"/me/{nav.token}/profile/{old.id}").text
+    assert "/media/" not in page and "Their photos are not shown here" in page and "Free profiles show details only" not in page
+    assert simran.id in {c.id for c in recommender.candidates(db, vik, anywhere=True)}  # still someone a member comes across
+    assert "shows your profile to others without your photos" in client.get(f"/me/{simran.token}/you").text
+    r = sharma.post(f"/partner/show/{simran.id}", data={"client_id": str(karan.id)}, follow_redirects=True)
+    assert "page, without photos" in r.text
+    # a place a member paid for comes with photos, so once his free profiles are used up, and he is not on a plan, she is
+    # not put there. On a plan he sees everyone
+    free = rates.get(db, "free_scroll")
+    rates.put(db, "free_scroll", 1)
+    db.add(Pick(viewer_id=vik.id, candidate_id=karan.id, day=track.today(), source="pick", action="pass"))      # his one free profile, used
+    db.commit()
+    assert simran.id not in {c.id for c in recommender.candidates(db, vik, anywhere=True)}
+    vik.plan_kind, vik.plan_until = "half_yearly", track.today() + timedelta(days=30)
+    assert simran.id in {c.id for c in recommender.candidates(db, vik, anywhere=True)}
+    vik.plan_kind, vik.plan_until = "", None
+    db.query(Pick).filter(Pick.viewer_id == vik.id).delete()
+    db.commit()
+    rates.put(db, "free_scroll", free)
+    with_photos = recommender.rate(vik, simran, set())[0]
+    simran.publish = "photos"
+    assert recommender.rate(vik, simran, set())[0] == with_photos + 3                   # photos that are held back count as none
+    simran.publish = "details"
+    db.commit()
+
+    # not on the app: no member comes across her, on a list, the map, a city page or her public card. Brokers still see the details
+    r = gupta.post(f"/partner/clients/{simran.id}/publish", data={"publish": "none"}, follow_redirects=True)
+    db.refresh(simran)
+    assert simran.publish == "none" and "is not on the app" in r.text and "Not on the app" in gupta.get("/partner/clients").text
+    assert simran.id not in {c.id for c in recommender.candidates(db, vik, anywhere=True)}
+    assert f"pick-{old.id}" not in client.get(f"/me/{nav.token}/explore").text          # gone from a list she was already in
+    # an old link to her page, or a yes sent from a page left open, leads back to his own page and changes nothing
+    r = client.get(f"/me/{nav.token}/profile/{old.id}", follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"].endswith(f"/me/{nav.token}")
+    r = client.post(f"/me/{nav.token}/pick/{old.id}", data={"action": "interested"}, follow_redirects=False)
+    db.refresh(old)
+    assert r.status_code == 303 and old.action == ""
+    assert simran.code not in client.get("/api/pins").text and simran.code not in client.get(f"/me/{vik.token}/map").text
+    assert client.get(f"/intro/{simran.code}").status_code == 404 and simran.code not in client.get("/singles/patiala").text
+    assert "keeps your profile off the app" in client.get(f"/me/{simran.token}/you").text
+    assert f"/intro/{simran.code}" not in client.get(f"/me/{simran.token}/you").text
+    page = sharma.get("/partner/network").text
+    assert "Not on the app" in page and "Their broker shows this client personally" in page
+    page = sharma.get(f"/partner/network/{simran.id}").text
+    assert "keeps this client off the app" in page and f'action="/partner/show/{simran.id}"' not in page and "wa.me/919855555555" in page
+    r = sharma.post(f"/partner/show/{simran.id}", data={"client_id": str(karan.id)}, follow_redirects=True)
+    assert "cannot go on your client" in r.text
+    # her own yes is the one way round it: the person she says yes to sees her details, without photos, and can answer
+    db.add(Pick(viewer_id=simran.id, candidate_id=vik.id, day=track.today(), source="pick", action="interested", acted_at=now()))
+    db.commit()
+    assert simran.id in {c.id for _, c in recommender.ranked(db, vik, use_llm=False)}
+    page = client.get(f"/me/{vik.token}").text
+    hers = db.query(Pick).filter(Pick.viewer_id == vik.id, Pick.candidate_id == simran.id).one()
+    assert f"pick-{hers.id}" in page and "Simran" not in page
+
+    # a broker's choice for a new client is made where the client is added: the form, and an upload
+    data = {**ASHA, "full_name": "Pooja Gupta", "whatsapp": "9844444455", "consent": "1", "publish": "none"}
+    assert 'name="publish"' in gupta.get("/partner/clients/new").text
+    assert gupta.post("/partner/clients/new", data=data, follow_redirects=False).status_code == 303
+    assert db.query(Profile).filter(Profile.full_name == "Pooja Gupta").one().publish == "none"
+    lata = text_pdf(["Name : Lata Sood", "Gender : Female", "DOB : 02/02/1996", "City : Patiala"])
+    assert 'name="publish"' in gupta.get("/partner/biodatas").text
+    gupta.post("/partner/biodatas", data={"consent": "1", "publish": "details"}, files=[("files", ("lata.pdf", io.BytesIO(lata), "application/pdf"))])
+    assert db.query(Profile).filter(Profile.full_name == "Lata Sood").one().publish == "details"
+    assert db.query(Profile).filter(Profile.full_name == "Vik Fresh").one().publish in (None, "")   # nobody chooses for someone who joined alone
+
+    # two brokers' clients both say yes: it shows under Introductions for both brokers, each with the other's WhatsApp, and
+    # either can say they have been introduced. Neither sees a name or a client's number.
+    meera, arjun = make(db, "Meera Chosen", "Woman", "919700000013"), make(db, "Arjun Chosen", "Man", "919700000014")
+    meera.partner_id, arjun.partner_id = gupta_p.id, sharma_p.id
+    db.add(Pick(viewer_id=arjun.id, candidate_id=meera.id, day=track.today(), source="pick", action="interested", acted_at=now()))
+    mine = Pick(viewer_id=meera.id, candidate_id=arjun.id, day=track.today(), source="pick")
+    db.add(mine)
+    db.commit()
+    sent = db.query(WhatsAppMessage).filter(WhatsAppMessage.template == "broker_match").count()
+    client.post(f"/me/{meera.token}/pick/{mine.id}", data={"action": "interested"})
+    match = db.query(IntroRequest).filter(IntroRequest.profile_id == arjun.id, IntroRequest.requester_code == meera.code).one()
+    assert (match.partner_id, match.from_partner_id, match.status) == (sharma_p.id, gupta_p.id, "approved")
+    assert db.query(WhatsAppMessage).filter(WhatsAppMessage.template == "broker_match").count() == sent + 2
+    his, hers_ = sharma.get("/partner/intros").text, gupta.get("/partner/intros").text
+    assert "Both said yes." in his and "wa.me/919855555555" in his and "We have introduced them" in his and "Meera" not in his
+    assert "Both said yes." in hers_ and "wa.me/919811111111" in hers_ and "We have introduced them" in hers_ and "Arjun" not in hers_
+    assert "919700000013" not in his and "919700000014" not in hers_
+    assert "Both said yes, to introduce" in gupta.get("/partner").text
+    card = gupta.get(f"/partner/intros/{match.id}").text                                # the asking side sees the other person's card now
+    assert "Your client Meera Chosen and this person both said yes." in card and "Arjun" not in card and "wa.me/919811111111" in card
+    card = sharma.get(f"/partner/intros/{match.id}").text
+    assert "Your client Arjun Chosen and this person both said yes." in card and "Meera" not in card and "My client says yes" not in card
+    assert gupta.post(f"/partner/intros/{match.id}", data={"status": "declined"}).status_code == 404       # only his own broker answers for him
+    assert "Marked as introduced" in gupta.post(f"/partner/intros/{match.id}", data={"status": "connected"}, follow_redirects=True).text
+    db.refresh(match)
+    assert match.status == "connected"
+
+    # what a client pays and what is left with the matchmaker shows beside each price, with VOW's own price to price from
+    gupta.post("/partner/plans", data={"price_per_profile": "200", "active_per_profile": "1", "price_half_yearly": "2500", "active_half_yearly": "1"})
+    page = gupta.get("/partner/plans").text
+    assert "Sold 5 at a time: a client pays ₹1,000. You keep ₹600 and VOW's share is ₹400." in page
+    assert "A client pays ₹2,500. You keep ₹1,500 and VOW's share is ₹1,000." in page and "What it costs you" in page
+    assert "a client pays {pay}. You keep {keep}" in page                                # the same sentence, for the script to fill as they type
+    assert "own price for this is ₹30" in page and "own price for this is ₹999" in page           # what VOW charges, to price from
+    assert "Type a price to see what you keep." in page and page.count("own price for this is") == 2    # 12 months: priced by neither
+    gupta.post("/partner/plans", data={"price_half_yearly": "2500", "active_half_yearly": "1"})         # as the selling test left them
+
+    # a person to message at VOW: nothing is shown until the owner gives a number, then partners and direct members see it
+    asha = db.query(Profile).filter(Profile.full_name == "Asha Verma").one()
+    assert "Message VOW on WhatsApp" not in gupta.get("/partner").text and "Message us on WhatsApp" not in client.get(f"/me/{asha.token}/you").text
+    assert "wa.me/919855555555" in client.get(f"/me/{meera.token}/you").text            # a broker's client is given their broker
+    client.post("/login", data=ADMIN)
+    assert "10-digit" in client.post("/admin/rates/contact", data={"contact_whatsapp": "12345"}, follow_redirects=True).text
+    client.post("/admin/rates/contact", data={"contact_whatsapp": "98111 00000"})
+    assert rates.text(db, "contact_whatsapp") == "919811100000"
+    assert "broker's choice for who sees them: Not on the app" in client.get(f"/admin/profiles/{simran.id}").text
+    client.post("/logout")
+    assert "wa.me/919811100000" in gupta.get("/partner").text and "Message VOW on WhatsApp" in gupta.get("/partner").text
+    assert "wa.me/919811100000" in client.get(f"/me/{asha.token}/you").text and "wa.me/919811100000" not in client.get(f"/me/{meera.token}/you").text
+    assert "wa.me/919811100000?text=" in sharma.get(f"/partner/network/{asha.id}").text  # Asha joined VOW directly, so VOW is who to talk to
+    rates.put_text(db, "contact_whatsapp", "")
+
+    # put things back for the tests that follow
+    for c in (sharma, gupta):
+        c.post("/logout")
+    for p in (vik, nav, meera, arjun):
+        p.status = "paused"
+    simran.publish, karan.status, simran.status = "photos", "new", "paused"
+    db.commit()
 
 
 def test_wedding_services_from_a_tap_to_booked(client, db):
@@ -1928,6 +2102,22 @@ def test_the_matchmakers_side_in_their_own_language(db):
             left = sorted({htmllib.unescape(x).strip() for x in said} & english)
             assert not left, f"{path} read in {code} still says in English: {left}"
             pages[code, path] = r.text
+    # the other matchmaker's side of the same things: a profile he opened (a broker's client, and someone who joined VOW
+    # alone), his introductions, and the card of the person his client and another said yes to
+    other = TestClient(app)
+    other.post("/login", data={"email": "sharma@example.com", "password": "partner-password"})
+    asha = db.query(Profile).filter(Profile.full_name == "Asha Verma").one()
+    both = db.query(IntroRequest).filter(IntroRequest.message == "Both said interested.", IntroRequest.from_partner_id.isnot(None)).first()
+    his = [f"/partner/network/{simran.id}", f"/partner/network/{asha.id}", "/partner/intros", "/partner/network", f"/partner/intros/{both.id}"]
+    for code in spoken:
+        for path in his:
+            r = other.get(path + "?lang=" + code)
+            assert r.status_code == 200, (code, path, r.status_code)
+            body = re.sub(r"<(script|style|svg)\b.*?</\1>", " ", r.text, flags=re.S)
+            said = set(re.split(r"<[^>]+>", body)) | set(re.findall(r'(?:placeholder|aria-label|data-label|title|alt)="([^"]*)"', body))
+            left = sorted({htmllib.unescape(x).strip() for x in said} & english)
+            assert not left, f"{path} read in {code} by the other matchmaker still says in English: {left}"
+    assert g.get(f"/partner/intros/{both.id}?lang=ta").status_code == 200
     hi, pa = (lambda path: pages["hi", path]), (lambda path: pages["pa", path])
     typed = hi(f"/partner/biodatas/{scan.id}")
     assert "AI चालू हुए बिना फ़ोटो या स्कैन नहीं पढ़ा जा सकता" in typed and "महिला या पुरुष" in typed and "(160 cm)" in typed
@@ -1935,9 +2125,11 @@ def test_the_matchmakers_side_in_their_own_language(db):
     db.commit()
     assert "एक नज़र में" in hi("/partner") and "आपके क्लाइंट" in hi("/partner/clients") and "ਪ੍ਰੋਫ਼ਾਈਲਾਂ ਲੱਭੋ" in pa("/partner/network")
     assert "अगर आप पार्टनर हैं" in hi("/forgot") and "ਜੇ ਤੁਸੀਂ ਪਾਰਟਨਰ ਹੋ" in pa("/forgot") and "If you run this site" not in hi("/forgot")
-    # a status is stored in English and compared in English; the badge says it in the reader's language
-    assert '<span class="badge warn">नया</span>' in hi("/partner/clients") and ">new</span>" not in hi("/partner/clients")
-    assert '<span class="badge warn">ਨਵਾਂ</span>' in pa("/partner/clients")
+    # a status is stored in English and compared in English; the badge says it in the reader's language, and to a
+    # matchmaker "new" is said as what it means for their client: VOW is still looking at the profile
+    assert '<span class="badge warn">जाँच चल रही है</span>' in hi("/partner/clients") and ">new</span>" not in hi("/partner/clients")
+    assert '<span class="badge warn">ਜਾਂਚ ਚੱਲ ਰਹੀ ਹੈ</span>' in pa("/partner/clients") and "Being reviewed" not in pa("/partner/clients")
+    assert "फ़ोटो के साथ" in hi("/partner/clients") and "इन्हें कौन देखता है" in hi(f"/partner/clients/{simran.id}")
     # a note the machine wrote into the ledger in English is said in Hindi, with the other matchmaker's name left alone
     assert "Sharma Matches ने आपके क्लाइंट" in hi("/partner/wallet") and "opened your client" not in hi("/partner/wallet")
     assert "Sharma Matches ਨੇ ਤੁਹਾਡੇ ਕਲਾਇੰਟ" in pa("/partner/wallet")

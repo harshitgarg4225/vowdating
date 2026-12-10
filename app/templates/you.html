@@ -33,6 +33,8 @@
 <div class="card stack">
 <div class="meter" role="progressbar" aria-valuenow="{{ percent }}" aria-valuemin="0" aria-valuemax="100" aria-label="{{ _('How complete your profile is') }}"><span style="width:{{ percent }}%"></span></div>
 <p>{% trans %}Your profile is <b>{{ percent }}%</b> complete.{% endtrans %} {% if not m.photos %}{{ _('Add your photos to see theirs and to be shown to others.') }}{% elif todo %}{{ _("Each answer is one tap and sharpens tomorrow's picks.") }}{% else %}{{ _('Nothing left to answer.') }}{% endif %}</p>
+{% if m.partner_id and not on_app(m) %}<p class="fine">{{ _('Your matchmaker keeps your profile off the app and shows it to people for you.') }}</p>
+{% elif m.partner_id and not sends_photos(m) %}<p class="fine">{{ _('Your matchmaker shows your profile to others without your photos.') }}</p>{% endif %}
 {% if not m.photos or todo or (m.income_status == 'unverified' and not m.documents) %}<div><a class="btn small" href="{{ brand.base }}/start/next">{{ _('Add photos') if not m.photos else _('Answer the next question') if todo else _('Add income proof') }}</a></div>{% endif %}
 </div>
 <div class="rows" style="margin-top:10px">
@@ -48,8 +50,11 @@
 <a href="{{ here }}/services"><span><b>{{ _('Wedding services') }}</b>{% if requests %}{% trans count=requests %}{{ count }} request in progress{% pluralize %}{{ count }} requests in progress{% endtrans %}{% else %}{{ _('Kundli matching, pandits, music and more') }}{% endif %}</span>{{ icon('arrow', 18) }}</a>
 {% if m.google_sub %}<a href="{{ brand.base }}/signin"><span><b>{{ _('Google is connected') }}</b>{{ _('Continue with Google opens this profile on any phone') }}</span>{{ icon('check', 18) }}</a>
 {% elif google %}<a href="/auth/google?intent=connect-member&amp;base={{ brand.base }}"><span><b>{{ _('Connect Google') }}</b>{{ _('Open your profile on any phone, even without this link') }}</span>{{ icon('arrow', 18) }}</a>{% endif %}
-<a href="{{ brand.base }}/intro/{{ m.code }}"><span><b>{{ _('How others see me') }}</b>{{ _('The card with no name, photo or number, safe to show family') }}</span>{{ icon('arrow', 18) }}</a>
+{% if on_app(m) %}<a href="{{ brand.base }}/intro/{{ m.code }}"><span><b>{{ _('How others see me') }}</b>{{ _('The card with no name, photo or number, safe to show family') }}</span>{{ icon('arrow', 18) }}</a>{% endif %}
 <a href="{{ brand.base }}/privacy"><span><b>{{ _('How we handle your details') }}</b></span>{{ icon('arrow', 18) }}</a>
+{# a person to write to: their own matchmaker when they came through one, otherwise VOW, once it has given a number #}
+{% set help = m.partner.whatsapp if m.partner_id and m.partner.status == 'active' else vow_contact() %}
+{% if help %}<a href="{{ wa_link(help) }}" target="_blank" rel="noopener noreferrer"><span><b>{{ _('Message us on WhatsApp') }}</b>{{ _('A person reads it and writes back') }}</span>{{ icon('arrow', 18) }}</a>{% endif %}
 <a href="{{ here }}/leave"><span><b>{{ _('Take a break, or leave') }}</b>{{ _('You asked us to delete your profile') if m.delete_asked_at else _('Pause your profile, or ask us to delete it') }}</span>{{ icon('arrow', 18) }}</a>
 </div>
 <p class="fine note">{{ _('This page is your login. Keep the link, or save it to your home screen.') }}</p>

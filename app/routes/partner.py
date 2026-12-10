@@ -5,16 +5,20 @@ The partner sets any price for their clients. Of what they collect, VOW's share 
 from their wallet.
 
 The network is everyone active who is not their own client: people VOW onboarded and other brokers'
-clients. Brokers, and only brokers, see which is which. Opening another broker's client pays that broker
-a share of the price; asking for an introduction goes to that broker; and a sale can be recorded as
-shared with them (services/ledger.py). All the numbers are set in the admin dashboard under Prices and limits.
+clients. Brokers, and only brokers, see which is which. Looking is free and shows every detail but the name,
+the number and the photos. Opening a profile (unlock_price_inr) adds the photos, when the client's own broker
+lets them be shown, and says which broker looks after the person, with that broker's WhatsApp. Opening another
+broker's client pays that broker a share of the price. A broker chooses for each client how far the profile
+goes (app/visible.py). When two brokers' clients match they settle the commission between themselves; no sale
+is shared through VOW. All the numbers are set in the admin dashboard under Prices and limits.
 """
 import re
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse, Response
+from sqlalchemy import func
 
-from .. import choices, i18n, seed, track
+from .. import choices, i18n, seed, track, visible
 from ..config import settings
 from ..dash import F, act, as_int, form, page, row, table
 from ..db import get_db
@@ -22,13 +26,14 @@ from ..i18n import N_, _
 from markupsafe import Markup, escape
 
 from .. import membership
-from ..models import Biodata, IntroRequest, Partner, Payment, Pick, Plan, PlanRequest, Profile, Unlock, WalletEntry, WalletTopup, now
+from ..models import (BOTH_SAID_YES, Biodata, IntroRequest, Partner, Payment, Pick, Plan, PlanRequest, Profile, Unlock, WalletEntry,
+                      WalletTopup, now)
 from ..security import partner_required
 from ..services import ledger, qr, rates, wallet, whatsapp
 from ..tenancy import HEX, INK, WASH, Brand, look, resolve_brand
-from ..ui import badge, dt, flash, inr, lines, link, render
-from .admin import (UPI, decide_request, due, edit_page, edit_save, plan_fields, read_sale, request_rows, save_plans, split_rows,
-                    start_from_sale, total)
+from ..ui import badge, dt, flash, inr, lines, link, render, vow_contact, wa_link
+from .admin import (UPI, decide_request, due, edit_page, edit_save, read_sale, request_rows, save_plans, split_rows, start_from_sale,
+                    total)
 from .public import create_profile
 
 router = APIRouter(prefix="/partner", include_in_schema=False)
@@ -74,13 +79,27 @@ def overview(request: Request, db=Depends(get_db), user=Depends(partner_required
              (_("Due to VOW"), inr(due(db, p.id)), "/partner/sales"),
              (_("Introductions to answer"),
               db.query(IntroRequest).filter(IntroRequest.partner_id == p.id, IntroRequest.status == "new").count(), "/partner/intros"),
+             (_("Both said yes, to introduce"), db.query(IntroRequest).filter(
+                 (IntroRequest.partner_id == p.id) | (IntroRequest.from_partner_id == p.id), IntroRequest.status == "approved").count(),
+              "/partner/intros"),
              (_("Plan requests to confirm"),
               db.query(PlanRequest).filter(PlanRequest.partner_id == p.id, PlanRequest.status == "new").count(), "/partner/requests"),
              (_("Wallet balance"), inr(wallet.balance(db, p.id)), "/partner/wallet"),
              (_("Network profiles opened"), db.query(Unlock).filter(Unlock.partner_id == p.id).count(), "/partner/network")]
     notice = {"pending": _("Your application is being reviewed. Set up your brand and prices now; your page goes live once approved."),
               "suspended": _("Your page is paused. Message us to sort it out.")}.get(p.status, "")
-    return page(request, user, p.brand_name, tiles=tiles, notice=notice, steps=[] if all(s[0] for s in steps) else steps,
+    setting_up = not all(s[0] for s in steps)
+    # the whole job in four lines, for as long as they are new to it: until the first sale is recorded
+    new_here = setting_up or not db.query(Payment).filter(Payment.partner_id == p.id).count()
+    guide = [Markup(_('<b><a href="/partner/clients">Add your clients.</a></b> Upload their biodatas, send them your link, or fill '
+                      'the form for them.')),
+             Markup(_('<b><a href="/partner/network">Find people for them.</a></b> Look through the whole network for free, and '
+                      'open the ones worth it.')),
+             Markup(_('<b><a href="/partner/intros">Show them, and talk to the other broker.</a></b> Put a profile on your '
+                      "client's page, or message the broker who looks after that person.")),
+             Markup(_('<b><a href="/partner/sell">Get paid.</a></b> Your client buys from you on their own page and pays you by UPI. '
+                      'You keep %(keep)s%% of it.', keep=100 - share))]
+    return page(request, user, p.brand_name, tiles=tiles, notice=notice, steps=steps if setting_up else [], guide=guide if new_here else [],
                 intro=lines(_("Your page: %(link)s", link=f"{settings.public_url}/p/{p.slug}"),
                             _("Clients who join through it are yours. Charge them what you like: you keep %(keep)s%% and VOW's share "
                               "is %(share)s%%.", keep=100 - share, share=share),
@@ -110,7 +129,7 @@ def brand(request: Request, db=Depends(get_db), user=Depends(partner_required)):
     fields = [F("brand_name", "Brand name", required=True, maxlength=80), F("tagline", "Tagline", maxlength=160),
               F("logo_text", "Logo letters", maxlength=4, help="Up to four letters, shown in your logo badge."),
               F("color_primary", "Main colour", "color"), F("color_accent", "Accent colour", "color"),
-              F("whatsapp", "WhatsApp number", "tel"), F("city", "City"),
+              F("whatsapp", "WhatsApp number", "tel", help="Your clients and other brokers message you here."), F("city", "City"),
               F("upi_id", "Your UPI ID", placeholder="yourname@bank", maxlength=80,
                 help="Where your clients pay you. Shown with a pay button when a client asks for one of your plans."),
               F("custom_domain", "Your own domain", placeholder="matches.yourname.in",
@@ -149,12 +168,19 @@ async def brand_save(request: Request, db=Depends(get_db), user=Depends(partner_
 
 @router.get("/plans")
 def plans(request: Request, db=Depends(get_db), user=Depends(partner_required)):
+    """Each thing a client can buy, with a box for its price and, beside it, what that price leaves with the partner."""
     seed.ensure_plans(db, user.partner_id)
-    fields, values = plan_fields(db.query(Plan).filter(Plan.partner_id == user.partner_id).all())
-    return page(request, user, "Your prices",
-                intro=_("What you charge your clients. Tick the plans you offer; they show on your page. Clients pay you "
-                        "directly; you keep %(keep)s%% of each sale.", keep=100 - terms(db)[0]),
-                forms=[form("", "/partner/plans", fields, "Save prices", values)])
+    share, price = terms(db)
+    mine = {pl.kind: pl for pl in db.query(Plan).filter(Plan.partner_id == user.partner_id)}
+    vow = {pl.kind: pl.price_inr for pl in db.query(Plan).filter(Plan.partner_id.is_(None), Plan.active.is_(True), Plan.price_inr > 0)}
+    pack = rates.get(db, "pack_size")
+    rows = []
+    for kind, label in choices.PLAN_KINDS:
+        pl = mine.get(kind)
+        rows.append(dict(kind=kind, label=label, price=pl.price_inr if pl and pl.price_inr is not None else "",
+                         active=bool(pl and pl.active), n=pack if kind == "per_profile" else 1, vow=vow.get(kind)))
+    return render(request, "partner_plans.html", user=user, title="Your prices", rows=rows, share=share, keep=100 - share,
+                  price=price, split=ledger.split, gives=membership.gives)
 
 
 @router.post("/plans")
@@ -184,8 +210,8 @@ def pitches(p, link, plans, free, per) -> list:
               "It takes about five minutes, one question at a time. You see your first %(free)s matching profiles free, and "
               "the ones we choose for you.", hello=hello, free=free) + "\n" + link),
            (_("To a client who has started but not finished"),
-            _("%(hello)s Your profile is half done. Add a photo and say what matters most to you, and your first five profiles "
-              "arrive tomorrow morning. It is two minutes from where you stopped.", hello=hello) + "\n" + link)]
+            _("%(hello)s Your profile is half done. Add a photo and say what matters most to you, and you see your first %(free)s "
+              "profiles straight away. It is two minutes from where you stopped.", hello=hello, free=free) + "\n" + link)]
     if plans:
         out.append((_("When their free profiles run out"),
                     _("%(hello)s You have seen your %(free)s free profiles. To see more, with photos, open your page and choose "
@@ -231,31 +257,44 @@ def sell_code(db=Depends(get_db), user=Depends(partner_required)):
 
 
 # ---------------------------------------------------------------- clients
+# what a client's status means to their matchmaker: nobody is shown a profile until VOW has looked at it
+CLIENT_STATUS = {"new": (N_("Being reviewed"), "warn"), "active": (N_("Live"), "good")}
+
+
+def state(c):
+    """A client's status as their matchmaker should read it."""
+    words, tone = CLIENT_STATUS.get(c.status, (c.status, None))
+    return badge(words, tone)
+
+
 @router.get("/clients")
 def clients(request: Request, db=Depends(get_db), user=Depends(partner_required)):
-    rows = [row([lines(link(f"/partner/clients/{c.id}", c.code), c.full_name), who(c), c.current_city,
-                 badge(c.income_status), badge(c.status), _("You added them") if c.source == "partner" else _("Your link"),
+    rows = [row([lines(link(f"/partner/clients/{c.id}", c.code), c.full_name), lines(who(c), c.current_city),
+                 badge(c.income_status), state(c), link(f"/partner/clients/{c.id}#shown", i18n.gettext(visible.LABEL[visible.choice(c)])),
+                 _("You added them") if c.source == "partner" else _("Your link"),
                  link(f"/partner/network?client={c.id}", _("Find matches")), dt(c.created_at)])
             for c in db.query(Profile).filter(Profile.partner_id == user.partner_id).order_by(Profile.id.desc())]
-    return page(request, user, "Your clients", links=[(_("Add a client"), "/partner/clients/new")],
-                intro=_("Or send clients your link and they answer a few questions themselves: %(link)s",
-                        link=f"{settings.public_url}/p/{user.partner.slug}/start"),
-                tables=[table("", ["Client", "Who", "City", "Income", "Status", "Came via", "Network", "Joined"], rows,
-                              "No clients yet. Add one, or share your page link.")])
+    link_ = f"{settings.public_url}/p/{user.partner.slug}/start"
+    return render(request, "partner_clients.html", user=user, title="Your clients", link=link_,
+                  per_day=rates.get(db, "biodata_per_day"), invite=pitches(user.partner, link_, [], rates.get(db, "free_scroll"), 0)[0][1],
+                  t=table("", ["Client", "Who", "Income", "Status", "Shown", "Came via", "Network", "Joined"], rows,
+                          "No clients yet. Add one, or share your page link."))
 
 
 @router.get("/clients/new")
 def client_new(request: Request, db=Depends(get_db), user=Depends(partner_required)):
     return render(request, "dash_client_new.html", user=user, title="Add a client", values={}, errors={},
-                  brand=resolve_brand(request, db, user.partner.slug, user))
+                  brand=resolve_brand(request, db, user.partner.slug, user), shown=visible.CHOICES, shown_explain=visible.EXPLAIN)
 
 
 @router.post("/clients/new")
 async def client_create(request: Request, db=Depends(get_db), user=Depends(partner_required)):
-    profile, again = await create_profile(db, await request.form(), partner_id=user.partner_id, user_id=user.id, source="partner")
+    form_ = await request.form()
+    profile, again = await create_profile(db, form_, partner_id=user.partner_id, user_id=user.id, source="partner")
     if again:
-        return render(request, "dash_client_new.html", status_code=422, user=user, title="Add a client",
-                      values=again[0], errors=again[1], brand=resolve_brand(request, db, user.partner.slug, user))
+        return render(request, "dash_client_new.html", status_code=422, user=user, title="Add a client", shown=visible.CHOICES,
+                      shown_explain=visible.EXPLAIN, values={**again[0], "publish": visible.clean(form_.get("publish"))}, errors=again[1],
+                      brand=resolve_brand(request, db, user.partner.slug, user))
     return back(request, "/clients", _("Added %(name)s. Their code is %(code)s.", name=profile.full_name, code=profile.code))
 
 
@@ -273,6 +312,7 @@ def client_view(pid: int, request: Request, db=Depends(get_db), user=Depends(par
                   wants=[_prefs.describe(c) for c in _prefs.load(p) if _prefs.is_set(c)],
                   regions=[_prefs.describe_region(r) for r in _prefs.regions(p)], base="/partner", a=membership.allowance(db, p),
                   biodata=db.query(Biodata).filter(Biodata.profile_id == p.id).first(), shown=shown,
+                  publish=visible.choice(p), publish_choices=visible.CHOICES, publish_explain=visible.EXPLAIN,
                   others=db.query(Profile).filter(Profile.partner_id == user.partner_id, Profile.id != p.id).order_by(Profile.full_name).all())
 
 
@@ -281,6 +321,18 @@ def own_client(db, pid, user):
     if not p or p.partner_id != user.partner_id:
         raise HTTPException(404)
     return p
+
+
+@router.post("/clients/{pid}/publish")
+async def client_publish(pid: int, request: Request, db=Depends(get_db), user=Depends(partner_required)):
+    """How far this client's profile goes: to members and brokers with photos, without photos, or not on the app."""
+    p = own_client(db, pid, user)
+    p.publish = visible.clean((await request.form()).get("publish"))
+    db.commit()
+    said = {"photos": _("Saved. %(name)s is shown with photos.", name=p.full_name),
+            "details": _("Saved. %(name)s is shown without photos.", name=p.full_name),
+            "none": _("Saved. %(name)s is not on the app. Other brokers still see the details and reach you.", name=p.full_name)}
+    return back(request, f"/clients/{pid}#shown", said[p.publish])
 
 
 @router.get("/clients/{pid}/edit")
@@ -294,9 +346,29 @@ async def client_edit_save(pid: int, request: Request, db=Depends(get_db), user=
 
 
 # ---------------------------------------------------------------- the VOW network: browse, open, request an intro
+def hello(me, code) -> str:
+    """The first words of a WhatsApp message from one matchmaker to another, or to VOW, about a profile."""
+    return _("Namaste. This is %(brand)s. I am writing about profile %(code)s on VOW.", brand=me.brand_name, code=code)
+
+
+def out(href, text):
+    """A link that leaves the dashboard (WhatsApp), so it opens beside it."""
+    return Markup('<a href="%s" target="_blank" rel="noopener noreferrer">%s</a>') % (href, text)
+
+
+def reach(me, broker, code):
+    """Who to talk to about a profile, for a table cell: the other matchmaker with their WhatsApp, or VOW."""
+    if broker:
+        return lines(broker.brand_name, out(wa_link(broker.whatsapp, hello(me, code)), _("Message on WhatsApp")) if broker.whatsapp else "",
+                     i18n.ltr("+" + broker.whatsapp) if broker.whatsapp else "")
+    number = vow_contact()
+    return lines("VOW", out(wa_link(number, hello(me, code)), _("Message on WhatsApp")) if number else "")
+
+
 def network_pool(db, partner_id):
-    """Everyone a partner can open: active, real, and not their own client. Another broker's clients are in it
-    only while that broker's page is live."""
+    """Everyone a partner can look at and open: active, real, and not their own client. Another broker's clients are
+    in it only while that broker's page is live, and they are in it whatever that broker chose to show members:
+    brokers see every profile."""
     live = [pid for (pid,) in db.query(Partner.id).filter(Partner.status == "active")]
     return db.query(Profile).filter(Profile.status == "active", Profile.is_demo.is_(False),
                                     (Profile.partner_id.is_(None)) | (Profile.partner_id.in_([x for x in live if x != partner_id] or [0])))
@@ -320,7 +392,7 @@ def network(request: Request, looking: str = "", city: str = "", client: int = 0
         if city.strip():
             people = [p for p in people if city.strip().lower() in p.current_city.lower()]
         cards = [(p, None, "") for p in sorted(people, key=lambda p: -p.id)]
-    return render(request, "partner_network.html", user=user, title="Find profiles", cards=cards[:120], mine=mine,
+    return render(request, "partner_network.html", user=user, title="Find profiles", cards=cards[:120], mine=mine, shows=visible.choice,
                   for_client=for_client, looking=looking, city=city, opened=wallet.unlocked_ids(db, user.partner_id),
                   free_open=bool(for_client and membership.plan_on(for_client)),
                   balance=wallet.balance(db, user.partner_id), spendable=wallet.spendable(db, user.partner), price=terms(db)[1],
@@ -335,23 +407,34 @@ async def network_open(pid: int, request: Request, db=Depends(get_db), user=Depe
     if user.partner.status != "active":
         return back(request, "/network", "You can open profiles once your page is approved.", "bad")
     client = db.get(Profile, as_int((await request.form()).get("client")) or 0)       # the client they are searching for, if any
+    client = client if client and client.partner_id == user.partner_id else None
     try:
-        wallet.unlock(db, user.partner, p, user.id, free=bool(client and client.partner_id == user.partner_id and membership.plan_on(client)))
+        wallet.unlock(db, user.partner, p, user.id, free=bool(client and membership.plan_on(client)))
     except ValueError as exc:
         return back(request, "/wallet", str(exc), "bad")
-    return back(request, f"/network/{pid}")
+    return back(request, f"/network/{pid}" + (f"?client={client.id}" if client else ""))
+
+
+def talk(me, p) -> dict:
+    """Who to message about this profile, for the page that shows it: its own broker, or VOW for someone who joined alone.
+    -> name, the number as it is dialled, and a link that opens WhatsApp with the first words typed."""
+    owner = p.partner if p.partner_id else None
+    number = (owner.whatsapp if owner else vow_contact()) or ""
+    return dict(owner=owner, name=owner.brand_name if owner else "VOW", number=number,
+                link=wa_link(number, hello(me, p.code)) if number else "")
 
 
 @router.get("/network/{pid}")
-def network_view(pid: int, request: Request, db=Depends(get_db), user=Depends(partner_required)):
+def network_view(pid: int, request: Request, client: int = 0, db=Depends(get_db), user=Depends(partner_required)):
     p = db.get(Profile, pid)
     if not p or pid not in wallet.unlocked_ids(db, user.partner_id):
         raise HTTPException(404)
     mine = db.query(Profile).filter(Profile.partner_id == user.partner_id).order_by(Profile.full_name).all()
-    asked = db.query(IntroRequest).filter(IntroRequest.profile_id == p.id, IntroRequest.from_partner_id == user.partner_id).order_by(
-        IntroRequest.id.desc()).first()
+    asked = db.query(IntroRequest).filter(IntroRequest.profile_id == p.id, IntroRequest.from_partner_id == user.partner_id,
+                                          IntroRequest.message != BOTH_SAID_YES).order_by(IntroRequest.id.desc()).first()
     return render(request, "partner_profile.html", user=user, title=_("Profile %(code)s", code=p.code), p=p, mine=mine, asked=asked,
-                  owner=p.partner if p.partner_id else None)
+                  owner=p.partner if p.partner_id else None, talk=talk(user.partner, p), shows=visible.choice(p),
+                  for_client=next((c for c in mine if c.id == client), None))
 
 
 @router.post("/network/{pid}/intro")
@@ -380,8 +463,9 @@ async def network_intro(pid: int, request: Request, db=Depends(get_db), user=Dep
 @router.post("/show/{pid}")
 async def show_to_client(pid: int, request: Request, db=Depends(get_db), user=Depends(partner_required)):
     """Put a person on a client's own page: one the matchmaker has opened in the network, or another client of theirs.
-    The client sees them with photos and says yes or no. It does not use up the profiles the client may see for
-    themselves, and nobody is shown who has not been reviewed."""
+    The client sees them, with photos unless the person's own broker holds those back, and says yes or no. It does not
+    use up the profiles the client may see for themselves. Nobody is shown who has not been reviewed, and another
+    broker's client who is kept off the app cannot be put there at all: that is for the two brokers to talk about."""
     p = db.get(Profile, pid)
     own = bool(p and p.partner_id == user.partner_id)
     if not p or not (own or pid in wallet.unlocked_ids(db, user.partner_id)):
@@ -392,13 +476,18 @@ async def show_to_client(pid: int, request: Request, db=Depends(get_db), user=De
         return back(request, here, "Pick which client this is for.", "bad")
     if p.status != "active":
         return back(request, here, _("This profile is still being reviewed. It can be shown once it is live."), "bad")
+    if not own and not visible.on_app(p):
+        return back(request, here, _("Their broker keeps this client off the app, so the profile cannot go on your client's page. "
+                                     "Talk to their broker on WhatsApp."), "bad")
     pick = db.query(Pick).filter(Pick.viewer_id == client.id, Pick.candidate_id == p.id).first()
     if pick:
         pick.source = "broker"                  # they had this person as one of their own picks: now with photos
     else:
         db.add(Pick(viewer_id=client.id, candidate_id=p.id, day=track.today(), source="broker"))
     db.commit()
-    return back(request, here, _("%(code)s is now on %(name)s's page, with photos.", code=p.code, name=client.full_name))
+    if visible.sends_photos(p):
+        return back(request, here, _("%(code)s is now on %(name)s's page, with photos.", code=p.code, name=client.full_name))
+    return back(request, here, _("%(code)s is now on %(name)s's page, without photos.", code=p.code, name=client.full_name))
 
 
 # ---------------------------------------------------------------- introductions: asked of their clients, and asked by them
@@ -415,31 +504,46 @@ def intro_summary(p) -> str:
 
 @router.get("/intros")
 def intros(request: Request, db=Depends(get_db), user=Depends(partner_required)):
-    me = user.partner_id
+    """Two lists. Asked of their clients: a broker, a member or a visitor wants to meet one of them. Asked by them: they
+    asked for someone. A match that two yeses made is in the list of whichever broker's client was said yes to first,
+    and in the other broker's second list, so both see it and each has the other's WhatsApp."""
+    me = user.partner
     brands = {p.id: p for p in db.query(Partner)}
+    opened = wallet.unlocked_ids(db, me.id)
+    done = lambda r: [act("We have introduced them", f"/partner/intros/{r.id}", status="connected")]      # noqa: E731
     incoming, outgoing = [], []
-    for r in db.query(IntroRequest).filter(IntroRequest.partner_id == me).order_by(IntroRequest.id.desc()).limit(200):
+    for r in db.query(IntroRequest).filter(IntroRequest.partner_id == me.id).order_by(IntroRequest.id.desc()).limit(200):
         asker = db.query(Profile).filter(Profile.code == r.requester_code).first() if r.requester_code else None
-        broker = brands.get(r.from_partner_id)
-        who_asks = lines(broker.brand_name, f"WhatsApp +{broker.whatsapp}" if r.status in ("approved", "connected") else "") if broker \
-            else _("A member of VOW") if asker else _("A visitor to the map")
+        broker, both = brands.get(r.from_partner_id), r.message == BOTH_SAID_YES
+        if broker and broker.id == me.id:
+            who_asks = _("Your own client")
+        elif broker:
+            who_asks = reach(me, broker, r.profile.code)
+        elif asker:                      # someone who joined VOW alone: VOW's team brings the two together
+            who_asks = lines(_("A member of VOW"), reach(me, None, r.profile.code) if both else "")
+        else:
+            who_asks = _("A visitor to the map")
         acts = [act("My client says yes", f"/partner/intros/{r.id}", "good", status="approved"),
                 act("Decline", f"/partner/intros/{r.id}", status="declined")] if r.status == "new" else \
-            [act("We have introduced them", f"/partner/intros/{r.id}", status="connected")] if r.status == "approved" and broker else []
+            done(r) if r.status == "approved" and broker else []
         incoming.append(row([dt(r.created_at), lines(link(f"/partner/clients/{r.profile_id}", r.profile.code), r.profile.full_name),
                              who_asks, lines(intro_summary(asker), link(f"/partner/intros/{r.id}", _("See their card"))) if asker else "",
-                             r.message if broker else "", badge(r.status)], acts))
-    for r in db.query(IntroRequest).filter(IntroRequest.from_partner_id == me).order_by(IntroRequest.id.desc()).limit(200):
-        owner = brands.get(r.partner_id)
+                             _("Both said yes.") if both else r.message if broker else "", badge(r.status)], acts))
+    asked_by_me = db.query(IntroRequest).filter(IntroRequest.from_partner_id == me.id, func.coalesce(IntroRequest.partner_id, 0) != me.id)
+    for r in asked_by_me.order_by(IntroRequest.id.desc()).limit(200):
         client = db.query(Profile).filter(Profile.code == r.requester_code).first()
+        said_yes = r.status in ("approved", "connected")
+        card = f"/partner/network/{r.profile_id}" if r.profile_id in opened else f"/partner/intros/{r.id}" if said_yes else ""
         outgoing.append(row([dt(r.created_at), lines(client.code, client.full_name) if client else r.requester_code,
-                             lines(link(f"/partner/network/{r.profile_id}", r.profile.code), intro_summary(r.profile)),
-                             lines(owner.brand_name, f"WhatsApp +{owner.whatsapp}" if r.status in ("approved", "connected") else "")
-                             if owner else "VOW", badge(r.status)]))
+                             lines(link(card, r.profile.code) if card else r.profile.code, intro_summary(r.profile)),
+                             reach(me, brands.get(r.partner_id), r.profile.code),
+                             lines(badge(r.status), _("Both said yes.") if r.message == BOTH_SAID_YES else "")],
+                            done(r) if r.status == "approved" and r.partner_id else []))
     return page(request, user, "Introductions",
-                intro="When someone wants to meet one of your clients, you ask your client and answer here. When another broker "
-                      "says yes to you, each of you sees the other's WhatsApp so you can bring the families together. "
-                      "Names and numbers of the two people stay with their own broker until then.",
+                intro=_("When someone wants to meet one of your clients, you ask your client and answer here. When your client "
+                        "and someone else both say yes, it shows here too. Either way you get the other broker's WhatsApp, so "
+                        "the two of you can bring the families together. Names and numbers of the two people stay with their "
+                        "own broker."),
                 tables=[table("Asked of your clients", ["When", "Your client", "Who is asking", "Their client", "Note", "Status"],
                               incoming, "Nobody has asked for one of your clients yet."),
                         table("Asked by you", ["When", "For your client", "Profile", "Looked after by", "Status"], outgoing,
@@ -448,20 +552,28 @@ def intros(request: Request, db=Depends(get_db), user=Depends(partner_required))
 
 @router.get("/intros/{rid}")
 def intro_card(rid: int, request: Request, db=Depends(get_db), user=Depends(partner_required)):
-    """The card of the person who wants to meet this partner's client: shown because they asked, with no name or number."""
+    """The card of the person on the other side of an introduction, with no name or number. For the broker who was
+    asked: the person who wants to meet their client, shown because they asked. For the broker who asked: the person
+    their client wants to meet, once that person's side has said yes."""
     r = db.get(IntroRequest, rid)
+    me = user.partner_id
     asker = db.query(Profile).filter(Profile.code == r.requester_code).first() if r and r.requester_code else None
-    if not r or r.partner_id != user.partner_id or not asker:
-        raise HTTPException(404)
-    return render(request, "partner_profile.html", user=user, title=_("Asking to meet %(code)s", code=r.profile.code), p=asker, mine=[],
-                  asked=None,
-                  owner=None, request_for=r)
+    if r and r.partner_id == me and asker:
+        return render(request, "partner_profile.html", user=user, title=_("Asking to meet %(code)s", code=r.profile.code), p=asker,
+                      mine=[], asked=None, owner=None, request_for=r, both=r.message == BOTH_SAID_YES, talk=talk(user.partner, asker))
+    if r and r.from_partner_id == me and asker and r.status in ("approved", "connected"):
+        return render(request, "partner_profile.html", user=user, title=_("Profile %(code)s", code=r.profile.code), p=r.profile,
+                      mine=[], asked=None, owner=r.profile.partner if r.profile.partner_id else None, matched=asker,
+                      both=r.message == BOTH_SAID_YES, talk=talk(user.partner, r.profile))
+    raise HTTPException(404)
 
 
 @router.post("/intros/{rid}")
 async def intro_answer(rid: int, request: Request, db=Depends(get_db), user=Depends(partner_required)):
     r, status = db.get(IntroRequest, rid), (await request.form()).get("status")
-    if not r or r.partner_id != user.partner_id or status not in ("approved", "declined", "connected"):
+    mine = bool(r and r.partner_id == user.partner_id)                     # only the client's own broker answers for them
+    theirs = bool(r and r.from_partner_id == user.partner_id)              # either broker may say the two have been introduced
+    if not r or status not in ("approved", "declined", "connected") or not (mine or (theirs and status == "connected")):
         raise HTTPException(404)
     if (r.status, status) not in (("new", "approved"), ("new", "declined"), ("approved", "connected")):
         return back(request, "/intros", "That request has already moved on.", "bad")

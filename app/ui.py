@@ -98,11 +98,29 @@ def t(text):
 
 
 templates.env.filters.update(inr=inr, dt=dt, discreet=discreet, t=t, tl=i18n.listed, ltr=i18n.ltr)
+
+
+def vow_contact() -> str:
+    """VOW's own WhatsApp number for anyone who needs a person, as "9198...", or "" until the owner gives one
+    (Prices and limits, or CONTACT_WHATSAPP). A page asks for it where it says "message VOW"."""
+    from .db import SessionLocal
+    from .services import rates
+    with SessionLocal() as db:
+        return rates.text(db, "contact_whatsapp")
+
+
+def wa_link(number, text="") -> str:
+    """A link that opens WhatsApp on this number with the words already typed."""
+    from urllib.parse import quote
+    return f"https://wa.me/{number}" + (f"?text={quote(text)}" if text else "")
+
+
 def _globals():
-    from . import geo, why
+    from . import geo, visible, why
     from .onboarding import public_facts
     from .services.photos import photo_url
     return dict(choices=choices, settings=settings, asset_v=str(int(time.time())), badge=badge, photo_url=photo_url,
+                sends_photos=visible.sends_photos, on_app=visible.on_app, vow_contact=vow_contact, wa_link=wa_link,
                 public_facts=public_facts, page_colour=PAGE, why_lines=why.lines, lang=i18n.current, text_dir=i18n.direction,
                 languages=i18n.LANGUAGES, lang_names=i18n.NAMES, lang_url=lang_url, js_text=js_text, shown_as=shown_as, cities_url="/api/cities.json?n=" + str(len(geo.SPOT)))
 

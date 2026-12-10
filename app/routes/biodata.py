@@ -14,7 +14,7 @@ from datetime import timedelta
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from fastapi.responses import FileResponse, RedirectResponse
 
-from .. import i18n, track
+from .. import i18n, track, visible
 from ..dash import tall, theirs
 from ..db import get_db
 from ..forms import age_error, parse_fields
@@ -95,6 +95,7 @@ def biodatas(request: Request, background: BackgroundTasks, db=Depends(get_db), 
     left, cap = quota(db, user.partner_id)
     return render(request, "partner_biodatas.html", user=user, title="Upload biodatas", rows=rows, left=left, cap=cap,
                   summary=summary, note=note, busy=any(b.status == "queued" for b in rows), ai=llm.available(), words=STATUS_WORDS,
+                  shown=visible.CHOICES, shown_explain=visible.EXPLAIN,
                   counts={s: sum(1 for b in rows if b.status == s) for s in ("created", "needs", "duplicate", "failed")})
 
 
@@ -119,7 +120,7 @@ async def upload(request: Request, background: BackgroundTasks, db=Depends(get_d
             refused.append(str(exc))
             continue
         b = Biodata(partner_id=user.partner_id, uploaded_by=user.id, filename=name, stored_path=path, content_type=ctype,
-                    size=size, day=track.today())
+                    size=size, day=track.today(), publish=visible.clean(form.get("publish")))      # who sees the clients in this upload
         db.add(b)
         db.flush()
         taken.append(b.id)

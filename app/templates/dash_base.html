@@ -37,6 +37,8 @@
 {% for heading, links in (admin_nav if user.role == 'admin' else partner_nav) %}<span class="navhead">{{ heading }}</span>
 {% for href, label in links %}<a class="nav" href="{{ href }}"{% if request.url.path == href %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
 {% endfor %}
+{% if user.role != 'admin' %}{% set vow_number = vow_contact() %}{% if vow_number %}<span class="navhead">{{ _('Help') }}</span>
+<a class="nav" href="{{ wa_link(vow_number) }}" target="_blank" rel="noopener noreferrer">{{ _('Message VOW on WhatsApp') }}</a>{% endif %}{% endif %}
 </nav>
 <form method="post" action="/logout"><small><a href="/account"{% if request.url.path == '/account' %} aria-current="page"{% endif %}>{{ user.email }}</a></small><button class="btn small plain" type="submit" style="margin-top:8px">{{ _('Log out') }}</button></form>
 </aside>

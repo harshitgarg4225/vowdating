@@ -28,6 +28,8 @@ EVENTS = {
     "plan_request": "To a partner when their client asks for a plan: {{1}} name, {{2}} client code, {{3}} plan and amount",
     "broker_intro": "To a partner when another broker asks to meet their client: {{1}} name, {{2}} client code, {{3}} the other brand",
     "broker_intro_answer": "To the broker who asked: {{1}} name, {{2}} profile code, {{3}} yes or no",
+    "broker_match": "To a partner when their client and someone else both said yes: {{1}} name, {{2}} client code, "
+                    "{{3}} the other brand, or VOW",
     "plan_active": "To a member when their payment is confirmed: {{1}} name, {{2}} plan, {{3}} link",
     "link_again": "To a member who asked for their private link again: {{1}} name, {{2}} their link",
     "service_quote": "To someone who asked for a wedding service, with the price: {{1}} name, {{2}} service, {{3}} price, {{4}} link",

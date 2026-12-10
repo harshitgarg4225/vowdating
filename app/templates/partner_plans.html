@@ -1,0 +1,54 @@
+{% extends "dash_base.html" %}
+{# What a client can buy from this matchmaker. Beside each price box: what that price leaves with the matchmaker, worked
+   out again as they type (the script at the foot), and what VOW itself charges, as a mark to price from. #}
+{% macro keeps(r) %}{% if r.price != '' and r.price > 0 %}{% set vow_part, yours = split(r.price * r.n, share) %}{% if r.kind == 'per_profile' %}{% trans pay=(r.price * r.n)|inr, n=r.n, keep=yours|inr, vow=vow_part|inr %}Sold {{ n }} at a time: a client pays {{ pay }}. You keep {{ keep }} and VOW's share is {{ vow }}.{% endtrans %}{% else %}{% trans pay=r.price|inr, keep=yours|inr, vow=vow_part|inr %}A client pays {{ pay }}. You keep {{ keep }} and VOW's share is {{ vow }}.{% endtrans %}{% endif %}{% else %}{{ _('Type a price to see what you keep.') }}{% endif %}{% endmacro %}
+{% block content %}
+<h1>{{ _('Your prices') }}</h1>
+<p class="lede">{% trans keep=keep %}What you charge your clients. Tick the plans you offer; they show on your page. Clients pay you directly; you keep {{ keep }}% of each sale.{% endtrans %}</p>
+<form method="post" action="/partner/plans" class="pricing" data-share="{{ share }}">
+{% for r in rows %}
+{% set said = r.label|t %}
+<div class="card stack priced" data-n="{{ r.n }}"
+ data-say="{% if r.kind == 'per_profile' %}{{ _("Sold %(n)s at a time: a client pays %(pay)s. You keep %(keep)s and VOW's share is %(vow)s.", pay='{pay}', n=r.n, keep='{keep}', vow='{vow}') }}{% else %}{{ _("A client pays %(pay)s. You keep %(keep)s and VOW's share is %(vow)s.", pay='{pay}', keep='{keep}', vow='{vow}') }}{% endif %}"
+ data-empty="{{ _('Type a price to see what you keep.') }}">
+<h3>{{ said }}</h3>
+<p><b>{{ _('What they get') }}</b><br>{{ gives(r.kind, r.n) }}</p>
+<div class="field"><label for="price_{{ r.kind }}">{% trans plan=said %}{{ plan }} price (₹){% endtrans %}</label>
+<div class="amount"><input id="price_{{ r.kind }}" name="price_{{ r.kind }}" type="number" inputmode="numeric" min="0" max="10000000" step="1" value="{{ r.price }}" placeholder="0"><span class="unit">{{ _('rupees') }}</span></div>
+{% if r.vow %}<small>{% trans vow=r.vow|inr %}VOW's own price for this is {{ vow }}. Charge the same, or more.{% endtrans %}</small>{% endif %}</div>
+<p class="keeps" aria-live="polite">{{ keeps(r) }}</p>
+<label class="switch"><input type="checkbox" name="active_{{ r.kind }}" value="1"{% if r.active %} checked{% endif %}><span class="knob" aria-hidden="true"></span><span>{% trans plan=said|lower %}Offer {{ plan }}{% endtrans %}</span></label>
+</div>
+{% endfor %}
+<div><button class="btn" type="submit">{{ _('Save prices') }}</button></div>
+</form>
+
+<h2>{{ _('What it costs you') }}</h2>
+<div class="card" style="max-width:760px"><ul class="plain">
+<li>{% trans %}<b>You decide every price.</b> There is no upper limit: charge what your work is worth.{% endtrans %}</li>
+<li>{% trans share=share %}<b>{{ share }}% of each sale is VOW's share.</b> It shows as due under Your sales until you pay it.{% endtrans %}</li>
+<li>{% trans price=price|inr %}<b>{{ price }} each time you open a profile</b> from the network, taken from your wallet. For a client on your 6-month or 12-month plan it is free.{% endtrans %}</li>
+</ul></div>
+<p class="fine" style="margin-top:12px"><a href="/partner/how">{{ _('How the money works') }}</a></p>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  var form = document.querySelector('form.pricing'), share = +form.getAttribute('data-share'), rtl = document.documentElement.dir === 'rtl';
+  function rupees(n) {                                   // ₹12,34,567, kept in its own order on a page read right to left
+    var s = '₹' + Math.round(n).toLocaleString('en-IN');
+    return rtl ? '‎' + s + '‎' : s;
+  }
+  [].slice.call(form.querySelectorAll('.priced')).forEach(function (card) {
+    var input = card.querySelector('input[type=number]'), out = card.querySelector('.keeps'), n = +card.getAttribute('data-n');
+    function say() {
+      var price = Math.floor(+input.value);
+      if (!(price > 0)) { out.textContent = card.getAttribute('data-empty'); return; }
+      var pay = price * n, vow = Math.floor((pay * share + 50) / 100);
+      out.textContent = card.getAttribute('data-say').replace('{pay}', rupees(pay)).replace('{keep}', rupees(pay - vow)).replace('{vow}', rupees(vow));
+    }
+    input.addEventListener('input', say);
+  });
+})();
+</script>
+{% endblock %}

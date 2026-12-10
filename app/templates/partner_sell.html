@@ -9,6 +9,16 @@
 </ol>
 {% endif %}
 
+<h2>{{ _('How a sale goes') }}</h2>
+<ol class="steps">
+<li><span>{% trans %}<b>They join from your link.</b> One question at a time on their phone. They land in your client list and see their first profiles free.{% endtrans %}</span></li>
+<li><span>{% trans %}<b>The free profiles run out.</b> Their page then offers two things: your plans, or inviting a friend for more.{% endtrans %}</span></li>
+<li><span>{% trans %}<b>They pick a plan and pay you.</b> Your UPI ID shows with a pay button and a code to scan. The money goes straight to you.{% endtrans %}</span></li>
+<li><span>{% trans %}<b>You tap Mark paid.</b> Under <a href="/partner/requests">Plan requests</a>. Their plan starts that minute and the sale is recorded with your share and VOW's.{% endtrans %}</span></li>
+</ol>
+<p class="fine" style="margin-top:12px">{% trans %}Took cash, or sold in person? Record it under <a href="/partner/sales">Your sales</a> with the client's code and the plan starts the same way.{% endtrans %}</p>
+
+<h2>{{ _('What to send') }}</h2>
 <div class="sellgrid">
 <div class="card stack">
 <h3>{{ _('Your link') }}</h3>
@@ -62,12 +72,4 @@
 <div class="card stack"><p>{{ _('You have not priced a plan yet, so clients can join and see their free profiles but cannot buy from you.') }}</p><div class="row"><a class="btn small" href="/partner/plans">{{ _('Set your prices') }}</a></div></div>
 {% endif %}
 
-<h2>{{ _('How a sale goes') }}</h2>
-<ol class="steps">
-<li><span>{% trans %}<b>They join from your link.</b> One question at a time on their phone. They land in your client list and see their first profiles free.{% endtrans %}</span></li>
-<li><span>{% trans %}<b>The free profiles run out.</b> Their page then offers two things: your plans, or inviting a friend for more.{% endtrans %}</span></li>
-<li><span>{% trans %}<b>They pick a plan and pay you.</b> Your UPI ID shows with a pay button and a code to scan. The money goes straight to you.{% endtrans %}</span></li>
-<li><span>{% trans %}<b>You tap Mark paid.</b> Under <a href="/partner/requests">Plan requests</a>. Their plan starts that minute and the sale is recorded with your share and VOW's.{% endtrans %}</span></li>
-</ol>
-<p class="fine" style="margin-top:12px">{% trans %}Took cash, or sold in person? Record it under <a href="/partner/sales">Your sales</a> with the client's code and the plan starts the same way.{% endtrans %}</p>
 {% endblock %}

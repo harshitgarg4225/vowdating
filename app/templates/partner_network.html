@@ -1,7 +1,12 @@
 {% extends "dash_base.html" %}
 {% block content %}
 <h1>{{ _('Find profiles') }}</h1>
-<p class="lede">{% trans price=price|inr %}Everyone in the network who is not your own client: people VOW onboarded, and other brokers' clients. Looking is free. Opening one shows the photos and the full biodata and costs {{ price }} from your wallet; charge your client what you like.{% endtrans %}</p>
+<p class="lede">{{ _("Everyone in the network who is not your own client: people who joined VOW themselves, and other brokers' clients.") }}</p>
+<ol class="steps">
+<li><span>{% trans %}<b>Look for free.</b> Every detail is here, without the name, the number or the photos.{% endtrans %}</span></li>
+<li><span>{% trans price=price|inr %}<b>Open the ones worth it.</b> {{ price }} from your wallet, once. You get the photos and who to talk to: their broker's WhatsApp, or VOW.{% endtrans %}</span></li>
+<li><span>{% trans %}<b>Show them to your client, or talk to their broker.</b> If it becomes a match, the two of you settle the commission between yourselves.{% endtrans %}</span></li>
+</ol>
 <div class="tiles">
 <a class="tile" href="/partner/wallet"><b>{{ balance|inr }}</b><span>{{ _('Wallet balance') }}</span></a>
 <div class="tile"><b>{{ (spendable // price) if spendable > 0 and price else 0 }}</b><span>{{ _('Profiles you can open now') }}</span></div>
@@ -18,14 +23,21 @@
 {% if cards %}
 <div class="teasers">
 {% for p, pts, why in cards %}
+{# what this person's own broker lets be shown; someone who joined VOW alone is always shown with photos #}
+{% set show = shows(p) if p.partner_id else 'photos' %}
 <div class="card stack" style="gap:10px">
 <h3>{{ p.gender|t }}, {{ p.age }} · {{ p.current_city.split(',')[0] }}</h3>
 <p>{% for v in [p.work_field, p.education_degree, p.marital_status]|select %}{{ v|t }}{% if not loop.last %} · {% endif %}{% endfor %}</p>
-<p>{{ badge(_('Broker profile'), 'warn') if p.partner_id else badge(_('VOW profile')) }} {{ badge(_('Income verified'), 'good') if p.income_status == 'verified' else badge(_('Income not verified')) }} {% set photos %}{% trans count=p.photos|length %}{{ count }} photo{% pluralize %}{{ count }} photos{% endtrans %}{% endset %}{{ badge(photos) }}</p>
+<p class="marks">{{ badge(_('Broker profile'), 'warn') if p.partner_id else badge(_('VOW profile')) }} {{ badge(_('Income verified'), 'good') if p.income_status == 'verified' else badge(_('Income not verified')) }} {% if show == 'photos' %}{% set photos %}{% trans count=p.photos|length %}{{ count }} photo{% pluralize %}{{ count }} photos{% endtrans %}{% endset %}{{ badge(photos) }}{% else %}{{ badge(_('Photos with their broker'), 'muted') }}{% endif %}{% if show == 'none' %} {{ badge(_('Not on the app'), 'muted') }}{% endif %}</p>
 {% if why %}<p class="fine">{{ why }}</p>{% endif %}
-{% if p.id in opened %}<div><a class="btn small ghost" href="/partner/network/{{ p.id }}">{{ _('View profile') }}</a></div>
-{% elif free_open %}<form method="post" action="/partner/network/{{ p.id }}/open"><input type="hidden" name="client" value="{{ for_client.id }}"><button class="btn small" type="submit">{{ _('Open, free with their plan') }}</button></form>
-{% else %}<form method="post" action="/partner/network/{{ p.id }}/open"><button class="btn small" type="submit">{% trans price=price|inr %}Open for {{ price }}{% endtrans %}</button></form>{% endif %}
+{% if show == 'none' %}<p class="fine">{{ _("Their broker shows this client personally. Opening gives you the broker's WhatsApp; the profile cannot go on your client's page.") }}</p>
+{% elif show == 'details' %}<p class="fine">{{ _("Their broker keeps the photos. Opening gives you the broker's WhatsApp, and you can show the details to your client.") }}</p>{% endif %}
+<details class="all"><summary>{{ _('All details') }}</summary>
+<ul class="facts">{% for label, value in public_facts(p) %}<li><b>{{ label|t }}:</b> {{ value|tl }}</li>{% endfor %}</ul>
+{% if p.about %}<p class="about">{{ p.about|discreet }}</p>{% endif %}
+</details>
+{% if p.id in opened %}<div><a class="btn small ghost" href="/partner/network/{{ p.id }}{% if for_client %}?client={{ for_client.id }}{% endif %}">{{ _('View profile') }}</a></div>
+{% else %}<form method="post" action="/partner/network/{{ p.id }}/open">{% if for_client %}<input type="hidden" name="client" value="{{ for_client.id }}">{% endif %}<button class="btn small" type="submit">{% if free_open %}{{ _('Open, free with their plan') }}{% else %}{% trans price=price|inr %}Open for {{ price }}{% endtrans %}{% endif %}</button></form>{% endif %}
 </div>
 {% endfor %}
 </div>

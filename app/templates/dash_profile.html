@@ -1,4 +1,5 @@
 {% extends "dash_base.html" %}
+{% from "_publish.html" import publish_choice %}
 {% block content %}
 <p><a href="{{ base }}/{{ 'profiles' if base == '/admin' else 'clients' }}">{{ _('Back to the list') }}</a></p>
 <h1>{{ p.full_name }}</h1>
@@ -12,6 +13,9 @@
 {% if biodata %}<a class="btn small plain" href="/partner/biodatas/{{ biodata.id }}/file" target="_blank" rel="noopener">{{ _('The biodata file') }}</a>{% endif %}
 </div>
 <p class="fine" style="margin-top:8px">{{ _('Their page is where photos, preferences and picks live. It is their login, so share the link only with them.') }}</p>
+{# owner #}
+{% if base == '/admin' and p.partner_id %}<p class="fine" style="margin-top:8px">{% trans v=shown_as_label %}Their broker's choice for who sees them: {{ v }}.{% endtrans %}</p>{% endif %}
+{# /owner #}
 {# owner #}
 {% if base == '/admin' and p.status != 'deleted' %}
 <details class="danger"><summary>{% if p.delete_asked_at %}{% trans when=p.delete_asked_at|dt %}They asked to be deleted on {{ when }}. Delete this profile for good{% endtrans %}{% else %}{% trans %}Delete this profile for good{% endtrans %}{% endif %}</summary>
@@ -46,6 +50,14 @@
 </div>
 
 {% if base == '/partner' %}
+<h2 id="shown">{{ _('Who sees them') }}</h2>
+<form method="post" action="/partner/clients/{{ p.id }}/publish" class="card stack">
+<p>{{ _('You choose how far this profile goes. Their name and number are never shown, whichever you pick.') }}</p>
+{{ publish_choice(publish_choices, publish_explain, publish) }}
+<p class="fine">{{ _('Someone they say yes to always sees their details, so that person can answer. After their free profiles, a member who is not on a plan is shown only people with photos.') }}</p>
+<div><button class="btn small" type="submit">{{ _('Save') }}</button></div>
+</form>
+
 <h2>{{ _('People you chose to show them') }}</h2>
 {% if shown %}<div class="table-wrap"><table role="table">
 <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">{{ _('Profile') }}</th><th scope="col" role="columnheader">{{ _('Their answer') }}</th></tr></thead>

@@ -1,0 +1,7 @@
+{# How far a matchmaker lets a client's profile go: three choices, each with a line on what it means (app/visible.py).
+   `choices` is visible.CHOICES, `explain` is visible.EXPLAIN, `current` the one that is ticked. #}
+{% macro publish_choice(choices, explain, current='photos') %}
+<div class="opts" role="radiogroup" aria-label="{{ _('Who sees them') }}">
+{% for value, label in choices %}<label class="optc two"><input type="radio" name="publish" value="{{ value }}"{% if value == current %} checked{% endif %}><span><b>{{ label|t }}</b><small>{{ explain[value]|t }}</small></span></label>
+{% endfor %}</div>
+{% endmacro %}

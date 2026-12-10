@@ -13,7 +13,7 @@ from .. import choices, geo, i18n, membership, memory, seed, track, vas
 from ..config import settings
 from ..dash import F, act, as_int, form, page, row, table, theirs
 from ..db import get_db
-from ..models import (AiCall, Biodata, ErrorLog, Experiment, IncomeDocument, IntroRequest, JobRun, Match, Note, Partner, Payment, Pick,
+from ..models import (BOTH_SAID_YES, AiCall, Biodata, ErrorLog, Experiment, IncomeDocument, IntroRequest, JobRun, Match, Note, Partner, Payment, Pick,
                       Plan, PlanRequest, Profile, Report, Unlock, User, VasEnquiry, Vendor, WalletEntry, WalletTopup, WhatsAppMessage, now)
 from ..security import admin_required
 from ..services import ledger, rates, wallet, whatsapp
@@ -123,8 +123,9 @@ def profile_view(pid: int, request: Request, db=Depends(get_db), user=Depends(ad
     if not p:
         raise HTTPException(404)
     from .. import prefs as _prefs
+    from .. import visible
     return render(request, "dash_profile.html", user=user, p=p, title=f"{p.full_name} · {p.code}",
-                  wants=[_prefs.describe(c) for c in _prefs.load(p) if _prefs.is_set(c)],
+                  wants=[_prefs.describe(c) for c in _prefs.load(p) if _prefs.is_set(c)], shown_as_label=visible.LABEL[visible.choice(p)],
                   regions=[_prefs.describe_region(r) for r in _prefs.regions(p)], base="/admin", a=membership.allowance(db, p),
                   biodata=db.query(Biodata).filter(Biodata.profile_id == p.id).first())
 
@@ -327,7 +328,9 @@ def intros(request: Request, db=Depends(get_db), user=Depends(admin_required)):
     brands = {p.id: p.brand_name for p in db.query(Partner)}
     rows = [row([dt(r.created_at), who(r.profile), lines(r.requester_name, "+" + r.requester_whatsapp),
                  r.requester_code or "Not a member",
-                 lines(brands.get(r.partner_id, "VOW"), f"asked by {brands[r.from_partner_id]}" if r.from_partner_id in brands else ""),
+                 lines(brands.get(r.partner_id, "VOW"),
+                       ("both said yes; the other person is with " if r.message == BOTH_SAID_YES else "asked by ") + brands[r.from_partner_id]
+                       if r.from_partner_id in brands else ""),
                  r.message, badge(r.status)],
                 [act(s.capitalize(), f"/admin/intros/{r.id}", status=s) for s in ("approved", "declined", "connected") if s != r.status])
             for r in db.query(IntroRequest).order_by(IntroRequest.id.desc()).limit(300)]
@@ -714,10 +717,27 @@ def rates_page(request: Request, db=Depends(get_db), user=Depends(admin_required
         {"upi_id": rates.text(db, "upi_id"), "upi_name": rates.text(db, "upi_name")},
         intro="Members who join VOW directly pay you by UPI and you confirm it under Plan requests. A partner's clients "
               "pay the partner, at the UPI ID on the partner's own brand page.")
+    reach = form("Where people message you", "/admin/rates/contact", [
+        F("contact_whatsapp", "WhatsApp number for help", "tel", ui="phone",
+          help="Shown to partners in their menu and on a profile that joined VOW directly, and to members who joined directly "
+               "on their own page. Leave it empty and those pages show no number.")], "Save",
+        {"contact_whatsapp": rates.text(db, "contact_whatsapp")},
+        intro="A partner who needs you (their wallet, a paused page, an introduction to someone who joined VOW directly) taps "
+              "this number. Use one that a person answers.")
     return page(request, user, "Prices and limits",
                 intro=f"Right now: a partner keeps {100 - share}% of what they collect and you get {share}%. Opening a VOW "
                       f"profile costs them {inr(price)} on top. Change any number here; it takes effect at once.",
-                forms=[form("", "/admin/rates", fields, "Save", values), pay])
+                forms=[form("", "/admin/rates", fields, "Save", values), pay, reach])
+
+
+@router.post("/rates/contact")
+async def rates_contact(request: Request, db=Depends(get_db), user=Depends(admin_required)):
+    raw = ((await request.form()).get("contact_whatsapp") or "").strip()
+    number = whatsapp.normalise(raw)
+    if raw and not number:
+        return back(request, "/rates", "Enter a 10-digit Indian mobile number.", "bad")
+    rates.put_text(db, "contact_whatsapp", number or "")
+    return back(request, "/rates", "Saved. Partners and members now see this number." if number else "Saved. No number is shown.")
 
 
 @router.post("/rates/upi")
@@ -848,12 +868,18 @@ REACTIONS = [
     ("A member answers the question of the day", "Shared answers lift a match and show on the card as \"you both said\"."),
     ("A member draws regions on the map", "Picks and the scroll only show people inside those circles."),
     ("A partner records a sale", "Your share is fixed at that moment and shows as due until you mark it received."),
+    ("Two people both say interested, and a matchmaker looks after one of them", "The match shows under Introductions for "
+     "that matchmaker, with the other matchmaker's WhatsApp, or yours when the other person joined VOW directly."),
     ("A partner opens a profile from the network", "Their wallet is charged the price you set; no balance, no open. If it "
-     "is another broker's client, that broker's wallet gets its share the same second."),
+     "is another broker's client, that broker's wallet gets its share the same second, and the partner who opened it sees "
+     "that broker's WhatsApp."),
     ("A partner asks for an introduction to another broker's client", "The request goes to that broker, who asks their "
-     "client and answers. Each broker then sees the other's contact."),
-    ("A matchmaker shows a person to one of their clients", "The person is on the client's own page at once, with photos. It "
-     "does not use up the profiles the client may see for themselves."),
+     "client and answers. Each broker sees the other's WhatsApp from the start."),
+    ("A matchmaker shows a person to one of their clients", "The person is on the client's own page at once, with photos "
+     "unless that person's own matchmaker holds them back. It does not use up the profiles the client may see for themselves."),
+    ("A matchmaker chooses who sees a client", "With photos, without photos, or not on the app. From the next page anyone "
+     "opens, no photo is sent to another page (a photo link already given out stops working within twelve hours), and a client "
+     "taken off the app leaves picks, Browse, the map and the city pages. Other matchmakers still see the details."),
     ("A matchmaker opens a profile for a client on their 6-month or 12-month plan", "Nothing is taken from the wallet: you "
      "have your share of that plan already."),
     ("A member has seen their free profiles", "Their page offers the next ones for a price (with photos), a plan, or a "

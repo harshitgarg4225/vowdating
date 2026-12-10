@@ -9,11 +9,11 @@
 <div class="card case"><p class="eyebrow">{{ _('You open a profile from the network') }}</p>
 <h3>{% trans price=x.price|inr %}{{ price }} from your wallet{% endtrans %}</h3>
 <ul class="sum"><li><span>{{ _('A member VOW onboarded') }}</span><b>{% trans price=x.price|inr %}{{ price }} to VOW{% endtrans %}</b></li><li><span>{{ _("Another broker's client") }}</span><b>{% trans owner_gets=x.owner_gets|inr %}{{ owner_gets }} to that broker{% endtrans %}</b></li></ul>
-<p class="fine">{{ _('Looking is free. Opening shows photos and the full biodata, once, for good. Charge your client what you like for the search.') }} {{ _('For a client on your 6-month or 12-month plan, opening is free.') }}</p></div>
+<p class="fine">{{ _("Looking is free and shows every detail. Opening adds the photos and the WhatsApp of the broker who looks after them, once, for good. Charge your client what you like for the search.") }} {{ _('For a client on your 6-month or 12-month plan, opening is free.') }}</p></div>
 <div class="card case"><p class="eyebrow">{{ _('Another broker opens your client') }}</p>
 <h3>{% trans owner_gets=x.owner_gets|inr %}{{ owner_gets }} into your wallet{% endtrans %}</h3>
 <ul class="sum"><li><span>{{ _('Each time, without lifting a finger') }}</span><b>{% trans owner_pct=x.owner_pct %}{{ owner_pct }}% of the price{% endtrans %}</b></li></ul>
-<p class="fine">{{ _("Spend it opening profiles, or ask VOW to pay it out. Your client's name and number stay with you until you say yes to an introduction.") }}</p></div>
+<p class="fine">{{ _("Spend it opening profiles, or ask VOW to pay it out. They get your WhatsApp to talk to you; your client's name and number stay with you.") }}</p></div>
 </div>
 {% endmacro %}
 {% block content %}
@@ -22,11 +22,12 @@
 {{ money(x) }}
 <h2>{{ _('Who sees what') }}</h2>
 <div class="card"><ul class="plain">
-<li>{% trans %}<b>Your clients' names and numbers</b> stay with you. Another broker sees a card with photos and details, never who it is.{% endtrans %}</li>
+<li>{% trans %}<b>Your clients' names and numbers</b> stay with you. Another broker sees the details, and the photos if you allow them, never who it is.{% endtrans %}</li>
+<li>{% trans %}<b>How far each client goes</b> is yours to choose on their page: with photos, without photos, or not on the app at all.{% endtrans %}</li>
 <li>{% trans %}<b>"Broker profile"</b> is a label only brokers see. Members never know whether someone came through a broker or joined on their own.{% endtrans %}</li>
-<li>{% trans %}<b>Which broker</b> a profile belongs to shows only after you open it, so you know who you are asking.{% endtrans %}</li>
-<li>{% trans %}<b>Each other's WhatsApp</b> shows once the other broker says yes to an introduction.{% endtrans %}</li>
-<li>{% trans %}<b>When your client and another broker's client like each other</b>, the two of you talk on WhatsApp and settle the commission between yourselves. VOW takes no part of it.{% endtrans %}</li>
+<li>{% trans %}<b>Which broker</b> a profile belongs to shows only after you open it, with their WhatsApp, so you can talk to them straight away.{% endtrans %}</li>
+<li>{% trans %}<b>Your own WhatsApp</b> shows to a broker who opens one of your clients, and to the other broker when your client and theirs both say yes.{% endtrans %}</li>
+<li>{% trans %}<b>When your client and another broker's client like each other</b>, it shows under Introductions for both of you. The two of you talk on WhatsApp and settle the commission between yourselves. VOW takes no part of it.{% endtrans %}</li>
 <li>{% trans free=x.free %}<b>Your client's own page</b> shows {{ free }} profiles from the network with details only, and every person you choose to show them, with photos. On your 6-month or 12-month plan they see everyone.{% endtrans %}</li>
 </ul></div>
 <h2>{{ _('Getting clients in') }}</h2>

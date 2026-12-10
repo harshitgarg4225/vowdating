@@ -6,6 +6,7 @@
 <h1>{{ title|t }}</h1>
 {% if intro %}<p class="lede">{{ intro|t }}</p>{% endif %}
 {% if notice %}<p class="flash warn">{{ notice|t }}</p>{% endif %}
+{% if guide %}<ol class="steps guide">{% for line in guide %}<li><span>{{ line }}</span></li>{% endfor %}</ol>{% endif %}
 {% if steps %}
 <ol class="todo" aria-label="{{ _('Getting started') }}">
 {% for done, label, hint, href in steps %}<li class="{{ 'done' if done else '' }}"><a href="{{ href }}"><span class="tick" aria-hidden="true"></span><span><b>{{ label|t }}</b>{{ hint }}</span><span class="state">{{ _('Done') if done else _('To do') }}</span></a></li>{% endfor %}

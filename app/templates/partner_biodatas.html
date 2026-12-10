@@ -1,4 +1,5 @@
 {% extends "dash_base.html" %}
+{% from "_publish.html" import publish_choice %}
 {% block head %}{% if busy %}<meta http-equiv="refresh" content="4">{% endif %}{% endblock %}
 {% block content %}
 <h1>{{ _('Upload biodatas') }}</h1>
@@ -14,6 +15,9 @@
 <label class="drop" for="files" id="drop"><b>{{ _('Choose files, or drop them here') }}</b><span>{% trans max_upload_mb=settings.max_upload_mb %}PDF, Word (.docx), JPG or PNG, up to {{ max_upload_mb }} MB each. {{ left }} more today.{% endtrans %}</span>
 <input id="files" name="files" type="file" multiple required accept=".pdf,.docx,.jpg,.jpeg,.png,.webp,application/pdf,image/*,application/vnd.openxmlformats-officedocument.wordprocessingml.document"></label>
 <ul class="filelist" id="chosen" aria-live="polite"></ul>
+<div class="stack" style="gap:10px"><span class="label">{{ _('Who sees these clients') }}</span>
+{{ publish_choice(shown, shown_explain) }}
+<p class="fine">{{ _('For every file in this upload. You can change it for each client on their page.') }}</p></div>
 <div class="field check"><input type="checkbox" id="consent" name="consent" value="1" required><label for="consent">{{ _('These clients have agreed to share their details for matchmaking and to be contacted on WhatsApp about it.') }}</label></div>
 <div><button class="btn" type="submit" id="biobtn">{{ _('Upload and read') }}</button></div>
 </form>

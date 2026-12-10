@@ -5,7 +5,7 @@ import re
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse, RedirectResponse
 
-from .. import choices, daily, geo, prefs, throttle, track
+from .. import choices, daily, geo, prefs, throttle, track, visible
 from ..dash import theirs
 from ..db import get_db
 from ..forms import parse_pin, parse_profile
@@ -87,7 +87,7 @@ async def regions_hold(request: Request, slug: str | None = None, db=Depends(get
 def city_counts(db):
     """[(city, how many active members)] for the city pages, biggest first."""
     counts = {}
-    for (city,) in db.query(Profile.current_city).filter(Profile.status == "active", Profile.is_demo.is_(False)):
+    for (city,) in db.query(Profile.current_city).filter(Profile.status == "active", Profile.is_demo.is_(False), visible.ON_APP):
         name = city.split(",")[0].strip().title()
         if name:
             counts[name] = counts.get(name, 0) + 1
@@ -98,7 +98,7 @@ def city_counts(db):
 def city_page(request: Request, city: str, db=Depends(get_db)):
     """A page per city, so a search for "matchmaking in Patiala" can land here."""
     name = city.replace("-", " ").strip().title()
-    people = [p for p in db.query(Profile).filter(Profile.status == "active", Profile.is_demo.is_(False))
+    people = [p for p in db.query(Profile).filter(Profile.status == "active", Profile.is_demo.is_(False), visible.ON_APP)
               if p.current_city.split(",")[0].strip().title() == name]
     if not people:
         raise HTTPException(404, "Nobody from this city yet. Be the first.")
@@ -124,9 +124,10 @@ def robots():
 
 @router.get("/api/pins")
 def pins(db=Depends(get_db)):
-    """Only what is safe to show a stranger: no names, numbers, employers or exact places."""
+    """Only what is safe to show a stranger: no names, numbers, employers or exact places. Nobody whose matchmaker
+    keeps them off the app has a pin."""
     out = []
-    singles = db.query(Profile).filter(Profile.status == "active", Profile.show_on_map.is_(True), Profile.lat.isnot(None))
+    singles = db.query(Profile).filter(Profile.status == "active", Profile.show_on_map.is_(True), Profile.lat.isnot(None), visible.ON_APP)
     for p in singles:
         out.append({"t": "single", "code": p.code, "lat": p.lat, "lng": p.lng, "who": p.gender, "age": p.age,
                     "field": p.work_field, "area": p.current_city.split(",")[0], "verified": p.income_status == "verified",
@@ -153,7 +154,7 @@ async def create_profile(db, form, *, partner_id=None, user_id=None, source="web
     if errors:
         return None, (values, errors)
     p = Profile(**values, partner_id=partner_id, created_by=user_id, source=source, consent_at=now(),
-                show_on_map=bool(form.get("show_on_map")))
+                show_on_map=bool(form.get("show_on_map")), publish=visible.clean(form.get("publish")) if partner_id else "")
     db.add(p)
     db.flush()
     lat, lng = parse_pin(form)
@@ -176,7 +177,7 @@ async def create_profile(db, form, *, partner_id=None, user_id=None, source="web
 @route("GET", "/intro/{code}")
 def intro_form(request: Request, code: str, slug: str | None = None, db=Depends(get_db), user=Depends(current_user)):
     brand = resolve_brand(request, db, slug, user)
-    p = db.query(Profile).filter(Profile.code == code.upper(), Profile.status == "active").first()
+    p = db.query(Profile).filter(Profile.code == code.upper(), Profile.status == "active", visible.ON_APP).first()
     if not p:
         raise HTTPException(404, "This profile is not available.")
     return render(request, "intro.html", brand=brand, p=p, errors={}, values={})
@@ -185,7 +186,7 @@ def intro_form(request: Request, code: str, slug: str | None = None, db=Depends(
 @route("POST", "/intro/{code}")
 async def intro_submit(request: Request, code: str, slug: str | None = None, db=Depends(get_db), user=Depends(current_user)):
     brand = resolve_brand(request, db, slug, user)
-    p = db.query(Profile).filter(Profile.code == code.upper(), Profile.status == "active").first()
+    p = db.query(Profile).filter(Profile.code == code.upper(), Profile.status == "active", visible.ON_APP).first()
     if not p:
         raise HTTPException(404, "This profile is not available.")
     form = await request.form()

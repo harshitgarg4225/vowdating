@@ -39,6 +39,11 @@ html:not([lang=en]) .btn{white-space:normal;text-align:center;line-height:1.25;p
 html:not([lang=en]) .btn.small{padding-block:6px}
 html:not([lang=en]) :is(.choice .yours,.badge,th){white-space:normal}
 html:not([lang=en]) .main h1{font-size:clamp(2.1rem,4vw,2.9rem)}   /* the dashboard's heading stays the dashboard's size in every language */
+/* Tamil and Malayalam build words longer than a phone is wide at that size ("Your clients" is one word of seventeen
+   letters), and Telugu has a few. Under about 520 px their dashboard headings follow the screen, so no word is cut in two. */
+html:is([lang=ta],[lang=ml]) .main h1{font-size:min(6.4vw,clamp(2.1rem,4vw,2.9rem))}
+html:is([lang=ta],[lang=ml]) .main h2{font-size:min(5.6vw,1.7rem)} html:is([lang=ta],[lang=ml]) .main h3{font-size:min(5.8vw,1.35rem)}
+html[lang=te] .main h1{font-size:min(7.6vw,clamp(2.1rem,4vw,2.9rem))}
 /* Urdu is drawn in Nastaliq: a word climbs as it goes and its tails hang far under the line, so a line needs close to twice
    the height of its letters. Headings, ledes, buttons, tabs and rows get that room too (without it two lines of a heading
    run into each other), and the headings come down a size to pay for it. */
@@ -51,6 +56,14 @@ html:not([lang=en]) .site-head .btn.small{max-width:44vw;font-size:.92rem}
 html:is([lang=ta],[lang=ml],[lang=kn],[lang=te],[lang=or]) h1{font-size:clamp(1.85rem,6.8vw,3.9rem)}
 html:is([lang=ta],[lang=ml],[lang=kn],[lang=te],[lang=or]) .q{font-size:clamp(1.7rem,6.6vw,2.6rem)}
 html:is([lang=ta],[lang=ml],[lang=kn],[lang=te],[lang=or]) h2{font-size:clamp(1.5rem,5.4vw,2.6rem)}
+/* Even at those sizes a few Tamil, Malayalam and Kannada headings hold a word wider than a small phone, and a word
+   that does not fit is cut in two. Under about 390 px they follow the screen instead (`pagecheck.py heads` lists them). */
+html:is([lang=ta],[lang=ml],[lang=kn]) h1{font-size:min(7.8vw,clamp(1.85rem,6.8vw,3.9rem))}
+html:is([lang=ta],[lang=ml],[lang=kn]) .q{font-size:min(7.4vw,clamp(1.7rem,6.6vw,2.6rem))}
+html:is([lang=ta],[lang=ml]) h2{font-size:min(6.1vw,clamp(1.5rem,5.4vw,2.6rem))}
+:where(html:is([lang=ta],[lang=ml])) h3{font-size:min(5.6vw,1.35rem)}   /* :where, so a heading with a size of its own keeps it */
+@media (max-width:400px){html:is([lang=ta],[lang=ml]) :is(.day h3,.card.go h3){font-size:min(5.6vw,1.35rem)}   /* three that have one */
+  html:is([lang=ta],[lang=ml]) .reqhead h3{font-size:5.2vw}}
 p{margin:0} a{color:inherit;text-decoration-thickness:2px;text-underline-offset:3px} img{max-width:100%;height:auto;display:block}
 .wrap{max-width:var(--wrap);margin:0 auto;padding:0 20px}
 /* parked above the page, not off to one side: a link far to the left makes a right-to-left page scroll sideways */
@@ -638,6 +651,29 @@ details.danger summary{padding:14px 0;padding-inline-end:44px;font-size:1rem} de
 .pitches{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .pitch{display:flex;flex-direction:column;gap:12px} .pitch .row{margin-top:auto}
 .say{padding:14px 16px;border-radius:18px;border-end-start-radius:4px;background:var(--sand);white-space:pre-line;overflow-wrap:anywhere;font-size:.98rem}
+/* an option with a line under its name saying what it means: who sees a client (templates/_publish.html) */
+.optc.two span{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:3px 14px;min-height:0;padding:14px 20px;border-radius:20px;box-shadow:inset 0 0 0 1.5px var(--line);font-size:1.08rem}
+.optc.two span::after{grid-column:2;grid-row:1 / span 2}
+.optc.two b{grid-column:1;font-weight:700}
+.optc.two small{grid-column:1;font-weight:500;font-size:.94rem;line-height:1.4;letter-spacing:0;opacity:.78}
+.optc.two input:checked + span{box-shadow:none}
+/* the three ways to add a client, side by side; the buttons line up along the bottom */
+.ways{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:22px}
+.ways .card{padding:22px} .ways .card > :last-child{margin-top:auto} .ways b{color:var(--ink)}
+/* your prices: one card for each thing a client can buy, and under its box what that price leaves with the matchmaker */
+.pricing{display:grid;gap:14px;max-width:760px;margin-top:22px}
+.pricing .priced p b{color:var(--ink)}
+.pricing .keeps{padding:12px 16px;border-radius:16px;background:var(--primary-soft);color:var(--ink);font-weight:700}
+/* who to talk to about a profile */
+.talkto{max-width:720px;margin:14px 0} .talkto p b,.talkto .row b{color:var(--ink)} .talkto .row b{font-variant-numeric:tabular-nums}
+.talkto .btn{max-width:100%;white-space:normal;line-height:1.15;padding-block:8px;text-align:center}
+/* find profiles: every detail of a person, folded under the card until asked for */
+.main .steps{max-width:860px} .steps.guide{margin-top:20px;max-width:760px} .steps.guide a{color:inherit}
+.teasers details.all{margin:0;padding:0;background:none;border-radius:0}
+.teasers details.all summary{padding:6px 0;padding-inline-end:40px;font-size:1rem;letter-spacing:0;text-decoration:underline;text-underline-offset:3px}
+.teasers details.all summary::after{width:28px;height:28px;margin-top:-14px;font-size:1.2rem}
+.teasers details.all .facts{grid-template-columns:1fr;gap:6px;padding:8px 0 4px;font-size:.96rem}
+.teasers details.all .about{padding:6px 0 4px}
 .print{display:none}
 
 @media (max-width:860px){
@@ -653,7 +689,7 @@ details.danger summary{padding:14px 0;padding-inline-end:44px;font-size:1rem} de
   .mapbox{height:440px}
   .site-head nav a:not(.btn){display:none}
   .dash{grid-template-columns:1fr}
-  .cases,.brandgrid,.sellgrid,.pitches,.feed{grid-template-columns:1fr} .preview{position:static}
+  .cases,.brandgrid,.sellgrid,.pitches,.feed,.ways{grid-template-columns:1fr} .preview{position:static}
   .svcs{grid-template-columns:repeat(2,minmax(0,1fr))}
   .side{position:static;flex-direction:row;flex-wrap:wrap;align-items:center;height:auto;margin:10px;padding:12px}
   .side .logo{margin:0;margin-inline:6px 10px} .side form{margin:0;margin-inline-start:auto;padding:0} .side small{display:none}

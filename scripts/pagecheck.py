@@ -1,11 +1,12 @@
-"""Two checks the tests cannot do, because they need a browser: is any page wider than the phone, and is any page
-still partly in English when it is read in another language?
+"""Three checks the tests cannot do, because they need a browser: is any page wider than the phone, is any page
+still partly in English when it is read in another language, and is a word in a heading cut in two?
 
     python scripts/pagecheck.py width http://127.0.0.1:8000 --member <token>
     python scripts/pagecheck.py width http://127.0.0.1:8000 --member <token> --widths 320,360 --langs en,ta,ur
     python scripts/pagecheck.py words http://127.0.0.1:8000 --member <token> --lang ta
     PAGECHECK_PASSWORD=... python scripts/pagecheck.py width http://127.0.0.1:8000 --partner sharma@example.com
     PAGECHECK_PASSWORD=... python scripts/pagecheck.py words http://127.0.0.1:8000 --partner sharma@example.com --lang pa
+    PAGECHECK_PASSWORD=... python scripts/pagecheck.py heads http://127.0.0.1:8000 --partner sharma@example.com
 
 `width` opens every page a visitor or member meets in each language, tries it at each width and lists the pages that
 are wider than the screen, with the elements that stick out past either edge (the language menu is opened first: in
@@ -15,6 +16,10 @@ every breakpoint in the stylesheet, because a rule that fixes the narrowest phon
 and the window is then resized, so trying more widths costs little.
 `words` opens the same pages in one language and lists every piece of text that still has English letters in it,
 after leaving out what stays as typed in every language (VOW, WhatsApp, city names, codes).
+`heads` opens the same pages in each language at 320, 360 and 390 px and lists every heading in which one word runs
+over two lines. A word longer than its line is broken rather than allowed to widen the page, so `width` passes while
+the heading reads badly: in Tamil "Your clients" is one word of seventeen letters. A heading that fails wants a
+smaller size on phones in that language, or shorter words in its translation.
 
 `--partner` signs in as a matchmaker and checks what a reseller meets instead: the pitch, the log-in pages and every
 screen of the dashboard, found by following the links a reseller can tap (two of each kind: two clients, two
@@ -22,7 +27,7 @@ biodatas, two network profiles). The dashboard is also tried at 1024 and 1280 px
 too. The password is read from PAGECHECK_PASSWORD so it is not left in the shell's history. Use a matchmaker who has
 clients, uploads, introductions and sales (the tests make two), or the screens are mostly empty.
 
-Both exit with 1 when they find something, so they can gate a change. Run them against a local copy started with
+All three exit with 1 when they find something, so they can gate a change. Run them against a local copy started with
 SEED_DEMO=1, never the live site: a member's page opened in a language saves that language on the member. `--member`
 is the token in a test member's own address (/me/<token>). They need Playwright, which is not in requirements.txt
 because the product does not: `pip install playwright && playwright install chromium`.
@@ -54,6 +59,17 @@ WIDE = """() => { const w = window.innerWidth;
       return b.width > 0 && b.height > 0 && (b.right > w + 1 || b.left < -1) && getComputedStyle(e).position !== 'fixed' && !clipped(e) });
   return { page: document.documentElement.scrollWidth, screen: w,
            bad: bad.slice(0, 4).map(e => e.tagName.toLowerCase() + '.' + String(e.className || '').slice(0, 24) + ': ' + (e.textContent || '').trim().slice(0, 28)) } }"""
+CUT = """() => { const out = [];
+  for (const h of document.querySelectorAll('h1, h2, h3')) {
+    if (!h.offsetParent) continue;
+    const walk = document.createTreeWalker(h, NodeFilter.SHOW_TEXT);
+    for (let n = walk.nextNode(); n; n = walk.nextNode()) { const re = /\\S+/g; let m;
+      while ((m = re.exec(n.data))) {
+        if (m[0].includes('-')) continue;                       // after a hyphen a line may end
+        const r = document.createRange(); r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length);
+        const lines = new Set([...r.getClientRects()].filter(q => q.width > 0).map(q => Math.round(q.top)));
+        if (lines.size > 1) out.push(h.tagName.toLowerCase() + ' ' + m[0]) } } }
+  return out }"""
 TEXT = """() => { const out = []; const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   const shown = e => { for (let p = e; p && p !== document.body; p = p.parentElement) { const s = getComputedStyle(p);
       if (s.display === 'none' || s.visibility === 'hidden' || p.hidden) return false;
@@ -140,7 +156,7 @@ def open_page(pg, base, path, lang):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("check", choices=["width", "words"])
+    ap.add_argument("check", choices=["width", "words", "heads"])
     ap.add_argument("base", help="where the copy to check is running, e.g. http://127.0.0.1:8000")
     ap.add_argument("--member", default="", help="a member's token, to check their own pages too")
     ap.add_argument("--partner", default="", help="a matchmaker's email, to check the reseller's pages instead; password in PAGECHECK_PASSWORD")
@@ -179,6 +195,25 @@ def main():
                             print(f"{lang} {width}px {path.replace(token, '<token>') if token else path}: page is {r['page']}px wide", r["bad"])
                 pg.context.close()
             print(f"pages wider than the screen, tried at {', '.join(map(str, sizes))} px:", found)
+        elif a.check == "heads":
+            cut = {}                                             # (language, heading and word) -> the widths and a page it was seen on
+            for lang in [c for c in a.langs.split(",") if c]:
+                pg = br.new_context(viewport={"width": 320, "height": 780}, storage_state=state).new_page()
+                for path in todo:
+                    pg.set_viewport_size({"width": 320, "height": 780})
+                    if open_page(pg, base, path, lang) != 200:
+                        continue
+                    for width in (320, 360, 390):
+                        pg.set_viewport_size({"width": width, "height": 780})
+                        pg.wait_for_timeout(60)
+                        for word in pg.evaluate(CUT):
+                            where = cut.setdefault((lang, word), [set(), path.replace(token, "<token>") if token else path])
+                            where[0].add(width)
+                pg.context.close()
+            for (lang, word), (sizes, path) in sorted(cut.items()):
+                print(f"{lang} {word}: cut at {', '.join(map(str, sorted(sizes)))} px, e.g. {path}")
+            found = len(cut)
+            print("headings with a word cut in two, tried at 320, 360, 390 px:", found)
         else:
             cities = set()
             try:

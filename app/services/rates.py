@@ -10,7 +10,9 @@
   biodata_per_day      biodata files a partner may upload in a day
   ai_daily_inr         the most the AI agents may spend in a day (agents/llm.py); 0 switches them off
 
-and two pieces of text: upi_id and upi_name, where members pay VOW for a plan.
+and three pieces of text: upi_id and upi_name, where members pay VOW for a plan, and contact_whatsapp, the number
+matchmakers and members message when they need a person at VOW (kept as 9198..., shown only where a page says
+"message VOW"; CONTACT_WHATSAPP gives it a starting value).
 
 Environment variables give the starting values; a value saved in the dashboard wins.
 """
@@ -30,12 +32,12 @@ def get(db, key: str) -> int:
         return int(getattr(settings, key))
 
 
-TEXT = {"upi_id": 80, "upi_name": 60}          # key -> longest value kept
+TEXT = {"upi_id": 80, "upi_name": 60, "contact_whatsapp": 20}          # key -> longest value kept
 
 
 def text(db, key: str) -> str:
     row = db.get(Setting, key)
-    return row.value if row else ""
+    return row.value if row else str(getattr(settings, key, "") or "")
 
 
 def put_text(db, key: str, value: str):

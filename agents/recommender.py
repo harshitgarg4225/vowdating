@@ -8,7 +8,12 @@ Each day a member opens their page they get PICKS_PER_DAY (5) profiles they have
     one person's "interested" turns into a two-sided match
   - same answers to the question of the day, and how recently the person was around
   - small boosts for photos and a verified income
-Nobody outside the member's map regions is shown, and nobody whose WhatsApp number has gone dead.
+Nobody outside the member's map regions is shown, nobody whose WhatsApp number has gone dead, and nobody whose
+matchmaker keeps them off the app (app/visible.py). Someone whose matchmaker holds their photos back is shown among a
+member's free profiles, which show details only anyway, and to a member on a plan, who sees everyone; they are not put
+in a place the member paid for or a friend's joining opened, because those come with photos. The one way round both
+rules is the person's own yes: someone who said yes to this member is in the running whatever was chosen for them, so
+the member can answer.
 
 Picks are made when the member opens their page, not for everyone every morning. So nobody's free profiles are
 spent on a morning they never saw, and the morning run stays light however many members there are: it only tells
@@ -31,11 +36,11 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy import func
 from sqlalchemy.orm import selectinload
 
-from app import daily, membership, prefs, why
+from app import daily, membership, prefs, visible, why
 from app.config import settings
 from app.db import SessionLocal
 from app.models import Pick, Profile, Report, now
-from app.services import whatsapp
+from app.services import rates, whatsapp
 
 from . import matchmaker, wish
 
@@ -79,7 +84,8 @@ def rate(viewer, cand, liked_me, rules=()):
     if seen:
         quiet = (now() - seen).days
         pts += 8 if quiet <= 3 else -12 if quiet > 14 else 0
-    pts += 3 * min(len(cand.photos), 4) + (5 if cand.income_status == "verified" else 0)
+    photos = len(cand.photos) if visible.sends_photos(cand) else 0       # photos their matchmaker keeps back count as none
+    pts += 3 * min(photos, 4) + (5 if cand.income_status == "verified" else 0)
     return pts, why.pack(liked=liked, met=met, missed=missed, wish=wish_met, wish_no=wish_missed, also=general)
 
 
@@ -92,11 +98,13 @@ def _apart(db, viewer) -> set:
 
 
 def _open_to(db, viewer, anywhere=False):
-    """A query for everyone this member could be shown: right gender both ways, switched on, reachable on WhatsApp,
-    not shown before, and (unless `anywhere`) inside a box drawn round their circles. The box is a quick first cut;
-    the circles themselves are checked afterwards."""
+    """A query for everyone this member could be shown: right gender both ways, switched on, on the app, reachable on
+    WhatsApp, not shown before, and (unless `anywhere`) inside a box drawn round their circles. The box is a quick
+    first cut; the circles themselves are checked afterwards."""
     q = db.query(Profile).filter(Profile.status == "active", Profile.gender == matchmaker.WANTS.get(viewer.looking_for),
-                                 Profile.looking_for == ASKS.get(viewer.gender), Profile.wa_unreachable.isnot(True))
+                                 Profile.looking_for == ASKS.get(viewer.gender), Profile.wa_unreachable.isnot(True), visible.ON_APP)
+    if not membership.plan_on(viewer) and db.query(Pick).filter(Pick.viewer_id == viewer.id, membership.OWN).count() >= rates.get(db, "free_scroll"):
+        q = q.filter(visible.WITH_PHOTOS)           # past their free profiles and not on a plan: the next ones come with photos
     apart = _apart(db, viewer)
     if apart:
         q = q.filter(Profile.id.notin_(apart))

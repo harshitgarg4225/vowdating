@@ -18,10 +18,10 @@ from fastapi.responses import FileResponse, RedirectResponse, Response
 from markupsafe import Markup
 from sqlalchemy import func
 
-from .. import choices, daily, geo, i18n, membership, prefs, track
+from .. import choices, daily, geo, i18n, membership, prefs, track, visible
 from ..config import settings
 from ..db import get_db
-from ..models import IntroRequest, Pick, PlanRequest, Profile, VasEnquiry, now
+from ..models import BOTH_SAID_YES, IntroRequest, Pick, PlanRequest, Profile, VasEnquiry, now
 from ..onboarding import completeness, next_more
 from ..security import current_user
 from ..services import photos as photo_store
@@ -77,6 +77,17 @@ def waiting_for(db, m) -> int:
     """People who fit this member and have not been shown to them yet."""
     from agents import recommender
     return recommender.waiting(db, m)
+
+
+def still_shown(db, m, picks) -> list:
+    """The picks to draw. A person whose matchmaker has since taken them off the app is left out (app/visible.py),
+    unless they said yes to this member, or they are a client of this member's own matchmaker who put them here."""
+    off = {pk.id for pk in picks if pk.candidate and not visible.on_app(pk.candidate)}
+    if not off:
+        return list(picks)
+    fans = {v for (v,) in db.query(Pick.viewer_id).filter(Pick.candidate_id == m.id, Pick.action == "interested")}
+    return [pk for pk in picks if pk.id not in off or pk.candidate_id in fans
+            or (pk.source == "broker" and m.partner_id and pk.candidate.partner_id == m.partner_id)]
 
 
 def question_state(db, m) -> dict:
@@ -163,6 +174,7 @@ def home(request: Request, token: str, slug: str | None = None, welcome: int = 0
     if m.status != "paused":
         from agents import recommender
         today_picks, _ = recommender.make_picks(db, m)
+        today_picks = still_shown(db, m, today_picks)
     a = membership.allowance(db, m)
     waiting = waiting_for(db, m)
     wall = not a["unlimited"] and not a["left"] and waiting > 0
@@ -170,6 +182,7 @@ def home(request: Request, token: str, slug: str | None = None, welcome: int = 0
         track.hit(db, "gate")
     earlier = db.query(Pick).filter(Pick.viewer_id == m.id, Pick.action == "", func.coalesce(Pick.source, "pick") == "pick",
                                     ~Pick.id.in_([p.id for p in today_picks] or [0])).order_by(Pick.id.desc()).limit(10).all()
+    earlier = still_shown(db, m, earlier)
     # people who said interested in this member and are still waiting for an answer
     fans = {v for (v,) in db.query(Pick.viewer_id).filter(Pick.candidate_id == m.id, Pick.action == "interested")}
     decided = {c for (c,) in db.query(Pick.candidate_id).filter(Pick.viewer_id == m.id, Pick.action != "")}
@@ -177,6 +190,7 @@ def home(request: Request, token: str, slug: str | None = None, welcome: int = 0
     both, unanswered = yeses(db, m)
     # people their matchmaker chose to show them: with photos, and outside the count of their own picks
     shown = db.query(Pick).filter(Pick.viewer_id == m.id, Pick.source == "broker", Pick.action == "").order_by(Pick.id.desc()).all()
+    shown = still_shown(db, m, shown)
     return render(request, "me.html", brand=brand, bare=True, m=m, picks=today_picks, earlier=earlier, shown=shown, welcome=welcome,
                   q=question_state(db, m), a=a, waiting=waiting, wall=wall, news=told, fans=len(fans - decided),
                   both=both, unanswered=unanswered,
@@ -191,6 +205,8 @@ async def act(request: Request, token: str, pick_id: int, slug: str | None = Non
     action = (await request.form()).get("action")
     if not pick or pick.viewer_id != m.id or action not in ("interested", "pass"):
         raise HTTPException(404)
+    if not still_shown(db, m, [pick]):                # their matchmaker took them off the app while this page was open
+        return up(request, "/pick/", "")
     pick.action, pick.acted_at = action, now()
     db.commit()
     cand = pick.candidate
@@ -205,15 +221,23 @@ async def act(request: Request, token: str, pick_id: int, slug: str | None = Non
     already = db.query(IntroRequest).filter(IntroRequest.profile_id.in_((m.id, cand.id)),
                                             IntroRequest.requester_code.in_((m.code, cand.code))).first()
     if not already:
-        db.add(IntroRequest(profile_id=cand.id, partner_id=cand.partner_id, requester_name=m.full_name,
-                            requester_whatsapp=m.whatsapp, requester_code=m.code, status="approved",
-                            message="Both said interested."))
+        mine, theirs = membership.seller(m), membership.seller(cand)       # the matchmaker who looks after each, if one does
+        db.add(IntroRequest(profile_id=cand.id, partner_id=cand.partner_id, from_partner_id=mine.id if mine else None,
+                            requester_name=m.full_name, requester_whatsapp=m.whatsapp, requester_code=m.code, status="approved",
+                            message=BOTH_SAID_YES))
         db.commit()
         track.hit(db, "mutual")
         pick.matched_told = True                                 # this member sees the match page now; the other is told on theirs
         db.commit()
         for person in (m, cand):
             whatsapp.send_event(db, "mutual_interest", person.whatsapp, [person.first_name], name=person.full_name)
+        # each matchmaker is told once, with who is on the other side: the other matchmaker, or VOW for someone who joined alone
+        told = set()
+        for bureau, client, other in ((mine, m, theirs), (theirs, cand, mine)):
+            if bureau and bureau.id not in told:
+                told.add(bureau.id)
+                whatsapp.send_event(db, "broker_match", bureau.whatsapp, [bureau.contact_name or bureau.brand_name, client.code,
+                                                                          other.brand_name if other else "VOW"], name=bureau.contact_name)
         whatsapp.ops_alert(db, f"Mutual interest: {m.code} and {cand.code}. Introduce them.")
     return up(request, "/pick/", f"/match/{pick.id}")
 
@@ -253,6 +277,7 @@ def explore(request: Request, token: str, slug: str | None = None, db=Depends(ge
     brand = brand_for(request, db, slug, m, user)
     seen_now(request, db, m)
     cards = db.query(Pick).filter(Pick.viewer_id == m.id, Pick.source.in_(("scroll", "map")), Pick.action == "").order_by(Pick.id).all()
+    cards = still_shown(db, m, cards)
     if not cards and m.status != "paused":
         cards = recommender.scroll_more(db, m, SCROLL_PAGE)
     a = membership.allowance(db, m)
@@ -288,7 +313,7 @@ def fitting_pins(db, m) -> list:
             out.append({"code": c.code, "lat": c.lat, "lng": c.lng, "who": c.gender, "age": c.age, "field": c.work_field,
                         "area": c.current_city.split(",")[0], "verified": c.income_status == "verified",
                         "state": "new" if prefs.in_regions(m, c) is not False else "far"})
-    for pk in db.query(Pick).filter(Pick.viewer_id == m.id):
+    for pk in still_shown(db, m, db.query(Pick).filter(Pick.viewer_id == m.id).all()):
         c = pk.candidate
         if c and c.lat is not None and c.show_on_map and c.status == "active":
             out.append({"code": c.code, "lat": c.lat, "lng": c.lng, "who": c.gender, "age": c.age, "field": c.work_field,
@@ -340,6 +365,8 @@ def one_profile(request: Request, token: str, pick_id: int, slug: str | None = N
     pick = db.get(Pick, pick_id)
     if not pick or pick.viewer_id != m.id:
         raise HTTPException(404)
+    if not still_shown(db, m, [pick]):                # an old link to someone whose matchmaker has since taken them off the app
+        return up(request, "/profile/", "")
     back = {"scroll": ("/explore", i18n.N_("Back to the list")), "map": ("/map", i18n.N_("Back to the map"))}.get(
         pick.source, ("", i18n.N_("Back to today")))
     return render(request, "profile_one.html", brand=brand_for(request, db, slug, m, user), bare=True, m=m, pk=pick,

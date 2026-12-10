@@ -1,0 +1,13 @@
+{% extends "dash_base.html" %}
+{% from "_table.html" import show_table %}
+{% block content %}
+<h1>{{ _('Your clients') }}</h1>
+<p class="lede">{{ _('Three ways to add a client. VOW looks at every new profile before anyone else sees it.') }}</p>
+<div class="ways">
+<div class="card stack"><p>{% trans per_day=per_day %}<b>Upload biodatas</b>: up to {{ per_day }} files a day. Each becomes a profile; you check it and it goes to VOW for review.{% endtrans %}</p><div class="row"><a class="btn small" href="/partner/biodatas">{{ _('Upload biodatas') }}</a></div></div>
+<div class="card stack"><p>{% trans %}<b>Send your link</b>: clients answer one question at a time on their phone and land in your list.{% endtrans %}</p><p class="copy">{{ link|ltr }}</p><div class="row"><a class="btn small" href="https://wa.me/?text={{ invite|urlencode }}" target="_blank" rel="noopener noreferrer">{{ _('Share on WhatsApp') }}</a><button class="btn small plain" type="button" data-copy="{{ link }}">{{ _('Copy link') }}</button></div></div>
+<div class="card stack"><p>{% trans %}<b>Fill the form</b> yourself for someone who prefers that.{% endtrans %}</p><div class="row"><a class="btn small" href="/partner/clients/new">{{ _('Add a client') }}</a></div></div>
+</div>
+{{ show_table(t) }}
+{% if t.rows %}<p class="fine" style="margin-top:12px;max-width:70ch">{% trans %}<b>Being reviewed</b> means VOW is looking at the profile. <b>Live</b> means it can be shown to others, as far as you allow under Shown. Tap what it says under Shown to change it.{% endtrans %}</p>{% endif %}
+{% endblock %}

@@ -366,9 +366,9 @@ def create(db, b: Biodata, values: dict):
         db.commit()
         return None
     columns = {c.name for c in Profile.__table__.columns}
-    data = {k: v for k, v in values.items() if k in columns and k != "dob"}
+    data = {k: v for k, v in values.items() if k in columns and k not in ("dob", "publish")}     # who sees them is the partner's choice
     p = Profile(**data, dob=date.fromisoformat(values["dob"]), partner_id=b.partner_id, created_by=b.uploaded_by, source="partner",
-                consent_at=now(), show_on_map=True, status="new")
+                consent_at=now(), show_on_map=True, status="new", publish=b.publish or "")
     db.add(p)
     db.flush()
     p.lat, p.lng = geo.pin_for(p.current_city, salt=p.code)

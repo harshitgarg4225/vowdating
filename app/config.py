@@ -58,6 +58,10 @@ class Settings:
         self.wa_language = e("WHATSAPP_TEMPLATE_LANGUAGE", "en")
         self.webhook_token = e("WEBHOOK_TOKEN", "")
         self.ops_whatsapp = e("OPS_WHATSAPP", "")      # your own number, for alerts
+        # the number matchmakers and members message when they need a person; shown on pages. A starting value only:
+        # the one saved in the dashboard under Prices and limits wins
+        digits = "".join(ch for ch in e("CONTACT_WHATSAPP", "") if ch.isdigit())
+        self.contact_whatsapp = ("91" + digits if len(digits) == 10 else digits) if len(digits) in (10, 12) else ""
 
         # Sign in with Google: off until both are set. Register {PUBLIC_URL}/auth/google/callback with Google.
         self.google_client_id = e("GOOGLE_CLIENT_ID", "")

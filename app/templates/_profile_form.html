@@ -1,4 +1,5 @@
 {% from "_fields.html" import field %}
+{% from "_publish.html" import publish_choice %}
 {# The whole profile as one form. A matchmaker fills it in for a client (partner_mode), so each question is worded about
    "them" (the `theirs` filter, app/dash.py); without partner_mode it speaks to the person themselves. #}
 {% if errors %}<p class="flash bad">{{ _('Some answers need another look. They are marked below.') }}</p>{% endif %}
@@ -17,6 +18,13 @@
 <p class="fine" id="pin_note" style="margin-top:8px">{{ _('No pin set yet.') }}</p>
 <div class="field check" style="margin-top:12px"><input type="checkbox" id="show_on_map" name="show_on_map" value="1" checked><label for="show_on_map">{% if partner_mode %}{% trans %}Show this client on the map as a dot with no name: only age, kind of work and rough area.{% endtrans %}{% else %}{% trans %}Show me on the map as a dot with no name: only age, kind of work and rough area.{% endtrans %}{% endif %}</label></div>
 </fieldset>
+
+{% if partner_mode %}
+<fieldset><legend>{{ _('Who sees them') }}</legend>
+<p class="fine" style="margin-bottom:12px">{{ _('Their name and number are never shown. You can change this on their page whenever you like.') }}</p>
+{{ publish_choice(shown, shown_explain, values.get('publish') or 'photos') }}
+</fieldset>
+{% endif %}
 
 <fieldset><legend>{{ _('Proof of income') }}</legend>
 <p class="fine" style="margin-bottom:14px">{% trans max_upload_mb=settings.max_upload_mb %}Any one is enough for the verified mark. PDF or a clear photo, up to {{ max_upload_mb }} MB each. Only the team sees these.{% endtrans %}</p>
