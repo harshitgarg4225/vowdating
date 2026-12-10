@@ -10,7 +10,7 @@
 <header class="me-top">
 <p class="hello">{% trans first_name=m.first_name %}{{ first_name }}, this page is only yours{% endtrans %}</p>
 <h1>{% if welcome %}{{ _('You are in.') }}{% else %}{{ _("Today's picks.") }}{% endif %}</h1>
-<p class="lede">{% trans picks_per_day=settings.picks_per_day %}{{ picks_per_day }} new people every morning, chosen around what you asked for. When you both say yes, we introduce you on WhatsApp.{% endtrans %}</p>
+<p class="lede">{% if a.unlimited %}{% trans picks_per_day=settings.picks_per_day %}{{ picks_per_day }} new people every morning, chosen around what you asked for. When you both say yes, we introduce you on WhatsApp.{% endtrans %}{% else %}{{ _('People chosen around what you asked for. When you both say yes, we introduce you on WhatsApp.') }}{% endif %}</p>
 <ul class="pills">
 {% if fresh %}<li class="hot">{% trans %}{{ fresh }} new today{% endtrans %}</li>{% endif %}
 {% if fans %}<li class="hot">{% trans count=fans %}{{ count }} person has said yes to you{% pluralize %}{{ count }} people have said yes to you{% endtrans %}</li>{% endif %}
@@ -73,7 +73,7 @@
 
 {% if m.status != 'paused' and a.left and waiting %}
 <a class="card go" href="{{ here }}/explore">
-<div><h3>{{ _('Want more than five today? Browse the full list.') }}</h3>
+<div><h3>{{ _('Want to see more today? Browse the full list.') }}</h3>
 <p>{% if a.unlimited %}{{ _('Everyone who fits, best first.') }}{% else %}{% trans left=a.left, allowed=a.allowed %}You can see {{ left }} more of your {{ allowed }} people. Browsing ahead uses the same {{ allowed }}.{% endtrans %}{% endif %}</p></div>
 <span class="dotico">{{ icon('arrow', 22) }}</span>
 </a>

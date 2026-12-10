@@ -6,7 +6,7 @@
 <section class="hero"><div class="wrap">
 <div class="pitch">
 {% if brand.is_platform %}<h1>{{ _('Find the one you would say your vows to.') }}</h1>{% else %}<p class="eyebrow">{{ brand.name }}</p><h1>{{ brand.tagline }}</h1>{% endif %}
-<p class="lede">{{ _('Matchmaking for people who are done with biodata PDFs and endless swiping. Five people a day chosen for you, incomes checked by a person, and an introduction on WhatsApp once you both say yes.') }}</p>
+<p class="lede">{{ _('Matchmaking for people who are done with biodata PDFs and endless swiping. A few people chosen for you, incomes checked by a person, and an introduction on WhatsApp once you both say yes.') }}</p>
 <div class="row"><a class="btn big" href="{{ brand.base }}/start">{{ _('Create your profile') }}<span class="dotico end">{{ icon('arrow', 20) }}</span></a><a class="btn big ghost" href="#map">{{ _('See who is nearby') }}</a></div>
 <p class="fine">{{ _('Two minutes, one question at a time. Your name, photo and number never appear on the map.') }}</p>
 {% if stats.members %}<dl class="reach">
@@ -26,7 +26,7 @@
 <figcaption><b>{{ _('Coffee, just the two of you') }}</b><span>{{ _('Families join when you are both ready.') }}</span></figcaption>
 <span class="tag yes"><i>{{ icon('check', 14) }}</i>{{ _('This way') }}</span>
 </figure>
-<span class="float">{% trans picks_per_day=settings.picks_per_day %}{{ picks_per_day }} picks every morning{% endtrans %}</span>
+<span class="float">{% trans n=free_scroll %}Your first {{ n }} are free{% endtrans %}</span>
 </div>
 </div></section>
 
@@ -75,7 +75,7 @@
 <section class="band paper" id="day"><div class="wrap">
 <h2>{{ _('Something new here every day.') }}</h2>
 <ol class="day">
-<li><b>{{ _('9 in the morning') }}</b><h3>{{ _('Five picks') }}</h3><p>{{ _('Chosen overnight from everyone who fits, with a line on why each one is there.') }}</p></li>
+<li><b>{{ _('To begin with') }}</b><h3>{{ _('Your first picks') }}</h3><p>{{ _('Chosen from everyone who fits, with a line on why each one is there.') }}</p></li>
 <li><b>{{ _('One tap') }}</b><h3>{{ _('The question of the day') }}</h3><p>{{ _('Money, in-laws, Sundays. See how everyone answered, and people who answer like you move up your picks.') }}</p></li>
 <li><b>{{ _('Whenever you want more') }}</b><h3>{{ _('The full list and your map') }}</h3><p>{% trans %}Your first {{ free_scroll }} profiles are free. Each friend who joins through your link and adds a photo opens {{ per_friend }} more.{% endtrans %}</p></li>
 <li><b>{{ _('When you both say yes') }}</b><h3>{{ _('The introduction') }}</h3><p>{{ _('We connect the two of you on WhatsApp. Families join when you are both ready.') }}</p></li>
@@ -89,7 +89,7 @@
 <li><s>{{ _('"Trust us, he earns well"') }}</s><span>{{ _('Income checked against real documents') }}</span></li>
 <li><s>{{ _('A first meeting with ten relatives watching') }}</s><span>{{ _('A conversation between the two of you first; families join when you are both ready') }}</span></li>
 <li><s>{{ _('A form with forty boxes') }}</s><span>{{ _('One question at a time, done in two minutes') }}</span></li>
-<li><s>{{ _('Swiping through strangers for months') }}</s><span>{{ _('Five picks a day, each one chosen for you') }}</span></li>
+<li><s>{{ _('Swiping through strangers for months') }}</s><span>{{ _('A few people at a time, each one chosen for you') }}</span></li>
 </ul>
 </div></section>
 

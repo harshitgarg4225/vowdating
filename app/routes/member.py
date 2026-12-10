@@ -374,7 +374,7 @@ def invite(request: Request, token: str, slug: str | None = None, db=Depends(get
     link = invite_link(brand, m)
     return render(request, "invite.html", brand=brand, bare=True, m=m, a=a, link=link, code=qr.svg(link, 5), news=news(db, m, a),
                   friends=[dict(joined=f.created_at, done=bool(f.photos)) for f in friends],
-                  pitch=i18n._("I am on %(brand)s to find someone serious about marriage. Five people a day picked for me, no biodata PDFs. Join here: %(link)s",
+                  pitch=i18n._("I am on %(brand)s to find someone serious about marriage. People are picked for me, no biodata PDFs. Join here: %(link)s",
                                brand=brand.name, link=link), tab="you")
 
 

@@ -3847,7 +3847,7 @@
 "app/routes/member.py:344"
 ]
 },
-"I am on %(brand)s to find someone serious about marriage. Five people a day picked for me, no biodata PDFs. Join here: %(link)s": {
+"I am on %(brand)s to find someone serious about marriage. People are picked for me, no biodata PDFs. Join here: %(link)s": {
 "part": "journey",
 "fmt": true,
 "at": [
@@ -5220,25 +5220,11 @@
 "landing.html:89"
 ]
 },
-"%(picks_per_day)s picks every morning": {
-"part": "journey",
-"fmt": true,
-"at": [
-"landing.html:29"
-]
-},
 "%(votes)s people have answered this one.": {
 "part": "journey",
 "fmt": true,
 "at": [
 "landing.html:36"
-]
-},
-"9 in the morning": {
-"part": "journey",
-"fmt": true,
-"at": [
-"landing.html:78"
 ]
 },
 "A biodata PDF forwarded across family groups": {
@@ -5253,6 +5239,13 @@
 "fmt": true,
 "at": [
 "landing.html:90"
+]
+},
+"A few people at a time, each one chosen for you": {
+"part": "journey",
+"fmt": true,
+"at": [
+"landing.html:92"
 ]
 },
 "A first meeting with ten relatives watching": {
@@ -5297,7 +5290,7 @@
 "landing.html:22"
 ]
 },
-"Chosen overnight from everyone who fits, with a line on why each one is there.": {
+"Chosen from everyone who fits, with a line on why each one is there.": {
 "part": "journey",
 "fmt": true,
 "at": [
@@ -5351,20 +5344,6 @@
 "fmt": true,
 "at": [
 "landing.html:8"
-]
-},
-"Five picks": {
-"part": "journey",
-"fmt": true,
-"at": [
-"landing.html:78"
-]
-},
-"Five picks a day, each one chosen for you": {
-"part": "journey",
-"fmt": true,
-"at": [
-"landing.html:92"
 ]
 },
 "Gray illustration of a formal family meeting in a drawing room": {
@@ -5445,7 +5424,7 @@
 "landing.html:116"
 ]
 },
-"Matchmaking for people who are done with biodata PDFs and endless swiping. Five people a day chosen for you, incomes checked by a person, and an introduction on WhatsApp once you both say yes.": {
+"Matchmaking for people who are done with biodata PDFs and endless swiping. A few people chosen for you, incomes checked by a person, and an introduction on WhatsApp once you both say yes.": {
 "part": "journey",
 "fmt": true,
 "at": [
@@ -5664,6 +5643,13 @@
 "landing.html:42"
 ]
 },
+"To begin with": {
+"part": "journey",
+"fmt": true,
+"at": [
+"landing.html:78"
+]
+},
 "Two minutes, one question at a time. Your name, photo and number never appear on the map.": {
 "part": "journey",
 "fmt": true,
@@ -5774,6 +5760,20 @@
 "fmt": true,
 "at": [
 "landing.html:80"
+]
+},
+"Your first %(n)s are free": {
+"part": "journey",
+"fmt": true,
+"at": [
+"landing.html:29"
+]
+},
+"Your first picks": {
+"part": "journey",
+"fmt": true,
+"at": [
+"landing.html:78"
 ]
 },
 "incomes verified": {
@@ -6161,6 +6161,13 @@
 "me.html:54"
 ]
 },
+"People chosen around what you asked for. When you both say yes, we introduce you on WhatsApp.": {
+"part": "journey",
+"fmt": true,
+"at": [
+"me.html:13"
+]
+},
 "People who answer like you move up your picks. A new question comes tomorrow.": {
 "part": "journey",
 "fmt": true,
@@ -6217,7 +6224,7 @@
 "me.html:12"
 ]
 },
-"Want more than five today? Browse the full list.": {
+"Want to see more today? Browse the full list.": {
 "part": "journey",
 "fmt": true,
 "at": [
@@ -8214,7 +8221,7 @@
 "app/routes/admin.py:584"
 ]
 },
-"No names or photos here. Answer a few questions and you get five picks every morning, with photos, chosen around what you want.": {
+"No names or photos here. Answer a few questions and you get your first picks, chosen around what you want.": {
 "part": "member",
 "fmt": true,
 "at": [
@@ -11880,13 +11887,6 @@
 "partner_brand.html:12"
 ]
 },
-"Five picks every morning": {
-"part": "partner",
-"fmt": true,
-"at": [
-"partner_brand.html:26"
-]
-},
 "Incomes checked": {
 "part": "partner",
 "fmt": true,
@@ -11909,6 +11909,13 @@
 "partner_brand.html:20",
 "partner_sell.html:19",
 "app/routes/partner.py:88"
+]
+},
+"People chosen for you": {
+"part": "partner",
+"fmt": true,
+"at": [
+"partner_brand.html:26"
 ]
 },
 "Preview of your page": {

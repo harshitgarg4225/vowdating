@@ -66,6 +66,11 @@ TEXT = """() => { const out = []; const w = document.createTreeWalker(document.b
 def pages(base, token):
     """Every page worth opening: what a visitor meets, then a member's own pages and the first pick on them."""
     out = ["/", "/start", "/signin", "/services", "/privacy", "/partners"] + [f"/services/{k}" for k in SERVICES]
+    try:                                            # one page of a city, when a city has members: a search can land there
+        city = re.search(r"/singles/[^<\s]+", urllib.request.urlopen(base + "/sitemap.xml", timeout=10).read().decode("utf-8", "replace"))
+        out += [city.group(0)] if city else []
+    except OSError:
+        pass
     if token:
         me = f"/me/{token}"
         out += [me] + [f"{me}/{p}" for p in ("explore", "map", "you", "invite", "upgrade", "details", "leave", "services")]
