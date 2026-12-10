@@ -2,14 +2,16 @@
 {% macro icon(name, size=18) %}<svg{% if name == 'arrow' %} class="ico-arrow"{% endif %} viewBox="0 0 24 24" width="{{ size }}" height="{{ size }}" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">{% if name == 'check' %}<path d="M5 12.5l4.5 4.5L19 7.5"/>{% elif name == 'cross' %}<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>{% elif name == 'arrow' %}<path d="M5 12h14M13 6l6 6-6 6"/>{% elif name == 'heart' %}<path fill="currentColor" stroke="none" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>{% endif %}</svg>{% endmacro %}
 
 {# One person, as another member or a partner sees them: photos and details, never the name or number.
-   `tag` is a short label over the photo, such as "New today". #}
-{% macro person_card(p, why='', blur=false, same=(), tag='') %}
+   `tag` is a short label over the photo, such as "New today". `shut`: one of the member's free profiles, which shows
+   details only (membership.shut); no photo of it is sent to the page at all. #}
+{% macro person_card(p, why='', blur=false, same=(), tag='', shut=false) %}
+{% set shut = shut and p.photos %}
 <div class="shotwrap">
 <div class="gallery" tabindex="0" aria-label="{{ _('Photos') }}">
-{% for ph in p.photos %}<img src="{{ photo_url(ph, 'blur' if blur else 'card') }}" alt="{{ _('Blurred photo') if blur else _('Photo %(n)s', n=loop.index) }}" loading="lazy">{% else %}<div class="none"><span>{{ _('Sample profile, no photos') if p.is_demo else _('No photos yet') }}</span></div>{% endfor %}
+{% if shut %}<div class="none"><span>{{ _('Photos locked') }}</span></div>{% else %}{% for ph in p.photos %}<img src="{{ photo_url(ph, 'blur' if blur else 'card') }}" alt="{{ _('Blurred photo') if blur else _('Photo %(n)s', n=loop.index) }}" loading="lazy">{% else %}<div class="none"><span>{{ _('Sample profile, no photos') if p.is_demo else _('No photos yet') }}</span></div>{% endfor %}{% endif %}
 </div>
 {% if tag %}<span class="count fresh">{{ tag|t }}</span>{% endif %}
-{% if p.photos|length > 1 %}<span class="count">{% trans photos=p.photos|length %}{{ photos }} photos, swipe{% endtrans %}</span>{% endif %}
+{% if p.photos|length > 1 and not shut %}<span class="count">{% trans photos=p.photos|length %}{{ photos }} photos, swipe{% endtrans %}</span>{% endif %}
 </div>
 <div class="who">
 <h3>{{ p.gender|t }}, {{ p.age }}</h3>
@@ -17,7 +19,7 @@
 </div>
 <div class="pick-body">
 {% if p.income_status == 'verified' or p.is_demo %}<p class="marks">{% if p.income_status == 'verified' %}{{ badge(_('Income verified'), 'good') }}{% endif %}{% if p.is_demo %}{{ badge(_('Sample profile'), 'muted') }}{% endif %}</p>{% endif %}
-{% if blur and p.photos %}<p class="fine">{{ _('Their photos are blurred until you add yours.') }}</p>{% endif %}
+{% if shut %}<p class="fine">{{ _('Free profiles show details only. Photos come with the ones you pay for.') }}</p>{% elif blur and p.photos %}<p class="fine">{{ _('Their photos are blurred until you add yours.') }}</p>{% endif %}
 {% set said = why_lines(why) %}{% if said %}<div class="why"><b>{{ _('Why we picked them') }}</b>{% for line in said %}<span>{{ line|t }}</span>{% endfor %}</div>{% endif %}
 {% if same %}<ul class="same" aria-label="{{ _('You answered the same') }}">{% for question, choice in same %}<li>{% trans choice=choice|t %}You both said <b>{{ choice }}</b>{% endtrans %}</li>{% endfor %}</ul>{% endif %}
 <ul class="facts">{% for label, value in public_facts(p) %}<li><b>{{ label|t }}:</b> {{ value|tl }}</li>{% endfor %}</ul>
@@ -37,9 +39,10 @@
 {% macro doors(here, a, waiting, has_plans) %}
 <div class="card gate stack" id="wall">
 <h2>{% trans allowed=a.allowed %}You have seen all {{ allowed }} people you can see for now.{% endtrans %}</h2>
-<p>{% trans count=waiting %}<b>{{ count }}</b> more person fits you right now.{% pluralize %}<b>{{ count }}</b> more people fit you right now.{% endtrans %} {% if has_plans %}{% trans %}Two ways to keep going.{% endtrans %}{% else %}{% trans %}Here is how to keep going.{% endtrans %}{% endif %}</p>
+<p>{% trans count=waiting %}<b>{{ count }}</b> more person fits you right now.{% pluralize %}<b>{{ count }}</b> more people fit you right now.{% endtrans %} {% trans %}Here is how to keep going.{% endtrans %}</p>
 <div class="doors">
-{% if has_plans %}<a class="door" href="{{ here }}/upgrade"><span><b>{{ _('Get a plan') }}</b>{{ _('See as many people as you like while it runs.') }}</span><span class="dotico">{{ icon('arrow', 20) }}</span></a>{% endif %}
+{% if a.pack %}<a class="door" href="{{ here }}/upgrade"><span>{% trans n=a.pack.n, price=a.pack.price|inr %}<b>See the next {{ n }}</b>{{ price }}, with their photos.{% endtrans %}</span><span class="dotico">{{ icon('arrow', 20) }}</span></a>{% endif %}
+{% if a.subs %}<a class="door" href="{{ here }}/upgrade"><span><b>{{ _('Get a plan') }}</b>{{ _('See as many people as you like while it runs.') }}</span><span class="dotico">{{ icon('arrow', 20) }}</span></a>{% endif %}
 <a class="door" href="{{ here }}/invite"><span>{% trans per=a.per %}<b>Invite a friend</b>See {{ per }} more people each time a friend joins and adds a photo.{% endtrans %}</span><span class="dotico">{{ icon('arrow', 20) }}</span></a>
 </div>
 </div>

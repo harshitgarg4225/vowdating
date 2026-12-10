@@ -14,7 +14,7 @@ import re
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse, Response
 
-from .. import choices, i18n, seed
+from .. import choices, i18n, seed, track
 from ..config import settings
 from ..dash import F, act, as_int, form, page, row, table
 from ..db import get_db
@@ -22,7 +22,7 @@ from ..i18n import N_, _
 from markupsafe import Markup, escape
 
 from .. import membership
-from ..models import Biodata, IntroRequest, Partner, Payment, Plan, PlanRequest, Profile, Unlock, WalletEntry, WalletTopup, now
+from ..models import Biodata, IntroRequest, Partner, Payment, Pick, Plan, PlanRequest, Profile, Unlock, WalletEntry, WalletTopup, now
 from ..security import partner_required
 from ..services import ledger, qr, rates, wallet, whatsapp
 from ..tenancy import HEX, INK, WASH, Brand, look, resolve_brand
@@ -98,13 +98,10 @@ def how(request: Request, db=Depends(get_db), user=Depends(partner_required)):
 def money_example(db) -> dict:
     """Today's rates applied to round numbers, for the explainer pages."""
     share, price = terms(db)
-    owner_pct, split_pct = rates.get(db, "network_owner_share_pct"), rates.get(db, "broker_split_pct")
+    owner_pct = rates.get(db, "network_owner_share_pct")
     vow, yours = ledger.split(5000, share)
-    big_vow, big_partner = ledger.split(20000, share)
-    other = (big_partner * split_pct + 50) // 100
-    return dict(share=share, keep=100 - share, price=price, owner_pct=owner_pct, split_pct=split_pct,
-                owner_gets=(price * owner_pct + 50) // 100, sale=5000, sale_vow=vow, sale_yours=yours,
-                big=20000, big_vow=big_vow, big_other=other, big_yours=big_partner - other, per_day=rates.get(db, "biodata_per_day"))
+    return dict(share=share, keep=100 - share, price=price, owner_pct=owner_pct, owner_gets=(price * owner_pct + 50) // 100,
+                sale=5000, sale_vow=vow, sale_yours=yours, per_day=rates.get(db, "biodata_per_day"), free=rates.get(db, "free_scroll"))
 
 
 @router.get("/brand")
@@ -171,7 +168,7 @@ async def plans_save(request: Request, db=Depends(get_db), user=Depends(partner_
 def priced_plans(db, partner_id) -> list:
     order = [k for k, _ in choices.PLAN_KINDS]
     q = db.query(Plan).filter(Plan.partner_id == partner_id, Plan.active.is_(True), Plan.price_inr.isnot(None), Plan.price_inr > 0)
-    return sorted(q.all(), key=lambda pl: order.index(pl.kind))
+    return sorted(q.filter(Plan.kind.in_(order)).all(), key=lambda pl: order.index(pl.kind))
 
 
 def pitches(p, link, plans, free, per) -> list:
@@ -181,26 +178,25 @@ def pitches(p, link, plans, free, per) -> list:
     me = name if len(first.strip(".")) < 3 else first                       # "S. Kohli" stays whole; "Sunita Kohli" is Sunita
     hello = _("Namaste. This is %(me)s from %(brand)s.", me=me, brand=p.brand_name) if me else _("Namaste from %(brand)s.", brand=p.brand_name)
     price = lambda pl: _("%(plan)s: Rs %(price)s", plan=i18n.gettext(choices.PLAN_LABEL[pl.kind]), price=f"{pl.price_inr:,}")   # noqa: E731
-    prices = "\n".join(price(pl) + (" " + _("(paid only when an introduction happens)") if pl.kind == "per_match" else "") for pl in plans)
-    on_page = "\n".join(price(pl) for pl in plans if pl.kind != "per_match")   # what a client can ask for on their own page
+    prices = "\n".join(price(pl) for pl in plans)                           # what a client can ask for on their own page
     out = [(_("To someone new"),
             _("%(hello)s Our matchmaking now runs on a private site, so your name, number and photos are never public. "
-              "It takes about five minutes, one question at a time, and you get five matching profiles every morning. "
-              "The first %(free)s are free.", hello=hello, free=free) + "\n" + link),
+              "It takes about five minutes, one question at a time. You see your first %(free)s matching profiles free, and "
+              "the ones we choose for you.", hello=hello, free=free) + "\n" + link),
            (_("To a client who has started but not finished"),
             _("%(hello)s Your profile is half done. Add a photo and say what matters most to you, and your first five profiles "
               "arrive tomorrow morning. It is two minutes from where you stopped.", hello=hello) + "\n" + link)]
-    if on_page:
+    if plans:
         out.append((_("When their free profiles run out"),
-                    _("%(hello)s You have seen your %(free)s free profiles. To keep getting five new ones every morning, open your page "
-                      "and choose a plan:", hello=hello, free=free) + "\n" + on_page + "\n"
+                    _("%(hello)s You have seen your %(free)s free profiles. To see more, with photos, open your page and choose "
+                      "one of these:", hello=hello, free=free) + "\n" + prices + "\n"
                     + _("Pay by UPI and it is switched on the same day. Or invite a friend from your page and %(per)s more open for free.",
                         per=per)))
     if plans:
         out.append((_("Your price list"),
                     _("%(brand)s plans", brand=p.brand_name) + "\n" + prices + "\n\n"
-                    + _("Every plan: five picks each morning, photos and full biodata, and income shown only when it has been checked. "
-                        "Start free:") + "\n" + link))
+                    + _("Everything you pay for comes with photos and the full biodata, and income is shown only when it has been "
+                        "checked. Start free:") + "\n" + link))
     return out
 
 
@@ -270,10 +266,14 @@ def client_view(pid: int, request: Request, db=Depends(get_db), user=Depends(par
         raise HTTPException(404)
     from .. import membership
     from .. import prefs as _prefs
+    opened = wallet.unlocked_ids(db, user.partner_id)
+    shown = [(pk, pk.candidate.partner_id == user.partner_id or pk.candidate_id in opened)
+             for pk in db.query(Pick).filter(Pick.viewer_id == p.id, Pick.source == "broker").order_by(Pick.id.desc())]
     return render(request, "dash_profile.html", user=user, p=p, title=f"{p.full_name} · {p.code}",
                   wants=[_prefs.describe(c) for c in _prefs.load(p) if _prefs.is_set(c)],
                   regions=[_prefs.describe_region(r) for r in _prefs.regions(p)], base="/partner", a=membership.allowance(db, p),
-                  biodata=db.query(Biodata).filter(Biodata.profile_id == p.id).first())
+                  biodata=db.query(Biodata).filter(Biodata.profile_id == p.id).first(), shown=shown,
+                  others=db.query(Profile).filter(Profile.partner_id == user.partner_id, Profile.id != p.id).order_by(Profile.full_name).all())
 
 
 def own_client(db, pid, user):
@@ -322,19 +322,21 @@ def network(request: Request, looking: str = "", city: str = "", client: int = 0
         cards = [(p, None, "") for p in sorted(people, key=lambda p: -p.id)]
     return render(request, "partner_network.html", user=user, title="Find profiles", cards=cards[:120], mine=mine,
                   for_client=for_client, looking=looking, city=city, opened=wallet.unlocked_ids(db, user.partner_id),
+                  free_open=bool(for_client and membership.plan_on(for_client)),
                   balance=wallet.balance(db, user.partner_id), spendable=wallet.spendable(db, user.partner), price=terms(db)[1],
                   owner_gets=money_example(db)["owner_gets"])
 
 
 @router.post("/network/{pid}/open")
-def network_open(pid: int, request: Request, db=Depends(get_db), user=Depends(partner_required)):
+async def network_open(pid: int, request: Request, db=Depends(get_db), user=Depends(partner_required)):
     p = network_pool(db, user.partner_id).filter(Profile.id == pid).first()
     if not p:
         raise HTTPException(404)
     if user.partner.status != "active":
         return back(request, "/network", "You can open profiles once your page is approved.", "bad")
+    client = db.get(Profile, as_int((await request.form()).get("client")) or 0)       # the client they are searching for, if any
     try:
-        wallet.unlock(db, user.partner, p, user.id)
+        wallet.unlock(db, user.partner, p, user.id, free=bool(client and client.partner_id == user.partner_id and membership.plan_on(client)))
     except ValueError as exc:
         return back(request, "/wallet", str(exc), "bad")
     return back(request, f"/network/{pid}")
@@ -373,6 +375,30 @@ async def network_intro(pid: int, request: Request, db=Depends(get_db), user=Dep
                                                   brand=p.partner.brand_name))
     whatsapp.ops_alert(db, f"{user.partner.brand_name} asked for an intro to {p.code} for client {client.code}")
     return back(request, f"/network/{pid}", "Request sent. VOW asks them first and comes back to you with their answer.")
+
+
+@router.post("/show/{pid}")
+async def show_to_client(pid: int, request: Request, db=Depends(get_db), user=Depends(partner_required)):
+    """Put a person on a client's own page: one the matchmaker has opened in the network, or another client of theirs.
+    The client sees them with photos and says yes or no. It does not use up the profiles the client may see for
+    themselves, and nobody is shown who has not been reviewed."""
+    p = db.get(Profile, pid)
+    own = bool(p and p.partner_id == user.partner_id)
+    if not p or not (own or pid in wallet.unlocked_ids(db, user.partner_id)):
+        raise HTTPException(404)
+    here = f"/clients/{pid}" if own else f"/network/{pid}"
+    client = db.get(Profile, as_int((await request.form()).get("client_id")) or 0)
+    if not client or client.partner_id != user.partner_id or client.id == p.id:
+        return back(request, here, "Pick which client this is for.", "bad")
+    if p.status != "active":
+        return back(request, here, _("This profile is still being reviewed. It can be shown once it is live."), "bad")
+    pick = db.query(Pick).filter(Pick.viewer_id == client.id, Pick.candidate_id == p.id).first()
+    if pick:
+        pick.source = "broker"                  # they had this person as one of their own picks: now with photos
+    else:
+        db.add(Pick(viewer_id=client.id, candidate_id=p.id, day=track.today(), source="broker"))
+    db.commit()
+    return back(request, here, _("%(code)s is now on %(name)s's page, with photos.", code=p.code, name=client.full_name))
 
 
 # ---------------------------------------------------------------- introductions: asked of their clients, and asked by them
@@ -481,8 +507,8 @@ def wallet_page(request: Request, db=Depends(get_db), user=Depends(partner_requi
              for t in db.query(WalletTopup).filter(WalletTopup.partner_id == p.id, WalletTopup.status == "new").order_by(WalletTopup.id.desc())]
     return page(request, user, "Wallet", tiles=tiles, forms=forms, notice=notice,
                 intro=_("Opening a network profile costs %(price)s, taken from this wallet. When another broker opens one of "
-                        "your clients, or shares a sale with you, your part lands here: spend it on profiles, or ask us to pay it "
-                        "out. Your own sales are separate: see Your sales.", price=inr(price)),
+                        "your clients, your part lands here: spend it on profiles, or ask us to pay it out. Your own sales are "
+                        "separate: see Your sales.", price=inr(price)),
                 top_tables=[table("Waiting for VOW to confirm", ["When", "Amount", "Reference", ""], asked)] if asked else [],
                 tables=[table("Activity", ["When", "What", "Note", "Amount"], rows, "Nothing yet.")])
 
@@ -510,9 +536,6 @@ def sales(request: Request, db=Depends(get_db), user=Depends(partner_required)):
         F("plan_kind", "Plan", "select", options=choices.PLAN_KINDS, required=True),
         F("amount_inr", "Amount you collected (₹)", "number", min=1, required=True),
         F("method", "How", "select", options=choices.PAY_METHODS), F("reference", "Reference", placeholder="UPI ref, receipt no."),
-        F("shared_code", "Shared with another broker? Their client's code", placeholder="Leave empty if not",
-          help=_("When the match was with another broker's client. %(pct)s%% of your share goes to them through VOW, so neither "
-                 "of you has to chase the other.", pct=rates.get(db, "broker_split_pct"))),
         F("note", "Note")], "Record sale",
         intro=_("Record each payment a client makes to you. You keep %(keep)s%%; VOW's share is %(share)s%%, fixed when you record "
                 "the sale. It shows as due until VOW marks it received. If the client code is given, their plan starts at once.",

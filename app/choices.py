@@ -22,9 +22,9 @@ TOP_CITIES = ["Delhi", "Mumbai", "Bengaluru", "Hyderabad", "Pune", "Chandigarh",
 LANGUAGES = ["Hindi", "English", "Punjabi", "Marathi", "Gujarati", "Bengali", "Tamil", "Telugu", "Kannada", "Malayalam",
              "Urdu", "Odia", "Assamese", "Konkani", "Sindhi", "Haryanvi", "Rajasthani", "Bhojpuri", "Kashmiri", "Dogri"]
 
-PLAN_KINDS = [("per_profile", "Per profile"), ("monthly", "Monthly"), ("half_yearly", "6 months"),
-              ("yearly", "12 months"), ("per_match", "Per match")]
-PLAN_LABEL = dict(PLAN_KINDS)
+PLAN_KINDS = [("per_profile", "Per profile"), ("half_yearly", "6 months"), ("yearly", "12 months")]     # what is sold today
+PLAN_KINDS_BEFORE = [("monthly", "Monthly"), ("per_match", "Per match")]     # sold until December 2026: an old sale still reads right
+PLAN_LABEL = dict(PLAN_KINDS + PLAN_KINDS_BEFORE)
 SALE_LABEL = dict(PLAN_LABEL, service="Wedding service")     # everything a payment can be for
 PAY_METHODS = ["UPI", "Cash", "Bank transfer", "Card", "Other"]
 

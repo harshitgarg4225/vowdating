@@ -175,11 +175,13 @@ def home(request: Request, token: str, slug: str | None = None, welcome: int = 0
     decided = {c for (c,) in db.query(Pick.candidate_id).filter(Pick.viewer_id == m.id, Pick.action != "")}
     told = news(db, m, a)                                        # before the list below, so a new yes is marked as told
     both, unanswered = yeses(db, m)
-    return render(request, "me.html", brand=brand, bare=True, m=m, picks=today_picks, earlier=earlier, welcome=welcome,
+    # people their matchmaker chose to show them: with photos, and outside the count of their own picks
+    shown = db.query(Pick).filter(Pick.viewer_id == m.id, Pick.source == "broker", Pick.action == "").order_by(Pick.id.desc()).all()
+    return render(request, "me.html", brand=brand, bare=True, m=m, picks=today_picks, earlier=earlier, shown=shown, welcome=welcome,
                   q=question_state(db, m), a=a, waiting=waiting, wall=wall, news=told, fans=len(fans - decided),
                   both=both, unanswered=unanswered,
                   regions=bool(prefs.regions(m)), has_plans=bool(membership.plans_for(db, m)),
-                  same=shared_map(m, today_picks + earlier), today=track.today(), tab="today")
+                  same=shared_map(m, today_picks + earlier + shown), today=track.today(), tab="today")
 
 
 @route("POST", "/me/{token}/pick/{pick_id}")
@@ -230,7 +232,7 @@ def match(request: Request, token: str, pick_id: int, slug: str | None = None, d
         return up(request, "/match/")
     place = {"scroll": ("/explore", i18n.N_("Back to the list")), "map": ("/map", i18n.N_("Back to the map"))}.get(
         pick.source, ("", i18n.N_("Back to today")))
-    return render(request, "match.html", brand=brand_for(request, db, slug, m, user), bare=True, m=m, cand=cand, pick_id=pick.id,
+    return render(request, "match.html", brand=brand_for(request, db, slug, m, user), bare=True, m=m, cand=cand, pick_id=pick.id, pk=pick,
                   same=daily.shared(m, cand)[:3], back=request.url.path.rsplit("/match/", 1)[0] + place[0], back_label=place[1])
 
 
@@ -386,7 +388,7 @@ def upgrade_view(request, db, brand, m, status=200, error=""):
         link = membership.upi_link(vpa, payee, req.amount_inr, f"{brand.name} {m.code}")
         pay = dict(vpa=vpa, payee=payee, link=link, code=qr.svg(link, 5))
     return render(request, "upgrade.html", status_code=status, brand=brand, bare=True, m=m, a=a, req=req, pay=pay, payee=payee,
-                  plans=membership.plans_for(db, m), packs=membership.PACKS, gives=membership.gives, error=error,
+                  plans=membership.plans_for(db, m), gives=membership.gives, error=error,
                   waiting=waiting_for(db, m), news=news(db, m, a), tab="you")
 
 

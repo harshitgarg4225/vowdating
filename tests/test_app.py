@@ -345,10 +345,16 @@ def test_daily_picks_without_names_and_mutual_interest(client, db):
         assert pick.candidate_id == asha.id and pick.source == "pick" and "vegetarian" in why.text(pick.reasons)
         assert "Woman, 29" in page or "Woman, 28" in page or "Woman, 30" in page
         assert "Asha" not in page and "Verma" not in page and "9876543210" not in page    # never the name or number
-        assert "blurred until you add yours" in page and "/media/" in page             # no photos of his own yet
+        assert "Photos locked" in page and "Free profiles show details only" in page and "/media/" not in page   # a free profile: no photo is sent
+        rohan.plan_kind, rohan.plan_until = "half_yearly", track.today() + timedelta(days=30)   # with a plan, everyone comes with photos
+        db.commit()
+        page = rohan_client.get(f"/me/{rohan.token}").text
+        assert "blurred until you add yours" in page and "/media/" in page and "Photos locked" not in page   # no photos of his own yet
         media = [part.split('"')[0] for part in page.split('src="')[1:] if part.startswith("/media/")][0]
         assert rohan_client.get(media).headers["content-type"] == "image/jpeg"
         assert rohan_client.get("/media/forged-link").status_code == 404
+        rohan.plan_kind, rohan.plan_until = "", None
+        db.commit()
         r = rohan_client.post(f"/me/{rohan.token}/pick/{pick.id}", data={"action": "interested"}, follow_redirects=True)
         assert "If they say yes too" in r.text
         assert rohan_client.get("/me/not-a-real-token").status_code == 404
@@ -444,7 +450,8 @@ def test_map_regions_decide_who_is_shown(db):
 
 
 def test_free_profiles_run_out_then_a_plan_or_a_friend(client, db):
-    """Picks, scroll and map share one count. When it is used up: a plan, or a friend."""
+    """Picks, scroll and map share one count, and a free profile shows details only. When the count is used up: the next
+    five for a price, a plan, or a friend. All three come with photos."""
     client.post("/login", data=ADMIN)
     r = client.post("/admin/rates", data={"platform_share_pct": "40", "unlock_price_inr": "50", "free_scroll": "3",
                                           "scroll_per_referral": "2"}, follow_redirects=True)
@@ -463,6 +470,7 @@ def test_free_profiles_run_out_then_a_plan_or_a_friend(client, db):
     page = client.get(me + "/explore").text                      # nothing more to scroll: the wall, with the one door that is open
     assert "You have seen all 3 people you can see for now" in page and "<b>5</b> more people fit" in page       # the other four, and Asha
     assert "Invite a friend" in page and "Get a plan" not in page and "Show " not in page
+    assert "<b>See the next 5</b>₹500, with their photos." in page                # VOW sells the next five from the first day
     assert client.post(me + "/explore/more", follow_redirects=False).headers["location"].endswith("/explore#more")
     assert db.query(Pick).filter(Pick.viewer_id == vikram.id).count() == 3 and counted(db, "gate") >= 1
     first = db.query(Pick).filter(Pick.viewer_id == vikram.id).order_by(Pick.id).first()
@@ -474,7 +482,8 @@ def test_free_profiles_run_out_then_a_plan_or_a_friend(client, db):
     assert "You have seen all 3 people you can see for now" in page and "Still undecided" in page and "New today" not in page
     assert db.query(Pick).filter(Pick.viewer_id == vikram.id).count() == 3
     you = client.get(me + "/you").text
-    assert "0 of 3 people left to see" in you and "3 lasts 1 days" in you and "See plans" not in you
+    assert "0 of 3 people left to see" in you and "lasts" not in you and "See plans" in you
+    assert membership.locked(db, vikram) == {pk.id for pk in db.query(Pick).filter(Pick.viewer_id == vikram.id)}   # all three are free
 
     # a friend who only joins opens nothing; the moment she adds a photo, two more open and he is told once
     friend = TestClient(app)
@@ -493,22 +502,28 @@ def test_free_profiles_run_out_then_a_plan_or_a_friend(client, db):
     assert "You can now see 2 more people" not in client.get(me).text
     assert db.query(Pick).filter(Pick.viewer_id == vikram.id).count() == 5
     assert "2 opened" in client.get(me + "/invite").text
+    assert len(membership.locked(db, vikram)) == 3                                 # the two a friend opened come with photos
 
     # a plan: he asks on his page, pays VOW by UPI, and the team marks it paid
-    assert "Plans are not on sale yet" in client.get(me + "/upgrade").text
+    page = client.get(me + "/upgrade").text
+    assert "5 for ₹500" in page and "Photos come with the ones you pay for" in page and "Plans are not on sale yet" not in page
     client.post("/login", data=ADMIN)
-    client.post("/admin/plans", data={"price_monthly": "999", "active_monthly": "1", "price_per_profile": "30", "active_per_profile": "1"})
+    client.post("/admin/plans", data={"price_half_yearly": "999", "active_half_yearly": "1", "price_per_profile": "30", "active_per_profile": "1",
+                                      "price_monthly": "500", "active_monthly": "1"})      # monthly is no longer sold: ignored
     assert "does not look like a UPI ID" in client.post("/admin/rates/upi", data={"upi_id": "not a upi"}, follow_redirects=True).text
     client.post("/admin/rates/upi", data={"upi_id": "vow@okbank", "upi_name": "VOW Matchmaking"})
     client.post("/logout")
     page = client.get(me + "/upgrade").text
-    assert "₹999" in page and "10 for ₹300" in page and "Get a plan" in client.get(me + "/explore").text
+    assert "₹999" in page and "5 for ₹150" in page and "Monthly" not in page
+    wall = client.get(me + "/explore").text
+    assert "Get a plan" in wall and "<b>See the next 5</b>₹150, with their photos." in wall
     assert client.post(me + "/upgrade", data={"plan": "yearly"}).status_code == 422          # not on sale
-    r = client.post(me + "/upgrade", data={"plan": "per_profile", "quantity": "10"}, follow_redirects=True)
-    assert "₹300" in r.text and "vow@okbank" in r.text and "upi://pay?pa=vow%40okbank" in r.text and "am=300" in r.text
-    client.post(me + "/upgrade", data={"plan": "monthly"})                                   # changed his mind: one open request at a time
+    assert client.post(me + "/upgrade", data={"plan": "monthly"}).status_code == 422         # not sold any more
+    r = client.post(me + "/upgrade", data={"plan": "per_profile", "quantity": "50"}, follow_redirects=True)   # a pack is five, whatever is sent
+    assert "₹150" in r.text and "vow@okbank" in r.text and "upi://pay?pa=vow%40okbank" in r.text and "am=150" in r.text
+    client.post(me + "/upgrade", data={"plan": "half_yearly"})                               # changed his mind: one open request at a time
     reqs = db.query(PlanRequest).filter(PlanRequest.profile_id == vikram.id).order_by(PlanRequest.id).all()
-    assert [(x.plan_kind, x.status, x.amount_inr) for x in reqs] == [("per_profile", "cancelled", 300), ("monthly", "new", 999)]
+    assert [(x.plan_kind, x.status, x.amount_inr, x.quantity) for x in reqs] == [("per_profile", "cancelled", 150, 5), ("half_yearly", "new", 999, 1)]
     client.post(f"{me}/upgrade/{reqs[1].id}", data={"reference": "412345678901"})
     assert "See how to pay" in client.get(me + "/you").text
     assert client.post(f"/admin/requests/{reqs[1].id}", data={"action": "paid"}, follow_redirects=False).headers["location"] == "/login"
@@ -519,12 +534,13 @@ def test_free_profiles_run_out_then_a_plan_or_a_friend(client, db):
     assert "already decided" in client.post(f"/admin/requests/{reqs[1].id}", data={"action": "paid"}, follow_redirects=True).text
     db.refresh(vikram)
     sale = db.query(Payment).filter(Payment.profile_id == vikram.id).one()
-    assert (sale.amount_inr, sale.plan_kind, sale.partner_id, sale.settled, sale.reference) == (999, "monthly", None, True, "412345678901")
-    assert vikram.plan_kind == "monthly" and vikram.plan_until == track.today() + timedelta(days=30)
+    assert (sale.amount_inr, sale.plan_kind, sale.partner_id, sale.settled, sale.reference) == (999, "half_yearly", None, True, "412345678901")
+    assert vikram.plan_kind == "half_yearly" and vikram.plan_until == track.today() + timedelta(days=182)
     assert membership.allowance(db, vikram)["unlimited"] and counted(db, "paid") == 1 and counted(db, "upgrade") == 2
+    assert membership.locked(db, vikram) == set()                                            # on a plan, everyone comes with photos
     page = client.get(me).text
-    assert "Your monthly plan runs until" in page and "Monthly plan, to" in page
-    assert "Your monthly plan runs until" not in client.get(me).text
+    assert "Your 6 months plan runs until" in page and "6 months plan, to" in page
+    assert "Your 6 months plan runs until" not in client.get(me).text
     page = client.get(me + "/explore").text                      # the scroll opens the rest: no limit while the plan runs
     assert "No limit." in page and "seen everyone who fits" in page
     assert db.query(Pick).filter(Pick.viewer_id == vikram.id).count() == 8
@@ -607,7 +623,7 @@ def test_partner_split_wallet_and_opening_profiles(client, db):
     assert client.get("/admin", follow_redirects=False).status_code == 303          # a partner is not an admin
     client.post("/partner/brand", data={"brand_name": "Sharma Matches", "tagline": "Families first.", "logo_text": "sm",
                                         "color_primary": "#124E66", "color_accent": "#F2B705"})
-    client.post("/partner/plans", data={"price_monthly": "3000", "active_monthly": "1", "price_per_match": "15000"})
+    client.post("/partner/plans", data={"price_half_yearly": "3000", "active_half_yearly": "1", "price_yearly": "15000"})
     partner = db.query(Partner).filter(Partner.slug == "sharma-matches").one()
     asha = db.query(Profile).filter(Profile.full_name == "Asha Verma").one()
     neha = db.query(Profile).filter(Profile.full_name == "Neha Gill").one()
@@ -662,7 +678,7 @@ def test_partner_split_wallet_and_opening_profiles(client, db):
     assert asked.partner_id is None and asked.profile_id == asha.id                  # Asha joined VOW directly, so VOW asks her
 
     # the partner's sale is shared 60/40, on top of what they paid to open the profile
-    client.post("/partner/sales", data={"profile_code": karan.code, "plan_kind": "monthly", "amount_inr": "3000", "method": "UPI"})
+    client.post("/partner/sales", data={"profile_code": karan.code, "plan_kind": "half_yearly", "amount_inr": "3000", "method": "UPI"})
     sale = db.query(Payment).filter(Payment.partner_id == partner.id).one()
     assert (sale.amount_inr, sale.share_pct, sale.platform_share_inr, sale.partner_share_inr, sale.settled) == (3000, 40, 1200, 1800, False)
     page = client.get("/partner/sales").text
@@ -681,7 +697,7 @@ def test_partner_split_wallet_and_opening_profiles(client, db):
     assert sale.settled is True and (sale.share_pct, sale.platform_share_inr) == (40, 1200)
     client.post("/logout")
     client.post("/login", data={"email": "sharma@example.com", "password": "partner-password"})
-    client.post("/partner/sales", data={"plan_kind": "per_match", "amount_inr": "15001"})
+    client.post("/partner/sales", data={"plan_kind": "yearly", "amount_inr": "15001"})
     newer = db.query(Payment).filter(Payment.partner_id == partner.id).order_by(Payment.id.desc()).first()
     assert (newer.share_pct, newer.platform_share_inr, newer.partner_share_inr) == (30, 4500, 10501)
     assert "Open for ₹80" in client.get("/partner/network").text
@@ -693,8 +709,8 @@ def test_partner_split_wallet_and_opening_profiles(client, db):
 
 
 def test_brokers_share_the_network_and_the_commission(client, db):
-    """A second broker joins. Each can open the other's clients, ask for introductions and share a sale;
-    only brokers ever see that a profile came through a broker."""
+    """A second broker joins. Each can open the other's clients, show them to their own and ask for introductions; the
+    commission on a match is theirs to settle between themselves. Only brokers ever see that a profile came through a broker."""
     sharma_p = db.query(Partner).filter(Partner.slug == "sharma-matches").one()
     karan = db.query(Profile).filter(Profile.full_name == "Karan Sharma").one()
     asha = db.query(Profile).filter(Profile.full_name == "Asha Verma").one()
@@ -708,7 +724,8 @@ def test_brokers_share_the_network_and_the_commission(client, db):
     page = gupta.get("/partner").text                                   # a new partner is walked through setting up
     assert page.count("To do") == 6 and "Make the page yours" in page and "Get approved" in page
     how = gupta.get("/partner/how").text
-    assert "₹3,000" in how and "₹2,000" in how and "₹25 to that broker" in how and "₹6,000" in how
+    assert "₹3,000" in how and "₹2,000" in how and "₹25 to that broker" in how and "Three things can happen" in how
+    assert "settle the commission between yourselves" in how and "opening is free" in how and "share it" not in how
     brand = gupta.get("/partner/brand").text
     assert 'class="palette"' in brand and "Marigold and rose" in brand and 'id="preview"' in brand
     assert "does not look like a UPI ID" in gupta.post("/partner/brand", data={"brand_name": "Gupta Rishtey", "upi_id": "nope"},
@@ -757,25 +774,53 @@ def test_brokers_share_the_network_and_the_commission(client, db):
     assert "already moved on" in gupta.post(f"/partner/intros/{ask.id}", data={"status": "declined"}, follow_redirects=True).text
     gupta.post(f"/partner/intros/{ask.id}", data={"status": "connected"})
 
-    # the match closes: Sharma collects the fee and records it as shared with Simran's broker
-    bad = sharma.post("/partner/sales", data={"plan_kind": "per_match", "amount_inr": "20000", "shared_code": asha.code}, follow_redirects=True)
-    assert "not another broker" in bad.text
-    sharma.post("/partner/sales", data={"profile_code": karan.code, "plan_kind": "per_match", "amount_inr": "20000", "method": "UPI",
+    # Sharma shows Simran to his client Karan: she is on Karan's own page with no name, outside his own count, and Sharma
+    # sees what Karan answered. Nobody is shown before they are reviewed.
+    from app import membership
+    page = sharma.get(f"/partner/network/{simran.id}").text
+    assert "Show this profile to a client" in page and "settle the commission between yourselves" in page and "record the sale as shared" not in page
+    used = membership.allowance(db, karan)["used"]
+    r = sharma.post(f"/partner/show/{simran.id}", data={"client_id": str(karan.id)}, follow_redirects=True)
+    assert f"{simran.code} is now on Karan Sharma" in r.text
+    shown = db.query(Pick).filter(Pick.viewer_id == karan.id, Pick.candidate_id == simran.id).one()
+    assert shown.source == "broker" and membership.allowance(db, karan)["used"] == used and shown.id not in membership.locked(db, karan)
+    page = client.get(f"/me/{karan.token}").text
+    assert "Chosen for you by your matchmaker." in page and "Simran" not in page and f'id="pick-{shown.id}"' in page
+    page = sharma.get(f"/partner/clients/{karan.id}").text
+    assert "People you chose to show them" in page and simran.code in page and "Not answered" in page
+    client.post(f"/me/{karan.token}/pick/{shown.id}", data={"action": "interested"})
+    assert ">Yes<" in sharma.get(f"/partner/clients/{karan.id}").text and "Chosen for you by your matchmaker." not in client.get(f"/me/{karan.token}").text
+    dev = db.query(Profile).filter(Profile.full_name == "Dev Kapoor").one()            # his other client, not reviewed yet
+    assert "still being reviewed" in sharma.post(f"/partner/show/{dev.id}", data={"client_id": str(karan.id)}, follow_redirects=True).text
+    assert "Pick which client" in sharma.post(f"/partner/show/{simran.id}", data={"client_id": str(simran.id)}, follow_redirects=True).text
+    assert gupta.post(f"/partner/show/{asha.id}", data={"client_id": str(simran.id)}).status_code == 404     # Gupta has not opened Asha
+    assert sharma.post(f"/partner/show/{simran.id}", data={"client_id": str(asha.id)}, follow_redirects=True).text.count("Pick which client") == 1
+
+    # Karan is on Sharma's 6-month plan, so opening a profile for him costs Sharma nothing; for anyone else it costs the usual
+    tara = make(db, "Tara Open", "Woman", "919700000001")
+    assert membership.plan_on(karan) and "Open, free with their plan" in sharma.get(f"/partner/network?client={karan.id}").text
+    assert "Open, free with their plan" not in sharma.get("/partner/network").text          # only when he is searching for that client
+    before = wallet.balance(db, sharma_p.id)
+    sharma.post(f"/partner/network/{tara.id}/open", data={"client": str(karan.id)})
+    free = db.query(Unlock).filter(Unlock.partner_id == sharma_p.id, Unlock.profile_id == tara.id).one()
+    assert (free.price_inr, free.owner_share_inr) == (0, 0) and wallet.balance(db, sharma_p.id) == before
+    assert "Open for ₹50" in gupta.get("/partner/network").text and "free with their plan" not in gupta.get(f"/partner/network?client={simran.id}").text
+    tara.status = "paused"
+    db.commit()
+
+    # the match closes. The two brokers settle the commission between themselves: a sale is Sharma's own, never shared through VOW
+    sharma.post("/partner/sales", data={"profile_code": karan.code, "plan_kind": "yearly", "amount_inr": "20000", "method": "UPI",
                                         "shared_code": simran.code})
-    sale = db.query(Payment).filter(Payment.co_partner_id == gupta_p.id).one()
-    assert (sale.platform_share_inr, sale.partner_share_inr, sale.co_share_inr, sale.settled) == (8000, 6000, 6000, False)
-    from app.services import ledger
-    assert ledger.owed(sale) == 14000 and "₹6,000 to Gupta Rishtey" in sharma.get("/partner/sales").text
-    assert wallet.balance(db, gupta_p.id) == 25                                           # nothing until VOW has the money
+    sale = db.query(Payment).filter(Payment.partner_id == sharma_p.id).order_by(Payment.id.desc()).first()
+    assert (sale.amount_inr, sale.platform_share_inr, sale.partner_share_inr, sale.co_partner_id, sale.co_share_inr or 0) == (20000, 8000, 12000, None, 0)
+    assert "Shared with another broker" not in sharma.get("/partner/sales").text and wallet.balance(db, gupta_p.id) == 25
     client.post("/login", data=ADMIN)
-    r = client.post(f"/admin/payments/{sale.id}/settle", follow_redirects=True)
-    assert "₹6,000 went into Gupta Rishtey" in r.text and wallet.balance(db, gupta_p.id) == 6025
-    client.post(f"/admin/payments/{sale.id}/settle")                                      # a second click pays nothing twice
-    assert wallet.balance(db, gupta_p.id) == 6025
+    assert "Marked as received" in client.post(f"/admin/payments/{sale.id}/settle", follow_redirects=True).text
+    assert wallet.balance(db, gupta_p.id) == 25                                           # nothing of it passes through VOW to the other broker
     r = client.post("/admin/wallets", data={"partner_id": str(gupta_p.id), "kind": "payout", "amount_inr": "9000"}, follow_redirects=True)
-    assert "only holds ₹6,025" in r.text
-    client.post("/admin/wallets", data={"partner_id": str(gupta_p.id), "kind": "payout", "amount_inr": "6000", "note": "UPI 88"})
-    assert wallet.balance(db, gupta_p.id) == 25 and wallet.earned(db, gupta_p.id) == 6025
+    assert "only holds ₹25" in r.text
+    client.post("/admin/wallets", data={"partner_id": str(gupta_p.id), "kind": "payout", "amount_inr": "25", "note": "UPI 88"})
+    assert wallet.balance(db, gupta_p.id) == 0 and wallet.earned(db, gupta_p.id) == 25
     assert "Gupta Rishtey" in client.get("/admin/intros").text
     client.post("/logout")
 
@@ -895,9 +940,10 @@ def test_biodatas_become_profiles(db, monkeypatch):
     kit = g.get("/partner/sell").text
     assert "/p/gupta-rishtey" in kit and "<svg" in kit and "wa.me/?text=" in kit and "To someone new" in kit
     assert "Price at least one plan" in kit and "Add your UPI ID" not in kit and "When their free profiles run out" not in kit
-    g.post("/partner/plans", data={"active_monthly": "on", "price_monthly": "2500"})
+    g.post("/partner/plans", data={"active_half_yearly": "on", "price_half_yearly": "2500", "active_monthly": "on", "price_monthly": "900"})
     kit = g.get("/partner/sell").text
-    assert "Price at least one plan" not in kit and "Monthly: Rs 2,500" in kit and "Before you send it" not in kit
+    assert "Price at least one plan" not in kit and "6 months: Rs 2,500" in kit and "Before you send it" not in kit and "Monthly" not in kit
+    assert "To see more, with photos" in kit and "the ones we choose for you" in kit
     assert "₹1,500" in kit and "₹1,000" in kit and "When their free profiles run out" in kit            # 60 to them, 40 to VOW
     code = g.get("/partner/sell/qr.png")
     assert code.headers["content-type"] == "image/png" and code.content[:8] == b"\x89PNG\r\n\x1a\n" and "attachment" in code.headers["content-disposition"]
@@ -1891,8 +1937,10 @@ def test_the_matchmakers_side_in_their_own_language(db):
     assert '<span class="badge warn">नया</span>' in hi("/partner/clients") and ">new</span>" not in hi("/partner/clients")
     assert '<span class="badge warn">ਨਵਾਂ</span>' in pa("/partner/clients")
     # a note the machine wrote into the ledger in English is said in Hindi, with the other matchmaker's name left alone
-    assert "Sharma Matches की एक बिक्री में आपका हिस्सा" in hi("/partner/wallet") and "Your share of a sale" not in hi("/partner/wallet")
-    assert "Sharma Matches ਦੀ ਇੱਕ ਵਿਕਰੀ ਵਿੱਚ ਤੁਹਾਡਾ ਹਿੱਸਾ" in pa("/partner/wallet")
+    assert "Sharma Matches ने आपके क्लाइंट" in hi("/partner/wallet") and "opened your client" not in hi("/partner/wallet")
+    assert "Sharma Matches ਨੇ ਤੁਹਾਡੇ ਕਲਾਇੰਟ" in pa("/partner/wallet")
+    with i18n.speaking("hi"):                                                           # a note from a sale shared before December 2026
+        assert wallet.say("Your share of a sale by Sharma Matches") == "Sharma Matches की एक बिक्री में आपका हिस्सा"
     assert wallet.say("UPI ref 412788901123") == "UPI ref 412788901123"                 # what a person typed is not touched
     # every cell names its column, so a phone can show a row as a list; the name is in the reader's language too
     assert 'data-label="कब"' in hi("/partner/wallet") and 'data-label="When"' not in hi("/partner/wallet")

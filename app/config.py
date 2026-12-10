@@ -28,8 +28,10 @@ class Settings:
         # starting values only: change them any time in the dashboard under Prices and limits
         self.platform_share_pct = int(e("PLATFORM_SHARE_PCT", "40"))       # VOW's share of what a partner collects
         self.unlock_price_inr = int(e("PROFILE_UNLOCK_INR", "50"))         # what a partner pays VOW to open one VOW profile
-        self.free_scroll = int(e("FREE_SCROLL", "20"))                     # profiles a member may scroll for free
-        self.scroll_per_referral = int(e("SCROLL_PER_REFERRAL", "20"))     # more for each friend who joins
+        self.free_scroll = int(e("FREE_SCROLL", "5"))                      # profiles a member sees for free: details, no photos
+        self.scroll_per_referral = int(e("SCROLL_PER_REFERRAL", "5"))      # more for each friend who joins
+        self.pack_size = int(e("PACK_SIZE", "5"))                          # profiles bought at a time ("the next 5")
+        self.pack_price_inr = int(e("PACK_PRICE_INR", "500"))              # what VOW asks for that pack until you set a price yourself
         self.network_owner_share_pct = int(e("NETWORK_OWNER_SHARE_PCT", "50"))   # of the opening price, to the broker whose client it is
         self.broker_split_pct = int(e("BROKER_SPLIT_PCT", "50"))              # of the partner's share of a shared sale, to the other broker
         self.biodata_per_day = int(e("BIODATA_PER_DAY", "20"))                # biodata files a partner may upload in a day

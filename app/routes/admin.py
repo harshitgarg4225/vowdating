@@ -612,16 +612,10 @@ async def read_sale(request, db, partner_id):
         profile = db.query(Profile).filter(Profile.code == code).first()
         if not profile or (partner_id and profile.partner_id != partner_id):
             return None, i18n._("No profile with that code among your clients.") if partner_id else i18n._("No profile with that code.")
-    co = None
-    shared = (f.get("shared_code") or "").strip().upper()
-    if shared and partner_id:        # the match was with another broker's client: part of the partner's share is theirs
-        other = db.query(Profile).filter(Profile.code == shared).first()
-        if not other or not other.partner_id or other.partner_id == partner_id or other.partner.status != "active":
-            return None, i18n._("That code is not another broker's client. Leave the box empty unless the match was with one.")
-        co = other.partner_id
+    # two bureaus whose clients match settle the commission between themselves: a sale is never shared through VOW
+    # (sales shared before December 2026 keep their record: Payment.co_partner_id, ledger.settle)
     return dict(partner_id=partner_id, profile_id=profile.id if profile else None, plan_kind=f.get("plan_kind"),
-                amount_inr=amount, method=f.get("method") or "", reference=f.get("reference") or "", note=f.get("note") or "",
-                co_partner_id=co), None
+                amount_inr=amount, method=f.get("method") or "", reference=f.get("reference") or "", note=f.get("note") or ""), None
 
 
 def start_from_sale(db, payment) -> str:
@@ -690,14 +684,16 @@ def payment_settle(pid: int, request: Request, db=Depends(get_db), user=Depends(
 # ---------------------------------------------------------------- the numbers you set yourself (services/rates.py)
 RATE_FIELDS = [
     ("platform_share_pct", "Your share of partner sales (%)", "Partners keep the rest. Applies to sales recorded from now on."),
-    ("unlock_price_inr", "Price to open one VOW profile (₹)", "Charged to the partner's wallet, on top of the share."),
-    ("free_scroll", "Free profiles for a new member", "In all: morning picks, scroll and map count together. After this "
-     "they need a plan or a friend."),
-    ("scroll_per_referral", "More profiles per friend who joins", "Unlocked when a friend joins through their link and adds a photo."),
+    ("unlock_price_inr", "Price to open one VOW profile (₹)", "Charged to the partner's wallet, on top of the share. Nothing "
+     "is charged when they open it for a client who is on their 6-month or 12-month plan."),
+    ("free_scroll", "Free profiles for a new member", "In all: morning picks, scroll and map count together. A free profile "
+     "shows details only, no photos. After this they pay for the next ones, take a plan or bring a friend."),
+    ("pack_size", "Profiles in a pack", "How many a member buys at a time: \"the next 5\". Each one costs the seller's "
+     "Per profile price (yours is under Plans), so 5 at ₹100 is ₹500. They come with photos."),
+    ("scroll_per_referral", "More profiles per friend who joins", "Opened, with photos, when a friend joins through their link and "
+     "adds a photo."),
     ("network_owner_share_pct", "A broker's share when their client is opened (%)", "Of the opening price, credited to the wallet "
      "of the broker whose client it is. You keep the rest. Profiles VOW onboarded: all of it is yours."),
-    ("broker_split_pct", "The other broker's part of a shared sale (%)", "When two brokers' clients match and one records the "
-     "sale as shared. Taken from the partner's share, never from yours."),
     ("biodata_per_day", "Biodata files a partner may upload a day", "Each file becomes a profile for you to review."),
     ("ai_daily_inr", "AI spend a day (₹)", "The most the AI agents may use in a day at Anthropic's listed prices. When it is "
      "reached they fall back to plain rules until midnight. 0 switches the AI off. The Engines page shows what was used."),
@@ -856,7 +852,12 @@ REACTIONS = [
      "is another broker's client, that broker's wallet gets its share the same second."),
     ("A partner asks for an introduction to another broker's client", "The request goes to that broker, who asks their "
      "client and answers. Each broker then sees the other's contact."),
-    ("You mark a shared sale as received", "The other broker's part goes into their wallet."),
+    ("A matchmaker shows a person to one of their clients", "The person is on the client's own page at once, with photos. It "
+     "does not use up the profiles the client may see for themselves."),
+    ("A matchmaker opens a profile for a client on their 6-month or 12-month plan", "Nothing is taken from the wallet: you "
+     "have your share of that plan already."),
+    ("A member has seen their free profiles", "Their page offers the next ones for a price (with photos), a plan, or a "
+     "friend's joining. Free profiles show details only."),
 ]
 
 @router.get("/engines")

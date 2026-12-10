@@ -57,14 +57,20 @@ def unlocked_ids(db, partner_id: int) -> set:
     return {pid for (pid,) in db.query(Unlock.profile_id).filter(Unlock.partner_id == partner_id)}
 
 
-def unlock(db, partner, profile, user_id=None):
-    """Charge the partner once for this profile. Opening it again later is free.
+def unlock(db, partner, profile, user_id=None, free=False):
+    """Charge the partner once for this profile. Opening it again later is free, and so is opening it for a client who
+    is on the partner's 6-month or 12-month plan (`free`): VOW has its share of that plan already.
     Raises ValueError with a message for the partner when they cannot afford it."""
     if profile.partner_id == partner.id:
         raise ValueError(_("This is your own client."))
     done = db.query(Unlock).filter(Unlock.partner_id == partner.id, Unlock.profile_id == profile.id).first()
     if done:
         return done
+    if free:
+        u = Unlock(partner_id=partner.id, profile_id=profile.id, price_inr=0, owner_partner_id=profile.partner_id, owner_share_inr=0)
+        db.add(u)
+        db.commit()
+        return u
     price = rates.get(db, "unlock_price_inr")
     if spendable(db, partner) < price:
         raise ValueError(_("Your wallet is short. Opening a profile costs ₹%(price)s; add money to your wallet first.", price=price))

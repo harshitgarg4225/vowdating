@@ -38,14 +38,13 @@
 
 {% if plans %}
 <h2 class="sub">{% trans title=(_('Pick a different one') if req else _('Plans')) %}{{ title }}.{% endtrans %}</h2>
+{% if not a.unlimited %}<p class="fine note">{{ _('Free profiles show details only. Photos come with the ones you pay for.') }}</p>{% endif %}
 {% for p in plans %}
-{% if p.kind == 'per_match' %}
-<div class="card plan"><div><h3>{{ _('Per match') }}</h3><p>{{ (gives(p.kind))|t }}{% if p.blurb %} {{ p.blurb|t }}{% endif %}</p></div><div class="planbuy"><p class="price">{{ p.price_inr|inr }}</p></div></div>
-{% elif p.kind == 'per_profile' %}
+{% if p.kind == 'per_profile' %}
 <form method="post" action="{{ here }}/upgrade" class="card plan pack">
 <div><h3>{{ _('More people') }}</h3><p>{% trans price_inr=p.price_inr|inr %}{{ price_inr }} for each person, whenever you like.{% endtrans %}{% if p.blurb %} {{ p.blurb|t }}{% endif %}</p></div>
 <input type="hidden" name="plan" value="per_profile">
-<div class="row">{% for n in packs %}<button class="btn small {{ '' if loop.first else 'plain' }}" type="submit" name="quantity" value="{{ n }}">{% trans v=n, v2=(p.price_inr * n)|inr %}{{ v }} for {{ v2 }}{% endtrans %}</button>{% endfor %}</div>
+<div class="row"><button class="btn small" type="submit" name="quantity" value="{{ a.pack.n }}">{% trans v=a.pack.n, v2=a.pack.price|inr %}{{ v }} for {{ v2 }}{% endtrans %}</button></div>
 </form>
 {% else %}
 <form method="post" action="{{ here }}/upgrade" class="card plan">

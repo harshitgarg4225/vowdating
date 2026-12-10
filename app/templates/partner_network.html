@@ -24,6 +24,7 @@
 <p>{{ badge(_('Broker profile'), 'warn') if p.partner_id else badge(_('VOW profile')) }} {{ badge(_('Income verified'), 'good') if p.income_status == 'verified' else badge(_('Income not verified')) }} {% set photos %}{% trans count=p.photos|length %}{{ count }} photo{% pluralize %}{{ count }} photos{% endtrans %}{% endset %}{{ badge(photos) }}</p>
 {% if why %}<p class="fine">{{ why }}</p>{% endif %}
 {% if p.id in opened %}<div><a class="btn small ghost" href="/partner/network/{{ p.id }}">{{ _('View profile') }}</a></div>
+{% elif free_open %}<form method="post" action="/partner/network/{{ p.id }}/open"><input type="hidden" name="client" value="{{ for_client.id }}"><button class="btn small" type="submit">{{ _('Open, free with their plan') }}</button></form>
 {% else %}<form method="post" action="/partner/network/{{ p.id }}/open"><button class="btn small" type="submit">{% trans price=price|inr %}Open for {{ price }}{% endtrans %}</button></form>{% endif %}
 </div>
 {% endfor %}

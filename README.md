@@ -65,9 +65,13 @@ Answers are tapped, slid or stepped, not picked from dropdowns (`templates/_fiel
 - **Browse**: everyone else who fits, best first, five at a time.
 - **Map**: the same people as dots. Tap one to open that profile; redraw the circles in place.
 - **You both said yes**: a list on Today of everyone they matched with, so a match can be found again after the first screen.
-- **One allowance** (`app/membership.py`): picks, scroll and map all count towards `free_scroll` (20) profiles. At five a day the picks stop after four days. Then the page shows two doors:
-  - **A plan.** They pick one on their page and see the seller's UPI ID, a pay button and a code to scan. The seller (you, or their partner) taps **Mark paid** under Plan requests: the sale is recorded with its split and the plan starts. No payment gateway is involved.
-  - **A friend.** Each friend who joins through their link **and adds a photo** opens `scroll_per_referral` (20) more, the same minute.
+- **One allowance** (`app/membership.py`): picks, scroll and map all count towards `free_scroll` (5) profiles. **A free profile shows details only**: its photos stay shut, and no photo of it is sent to the page. Then the page shows up to three doors, and all three come with photos:
+  - **The next five.** `pack_size` (5) profiles at the seller's "Per profile" price each. VOW starts at ₹100, so the next 5 cost ₹500; change it under Plans.
+  - **A plan**, 6 months or 12 months: everyone who fits, with photos, until it ends.
+  - **A friend.** Each friend who joins through their link **and adds a photo** opens `scroll_per_referral` (5) more, the same minute.
+
+  For a pack or a plan they see the seller's UPI ID, a pay button and a code to scan. The seller (you, or their partner) taps **Mark paid** under Plan requests: the sale is recorded with its split and it starts. No payment gateway is involved.
+- **A matchmaker's client** also sees, under "Chosen for you by your matchmaker", every person the matchmaker chose to show them, with photos. These do not use up their own count.
 - **What is new** is said once at the top of whichever page they open first: a friend's join, a plan starting, a service price arriving.
 - **You**: their allowance, plan, invite link with each friend's status, every detail they gave with a Change link, wedding services, Connect Google, and Take a break or leave.
 - **Report**: a link under every profile. The two are never shown to each other again, and the report waits for you under **Reports**.
@@ -108,14 +112,17 @@ Before launch, have `app/templates/privacy.html` and your handling of caste, rel
 
 A partner adds money to their wallet from **Wallet**: they pay VOW's UPI ID, enter the amount and reference, and it is added when you confirm it under **Partner wallets** (confirming twice adds it once).
 
-A partner sells under their own brand at any price. Money moves four ways; **How the money works** in their dashboard shows each with today's numbers.
+A partner sells under their own brand at any price: per profile, a 6-month plan or a 12-month plan. Money moves three ways; **How the money works** in their dashboard shows each with today's numbers.
 
 1. **Their own client pays them.** They record the sale, or mark the client's plan request paid. VOW's share is `platform_share_pct` (40%); they keep the rest. It shows as due until you mark it received under **Payments**.
-2. **They open a profile from the network.** `unlock_price_inr` (₹50) from their prepaid wallet, once per profile. The network is everyone active who is not their own client.
+2. **They open a profile from the network.** `unlock_price_inr` (₹50) from their prepaid wallet, once per profile. Nothing is charged when they open it for a client who is on their 6-month or 12-month plan: VOW has its share of that plan already. The network is everyone active who is not their own client.
 3. **Another broker opens their client.** `network_owner_share_pct` (50%) of that price goes into their wallet. Only brokers see the "Broker profile" label; members never know.
-4. **Their client matches another broker's client.** The seller records the sale as shared, with the other client's code. `broker_split_pct` (50%) of the seller's share goes to the other broker through VOW: the seller pays you both parts, and marking the sale received credits the other broker's wallet.
+
+When their client and another broker's client like each other, the two brokers see each other's WhatsApp and **settle the commission between themselves**. It does not pass through VOW. (Sales shared through VOW before December 2026 keep their records.)
 
 An introduction to another broker's client goes to that broker, who asks their client and answers.
+
+**What a client of theirs sees.** Without a plan: `free_scroll` (5) profiles from the network with details only, and every person the partner chooses to show them (**Show this profile to a client** on an opened profile, or on another client of theirs), with photos. The partner sees each answer on the client's page. On the partner's 6-month or 12-month plan the client sees everyone.
 
 Bringing clients in:
 

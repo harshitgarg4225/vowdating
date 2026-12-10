@@ -38,7 +38,7 @@ def _plans(db, brand):
     q = db.query(Plan).filter(Plan.active.is_(True), Plan.price_inr.isnot(None))
     q = q.filter(Plan.partner_id == brand.partner.id) if brand.partner else q.filter(Plan.partner_id.is_(None))
     order = [k for k, _ in choices.PLAN_KINDS]
-    return sorted(q.all(), key=lambda p: order.index(p.kind))
+    return sorted(q.filter(Plan.kind.in_(order)).all(), key=lambda p: order.index(p.kind))
 
 
 @route("GET", "/")

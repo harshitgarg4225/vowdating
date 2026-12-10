@@ -25,6 +25,11 @@
 <div class="field wide"><label for="message">{% trans brand_name=owner.brand_name if owner else 'VOW' %}Anything {{ brand_name }} should tell them{% endtrans %}</label><textarea id="message" name="message" maxlength="1000"></textarea></div>
 <div class="field wide"><button class="btn small" type="submit">{{ _('Send request') }}</button></div>
 </form>
-{% if owner %}<p class="fine" style="max-width:720px;margin-top:12px">{% trans brand_name=owner.brand_name, code=p.code %}If this becomes a match and you collect a fee, you can record the sale as shared with {{ brand_name }} under Your sales, using the code {{ code }}.{% endtrans %}</p>{% endif %}
+{% if owner %}<p class="fine" style="max-width:720px;margin-top:12px">{% trans brand_name=owner.brand_name %}If this becomes a match, you and {{ brand_name }} settle the commission between yourselves.{% endtrans %}</p>{% endif %}
+<h2>{{ _('Show this profile to a client') }}</h2>
+<form method="post" action="/partner/show/{{ p.id }}" class="card form-grid" style="max-width:720px">
+<div class="field"><label for="show_to">{{ _('For which client?') }}</label><select id="show_to" name="client_id" required><option value="">{{ _('Choose') }}</option>{% for c in mine %}<option value="{{ c.id }}">{{ c.full_name }} ({{ c.code }})</option>{% endfor %}</select><small>{{ _('It goes on their own page, with photos, for them to say yes or no.') }}</small></div>
+<div class="field" style="justify-content:flex-end"><button class="btn small" type="submit">{{ _('Show them') }}</button></div>
+</form>
 {% endif %}
 {% endblock %}

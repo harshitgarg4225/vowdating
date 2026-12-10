@@ -1,24 +1,30 @@
-"""How many profiles a member may be shown, and what lifts the limit.
+"""How many profiles a member may be shown, what they see of each, and what lifts the limit.
 
-  free           free_scroll profiles in all. Daily picks, the scroll and the map all draw on this one count,
-                 so with 20 free and 5 picks a day the picks stop after four days.
-  a friend       scroll_per_referral more for each friend who joins through their link and adds a photo
-  a pack         extra_profiles: bought per profile, or given by the team
-  a plan         monthly, 6 months or 12 months: no limit until it ends
+  free           free_scroll profiles in all (5). Daily picks, the scroll and the map all draw on this one count.
+                 A free profile shows details only: its photos stay shut.
+  a pack         "the next 5": pack_size profiles at the seller's "Per profile" price each (VOW: 5 for ₹500), with photos
+  a friend       scroll_per_referral more, with photos, for each friend who joins through their link and adds a photo
+  a plan         6 months or 12 months: everyone, with photos, until it ends (a monthly plan sold earlier runs out the same way)
+  their bureau   a matchmaker's client also sees every profile the matchmaker chose to show them (source "broker"), with
+                 photos, whatever is left of their own count
 
-A member asks for a plan on their own page. Whoever sells to them (VOW, or their partner) is paid directly,
-usually by UPI, and marks the request paid. That one click records the sale with its split and starts the plan.
+A member asks for a pack or a plan on their own page. Whoever sells to them (VOW, or their partner) is paid directly,
+usually by UPI, and marks the request paid. That one click records the sale with its split and starts it.
 """
 from datetime import timedelta
 from urllib.parse import quote
 
+from sqlalchemy import func
+from sqlalchemy.orm import object_session
+
 from . import choices, i18n, track
 from .models import Pick, Plan, PlanRequest, Profile, now
 from .services import ledger, rates, whatsapp
+from .ui import templates
 
 PLAN_DAYS = {"monthly": 30, "half_yearly": 182, "yearly": 365}
-PACKS = [10, 20, 50]                 # sizes offered when a seller prices "per profile"
 UNLIMITED = 10 ** 6
+OWN = func.coalesce(Pick.source, "pick") != "broker"          # a pick that counts: not one their matchmaker chose to show
 
 
 def plan_on(p) -> bool:
@@ -30,12 +36,42 @@ def allowance(db, viewer) -> dict:
     friends = db.query(Profile).filter(Profile.referred_by == viewer.code, Profile.is_demo.is_(False)).all()
     finished = sum(1 for f in friends if f.photos)
     free, per = rates.get(db, "free_scroll"), rates.get(db, "scroll_per_referral")
-    used = db.query(Pick).filter(Pick.viewer_id == viewer.id).count()
+    used = db.query(Pick).filter(Pick.viewer_id == viewer.id, OWN).count()
     extra = viewer.extra_profiles or 0
     allowed, unlimited = free + per * finished + extra, plan_on(viewer)
     return dict(free=free, per=per, friends=finished, waiting=len(friends) - finished, extra=extra, allowed=allowed, used=used,
-                left=UNLIMITED if unlimited else max(0, allowed - used), unlimited=unlimited,
+                left=UNLIMITED if unlimited else max(0, allowed - used), unlimited=unlimited, pack=pack(db, viewer),
+                subs=any(p.kind in PLAN_DAYS for p in plans_for(db, viewer)),
                 plan=choices.PLAN_LABEL.get(viewer.plan_kind, "") if unlimited else "", until=viewer.plan_until if unlimited else None)
+
+
+def locked(db, viewer) -> set:
+    """The picks whose photos stay shut for this member: their free ones, for as long as no plan is running. A profile
+    they paid for, one a friend's joining opened and one their matchmaker chose to show all come with photos."""
+    if plan_on(viewer):
+        return set()
+    q = db.query(Pick.id).filter(Pick.viewer_id == viewer.id, OWN).order_by(Pick.id).limit(rates.get(db, "free_scroll"))
+    return {pid for (pid,) in q}
+
+
+def shut(viewer, pick) -> bool:
+    """Are this person's photos kept from the member? Asked by a template for each card, so the answer for the whole
+    page is worked out once and kept on the member."""
+    ids = getattr(viewer, "_shut", None)
+    if ids is None:
+        ids = viewer._shut = locked(object_session(viewer), viewer)
+    return pick.id in ids
+
+
+templates.env.globals.update(shut=shut)
+
+
+def pack(db, profile) -> dict | None:
+    """The next few profiles this member can buy, and what they cost: {"n": 5, "price": 500}. None when their seller
+    has not priced "Per profile"."""
+    plan = next((p for p in plans_for(db, profile) if p.kind == "per_profile"), None)
+    n = rates.get(db, "pack_size")
+    return dict(n=n, price=plan.price_inr * n) if plan else None
 
 
 def seller(profile):
@@ -49,7 +85,7 @@ def plans_for(db, profile) -> list:
     q = db.query(Plan).filter(Plan.active.is_(True), Plan.price_inr.isnot(None), Plan.price_inr > 0)
     q = q.filter(Plan.partner_id == owner.id) if owner else q.filter(Plan.partner_id.is_(None))
     order = [k for k, _ in choices.PLAN_KINDS]
-    return sorted(q.all(), key=lambda p: order.index(p.kind))
+    return sorted(q.filter(Plan.kind.in_(order)).all(), key=lambda p: order.index(p.kind))
 
 
 def gives(kind: str, quantity: int = 1) -> str:
@@ -65,9 +101,9 @@ def gives(kind: str, quantity: int = 1) -> str:
 def ask(db, profile, kind: str, quantity: int = 1):
     """The member asks for a plan. -> the request, or None when that plan is not on offer."""
     plan = next((p for p in plans_for(db, profile) if p.kind == kind), None)
-    if not plan or kind == "per_match":
+    if not plan:
         return None
-    quantity = quantity if kind == "per_profile" and quantity in PACKS else 1
+    quantity = rates.get(db, "pack_size") if kind == "per_profile" else 1
     owner = seller(profile)
     for old in db.query(PlanRequest).filter(PlanRequest.profile_id == profile.id, PlanRequest.status == "new"):
         old.status, old.decided_at = "cancelled", now()             # one open request at a time

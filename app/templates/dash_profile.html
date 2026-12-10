@@ -45,6 +45,19 @@
 <p class="fine">{% trans v=_('Payments') if base == '/admin' else _('Your sales'), code=p.code %}To start a paid plan, record the sale under {{ v }} with this code ({{ code }}), or mark their request paid under Plan requests.{% endtrans %}</p>
 </div>
 
+{% if base == '/partner' %}
+<h2>{{ _('People you chose to show them') }}</h2>
+{% if shown %}<div class="table-wrap"><table role="table">
+<thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">{{ _('Profile') }}</th><th scope="col" role="columnheader">{{ _('Their answer') }}</th></tr></thead>
+<tbody role="rowgroup">{% for pk, can_open in shown %}<tr role="row"><td role="cell" data-label="{{ _('Profile') }}"><div>{% if can_open %}<a href="/partner/{{ 'clients' if pk.candidate.partner_id == p.partner_id else 'network' }}/{{ pk.candidate_id }}">{{ pk.candidate.code }}</a>{% else %}{{ pk.candidate.code }}{% endif %} · {{ pk.candidate.gender|t }}, {{ pk.candidate.age }}</div></td><td role="cell" data-label="{{ _('Their answer') }}"><div>{{ badge(_('Yes'), 'good') if pk.action == 'interested' else (badge(_('No')) if pk.action == 'pass' else badge(_('Not answered'), 'muted')) }}</div></td></tr>{% endfor %}</tbody>
+</table></div>
+{% else %}<p class="fine">{{ _('Nobody yet. Open a profile under Find profiles, or one of your other clients, and show it to them.') }}</p>{% endif %}
+{% if others and p.status == 'active' %}<form method="post" action="/partner/show/{{ p.id }}" class="card form-grid" style="margin-top:14px">
+<div class="field"><label for="show_to">{{ _('Show this client to another client of yours') }}</label><select id="show_to" name="client_id" required><option value="">{{ _('Choose') }}</option>{% for c in others %}<option value="{{ c.id }}">{{ c.full_name }} ({{ c.code }})</option>{% endfor %}</select><small>{{ _('It goes on their own page, with photos, for them to say yes or no.') }}</small></div>
+<div class="field" style="justify-content:flex-end"><button class="btn small" type="submit">{{ _('Show them') }}</button></div>
+</form>{% endif %}
+{% endif %}
+
 <h2>{{ _('Photos') }}</h2>
 <div class="card">{% if p.photos %}<div class="shots">{% for ph in p.photos %}<div class="shot" style="border-style:solid"><a href="{{ photo_url(ph, 'full') }}" target="_blank" rel="noopener"><img src="{{ photo_url(ph) }}" alt="{{ _('Photo %(index)s', index=loop.index) }}"></a></div>{% endfor %}</div>
 {% for ph in p.photos if ph.flag %}<p class="err" style="margin-top:10px">{% trans position=ph.position + 1, flag=ph.flag %}Photo {{ position }}: {{ flag }}{% endtrans %}</p>{% endfor %}{% else %}<p class="empty" style="padding:0">{{ _('No photos yet.') }}</p>{% endif %}</div>

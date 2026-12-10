@@ -55,8 +55,13 @@
 {% endif %}
 </section>
 
+{% if shown %}
+<h2 class="sub">{{ _('Chosen for you by your matchmaker.') }}</h2>
+{% for pk in shown %}<article class="pick" id="pick-{{ pk.id }}">{% call person_card(pk.candidate, '', blur, same.get(pk.id, [])) %}{{ pick_actions(pk, here) }}{% endcall %}</article>{% endfor %}
+{% endif %}
+
 {% for pk in picks %}
-<article class="pick" id="pick-{{ pk.id }}">{% call person_card(pk.candidate, pk.reasons, blur, same.get(pk.id, []), '' if pk.action else _('New today')) %}{{ pick_actions(pk, here) }}{% endcall %}</article>
+<article class="pick" id="pick-{{ pk.id }}">{% call person_card(pk.candidate, pk.reasons, blur, same.get(pk.id, []), '' if pk.action else _('New today'), shut(m, pk)) %}{{ pick_actions(pk, here) }}{% endcall %}</article>
 {% endfor %}
 
 {% if not picks and m.status != 'paused' %}
@@ -76,7 +81,7 @@
 
 {% if earlier %}
 <h2 class="sub">{{ _('Still undecided.') }}</h2>
-{% for pk in earlier %}<article class="pick" id="pick-{{ pk.id }}">{% call person_card(pk.candidate, pk.reasons, blur, same.get(pk.id, [])) %}{{ pick_actions(pk, here) }}{% endcall %}</article>{% endfor %}
+{% for pk in earlier %}<article class="pick" id="pick-{{ pk.id }}">{% call person_card(pk.candidate, pk.reasons, blur, same.get(pk.id, []), '', shut(m, pk)) %}{{ pick_actions(pk, here) }}{% endcall %}</article>{% endfor %}
 {% endif %}
 </section>
 {{ tabbar(here, tab) }}

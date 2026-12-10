@@ -7,7 +7,8 @@ from datetime import date
 
 from . import geo
 from .choices import PLAN_KINDS
-from .models import Partner, Plan, Profile, Vendor, now
+from .config import settings
+from .models import Partner, Plan, Profile, Setting, Vendor, now
 from .onboarding import SAMPLE_ABOUT
 
 
@@ -20,6 +21,14 @@ def ensure_plans(db, partner_id=None):
         if kind not in have:
             db.add(Plan(partner_id=partner_id, kind=kind, price_inr=None, active=False))
     db.commit()
+    if not partner_id and not db.get(Setting, "pack_price_set"):
+        # VOW sells "the next 5 for ₹500" from the first day. Done once: after that the price is whatever you set under Plans,
+        # and clearing it there takes the pack off sale for good.
+        pack = db.query(Plan).filter(Plan.partner_id.is_(None), Plan.kind == "per_profile").first()
+        if pack and pack.price_inr is None:
+            pack.price_inr, pack.active = max(1, settings.pack_price_inr // max(1, settings.pack_size)), True
+        db.add(Setting(key="pack_price_set", value="1"))
+        db.commit()
 
 
 DEMO_SINGLES = [  # gender, birth year, city, field, education, diet, verified

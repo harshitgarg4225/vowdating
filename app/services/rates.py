@@ -2,8 +2,9 @@
 
   platform_share_pct   VOW's share of what a partner collects from clients (the partner keeps the rest)
   unlock_price_inr     what a partner pays VOW, on top, to open one profile VOW onboarded
-  free_scroll          profiles a member is shown for free, in all (daily picks, scroll and map together)
+  free_scroll          profiles a member is shown for free, in all (daily picks, scroll and map together): details, no photos
   scroll_per_referral  more profiles for each friend who joins through them
+  pack_size            profiles a member buys at a time ("the next 5"); the price for each is the seller's "Per profile" price
   network_owner_share_pct  of the opening price, what goes to the broker whose client was opened
   broker_split_pct     of the partner's share of a sale shared between two brokers, what goes to the other broker
   biodata_per_day      biodata files a partner may upload in a day
@@ -17,7 +18,8 @@ from ..config import settings
 from ..models import Setting
 
 LIMITS = {"platform_share_pct": (0, 100), "unlock_price_inr": (0, 100000), "free_scroll": (0, 1000), "scroll_per_referral": (0, 1000),
-          "network_owner_share_pct": (0, 100), "broker_split_pct": (0, 100), "biodata_per_day": (0, 500), "ai_daily_inr": (0, 100000)}
+          "pack_size": (1, 100), "network_owner_share_pct": (0, 100), "broker_split_pct": (0, 100), "biodata_per_day": (0, 500),
+          "ai_daily_inr": (0, 100000)}
 
 
 def get(db, key: str) -> int:
