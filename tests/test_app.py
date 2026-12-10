@@ -1894,7 +1894,7 @@ def test_the_matchmakers_side_in_their_own_language(db):
     from app.routes import biodata as uploads
     known = json.load(open("app/locales/messages.json", encoding="utf-8"))
     as_typed = {"DD", "MM", "YYYY", "UPI", "Google", "VOW", "yourname@bank"}          # the same in every language
-    spoken = ("hi", "pa", "bn", "mr", "te", "ta", "gu", "ur")                           # add a language here when its file is complete
+    spoken = ("hi", "pa", "bn", "mr", "te", "ta", "gu", "ur", "kn", "or", "ml")         # every language the site offers besides English
     for code in spoken:
         missing = sorted(k for k, v in known.items() if v["part"] != "owner" and k not in i18n.CATALOG[code] and k not in as_typed
                          and not (code not in ("hi", "pa") and all(a.startswith("privacy.html") for a in v["at"])))
