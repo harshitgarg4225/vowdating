@@ -507,6 +507,8 @@ def test_free_profiles_run_out_then_a_plan_or_a_friend(client, db):
     # a plan: he asks on his page, pays VOW by UPI, and the team marks it paid
     page = client.get(me + "/upgrade").text
     assert "5 for ₹500" in page and "Photos come with the ones you pay for" in page and "Plans are not on sale yet" not in page
+    home = client.get("/").text                                  # the home page prices what a member buys: five at a time
+    assert '<h3>5 more people</h3><p class="price">₹500</p>' in home and "<h3>Per profile</h3>" not in home
     client.post("/login", data=ADMIN)
     client.post("/admin/plans", data={"price_half_yearly": "999", "active_half_yearly": "1", "price_per_profile": "30", "active_per_profile": "1",
                                       "price_monthly": "500", "active_monthly": "1"})      # monthly is no longer sold: ignored

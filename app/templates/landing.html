@@ -106,7 +106,8 @@
 <section class="band paper" id="plans"><div class="wrap">
 <h2>{{ _('Pay for what you use.') }}</h2>
 <div class="grid3">
-{% for p in plans %}<div class="card"><h3>{{ (choices.PLAN_LABEL[p.kind])|t }}</h3><p class="price">{{ p.price_inr|inr }}</p>{% if p.blurb %}<p>{{ p.blurb|t }}</p>{% endif %}</div>{% endfor %}
+{# a "per profile" price is sold a few profiles at a time (pack_size), so the card says what a member buys: "5 more people, ₹500" #}
+{% for p in plans %}<div class="card"><h3>{% if p.kind == 'per_profile' %}{% trans count=pack_size %}{{ count }} more person{% pluralize %}{{ count }} more people{% endtrans %}{% else %}{{ (choices.PLAN_LABEL[p.kind])|t }}{% endif %}</h3><p class="price">{{ (p.price_inr * pack_size if p.kind == 'per_profile' else p.price_inr)|inr }}</p>{% if p.blurb %}<p>{{ p.blurb|t }}</p>{% endif %}</div>{% endfor %}
 </div>
 </div></section>
 {% endif %}

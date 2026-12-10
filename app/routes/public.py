@@ -57,7 +57,7 @@ def landing(request: Request, slug: str | None = None, ref: str = "", db=Depends
     key, text, options = daily.question()
     return render(request, "landing.html", brand=brand, plans=_plans(db, brand), stats=stats, has_demo=has_demo,
                   top_cities=city_counts(db)[:12], poll=dict(text=text, options=options, votes=daily.votes(db, key)),
-                  city_points=geo.city_points(), max_regions=prefs.MAX_REGIONS, free_scroll=rates.get(db, "free_scroll"),
+                  city_points=geo.city_points(), max_regions=prefs.MAX_REGIONS, free_scroll=rates.get(db, "free_scroll"), pack_size=rates.get(db, "pack_size"),
                   per_friend=rates.get(db, "scroll_per_referral"), share=rates.get(db, "platform_share_pct"),
                   price=rates.get(db, "unlock_price_inr"))
 

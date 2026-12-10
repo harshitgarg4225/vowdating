@@ -5220,6 +5220,22 @@
 "landing.html:89"
 ]
 },
+"%(count)s more people": {
+"part": "journey",
+"fmt": true,
+"at": [
+"landing.html:110",
+"upgrade.html:21"
+]
+},
+"%(count)s more person": {
+"part": "journey",
+"fmt": true,
+"at": [
+"landing.html:110",
+"upgrade.html:21"
+]
+},
 "%(votes)s people have answered this one.": {
 "part": "journey",
 "fmt": true,
@@ -5273,14 +5289,14 @@
 "part": "journey",
 "fmt": true,
 "at": [
-"landing.html:133"
+"landing.html:134"
 ]
 },
 "Can I choose where they live?": {
 "part": "journey",
 "fmt": true,
 "at": [
-"landing.html:128"
+"landing.html:129"
 ]
 },
 "Cancelled": {
@@ -5315,7 +5331,7 @@
 "part": "journey",
 "fmt": true,
 "at": [
-"landing.html:129"
+"landing.html:130"
 ]
 },
 "Draw where you are looking": {
@@ -5365,21 +5381,21 @@
 "part": "journey",
 "fmt": true,
 "at": [
-"landing.html:126"
+"landing.html:127"
 ]
 },
 "How is income verified?": {
 "part": "journey",
 "fmt": true,
 "at": [
-"landing.html:125"
+"landing.html:126"
 ]
 },
 "I am a matchmaker. Can I use this for my clients?": {
 "part": "journey",
 "fmt": true,
 "at": [
-"landing.html:131"
+"landing.html:132"
 ]
 },
 "Illustration: a woman in a coral lehenga and a man in a white sherwani talk over coffee at a beach table": {
@@ -5400,14 +5416,14 @@
 "part": "journey",
 "fmt": true,
 "at": [
-"landing.html:127"
+"landing.html:128"
 ]
 },
 "Joining, the question of the day and your first %(free_scroll)s people, with their details. After that, each friend who joins through your link and adds a photo lets you see %(per_friend)s more.": {
 "part": "journey",
 "fmt": true,
 "at": [
-"landing.html:127"
+"landing.html:128"
 ]
 },
 "Map of members and wedding services": {
@@ -5421,7 +5437,7 @@
 "part": "journey",
 "fmt": true,
 "at": [
-"landing.html:116"
+"landing.html:117"
 ]
 },
 "Matchmaking for people who are done with biodata PDFs and endless swiping. A few people chosen for you, incomes checked by a person, and an introduction on WhatsApp once you both say yes.": {
@@ -5442,7 +5458,7 @@
 "part": "journey",
 "fmt": true,
 "at": [
-"landing.html:124"
+"landing.html:125"
 ]
 },
 "One profile that you control": {
@@ -5477,7 +5493,7 @@
 "part": "journey",
 "fmt": true,
 "at": [
-"landing.html:129"
+"landing.html:130"
 ]
 },
 "Pay for what you use.": {
@@ -5499,7 +5515,7 @@
 "part": "journey",
 "fmt": true,
 "at": [
-"landing.html:123"
+"landing.html:124"
 ]
 },
 "Say yes, get introduced": {
@@ -5513,7 +5529,7 @@
 "part": "journey",
 "fmt": true,
 "at": [
-"landing.html:118"
+"landing.html:119"
 ]
 },
 "See who fits": {
@@ -5626,7 +5642,7 @@
 "part": "journey",
 "fmt": true,
 "at": [
-"landing.html:130"
+"landing.html:131"
 ]
 },
 "This way": {
@@ -5661,7 +5677,7 @@
 "part": "journey",
 "fmt": true,
 "at": [
-"landing.html:126"
+"landing.html:127"
 ]
 },
 "We connect the two of you on WhatsApp. Families join when you are both ready.": {
@@ -5675,14 +5691,14 @@
 "part": "journey",
 "fmt": true,
 "at": [
-"landing.html:130"
+"landing.html:131"
 ]
 },
 "What is free?": {
 "part": "journey",
 "fmt": true,
 "at": [
-"landing.html:127"
+"landing.html:128"
 ]
 },
 "When you both say yes": {
@@ -5710,7 +5726,7 @@
 "part": "journey",
 "fmt": true,
 "at": [
-"landing.html:124"
+"landing.html:125"
 ]
 },
 "Who is looking near you.": {
@@ -5724,28 +5740,28 @@
 "part": "journey",
 "fmt": true,
 "at": [
-"landing.html:128"
+"landing.html:129"
 ]
 },
 "Yes. You get a page under your own name and set your own prices. You keep %(share)s%% of what your clients pay; VOW's share is %(share2)s%%. Opening a profile from our network costs %(price)s on top. <a href=\"/partners\">Apply here</a>.": {
 "part": "journey",
 "fmt": true,
 "at": [
-"landing.html:131"
+"landing.html:132"
 ]
 },
 "You upload an offer letter, a salary slip or an income tax return. A person on the team compares it with what you entered and marks your profile verified. Nobody else sees the document.": {
 "part": "journey",
 "fmt": true,
 "at": [
-"landing.html:125"
+"landing.html:126"
 ]
 },
 "Your brand, your colours, your prices. You keep %(share)s%% of what your clients pay and VOW's share is %(share2)s%%. Opening a profile from our network costs %(price)s on top.": {
 "part": "journey",
 "fmt": true,
 "at": [
-"landing.html:117"
+"landing.html:118"
 ]
 },
 "Your first %(free_scroll)s people are free, chosen around what you asked for, and show details only. Photos come with the people you pay to see next. Never a name.": {
@@ -6638,25 +6654,11 @@
 "signin.html:24"
 ]
 },
-"%(count)s more people": {
-"part": "journey",
-"fmt": true,
-"at": [
-"upgrade.html:21"
-]
-},
 "%(count)s more people fit you right now.": {
 "part": "journey",
 "fmt": true,
 "at": [
 "upgrade.html:11"
-]
-},
-"%(count)s more person": {
-"part": "journey",
-"fmt": true,
-"at": [
-"upgrade.html:21"
 ]
 },
 "%(count)s more person fits you right now.": {
