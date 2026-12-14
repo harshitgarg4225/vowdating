@@ -114,6 +114,11 @@ details.lang summary::after{display:none}
 .side details.lang{margin:0 0 4px;align-self:flex-start} .side .langmenu{right:auto;left:0}
 @media (max-width:560px){.site-head .wrap{position:relative} .site-head details.lang{position:static} .site-head .langmenu{left:16px;right:16px;top:calc(100% + 4px);width:auto;max-width:none}}
 .site-head nav a:not(.btn){text-decoration:none;font-weight:500;padding:10px 0}
+/* Sign in. From 561 px it is a link in the header beside the button. On a phone that row is full in every language
+   (English has 16 px to spare at 360 px), so there it is a small pill on a line of its own under the header, which
+   scrolls away with the page. */
+.site-head nav a.enter{font-weight:700}
+.enterbar{display:none}   /* its phone rules are with the other 560 px rules, after the block that hides the header's links */
 .site-head nav a:not(.btn):hover{text-decoration:underline}
 /* The wide header shows as many links as fit on one line and never breaks one in two. A link that does not fit drops out
    of sight, starting with the two that only scroll this page; the button always stays. (Before this, every link broke
@@ -125,7 +130,8 @@ details.lang summary::after{display:none}
     margin:-7px;padding:7px;scroll-padding:7px;max-height:calc(3.4em + 14px);max-height:calc(max(42px,1lh + 20px) + 14px)}   /* 7px all round: room for the keyboard focus ring, which the clipping would cut */
   .site-head .lang + nav{margin-inline-start:-7px}   /* the rule above this block sets it to 0 for a menu that follows the language button */
   .site-head nav a{flex:none;white-space:nowrap}
-  .site-head nav a:nth-child(1){order:4} .site-head nav a:nth-child(2){order:3} .site-head nav a:nth-child(3){order:2} .site-head nav a:nth-child(4){order:1}
+  .site-head nav a:nth-child(1){order:5} .site-head nav a:nth-child(2){order:4} .site-head nav a:nth-child(3){order:3} .site-head nav a:nth-child(4){order:2}
+  .site-head nav a.enter{order:1}   /* Sign in sits beside the button and is the last link to drop out */
   .site-head nav a.btn{order:0;white-space:nowrap;max-width:none}
   .site-head.has-nav .langmenu{inset-inline:0 auto}   /* here the button can sit beside the logo, so its menu opens towards the links, never off the screen */
 }
@@ -516,7 +522,7 @@ html:not([lang=en]) .tabbar a{padding:0 clamp(9px,3vw,18px);font-size:.9rem;whit
 .or{display:flex;align-items:center;gap:14px;color:var(--muted);font-weight:500;font-size:.94rem}
 .or::before,.or::after{content:"";flex:1;height:1.5px;background:var(--sand-deep)}
 .btn.wide{width:100%;justify-content:center}
-.wiz-door{margin-top:26px;text-align:center}
+.wiz-door{margin-top:26px;text-align:center} .wiz-google{gap:10px;margin-bottom:22px} .wiz-google .fine{text-align:center}
 .side small a{color:inherit} .side small a[aria-current=page]{color:#fff}
 
 /* wedding services: tiles on a wide page, rows on a phone and in a member's pages */
@@ -629,7 +635,7 @@ details.danger summary{padding:14px 0;padding-inline-end:44px;font-size:1rem} de
 .sum li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 16px;padding:9px 0;border-top:1.5px solid var(--sand)}
 .sum span{flex:1 1 55%;min-width:0}   /* an amount sits beside its label; a value of a few words ("₹25 to that broker") that does not fit drops to its own line */
 .sum b{max-width:100%;margin-inline-start:auto;font-variant-numeric:tabular-nums;text-align:end;overflow-wrap:normal}
-.plain{margin:0;padding:0;list-style:none;display:grid;gap:12px;color:var(--muted)} .plain b{color:var(--ink)}
+.plainlist{margin:0;padding:0;list-style:none;display:grid;gap:12px;color:var(--muted)} .plainlist b{color:var(--ink)}   /* was .plain, which took the padding off every .btn.plain */
 .brandgrid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(260px,.7fr);gap:20px;align-items:start;margin-top:22px}
 .palettes{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 .palette{display:grid;grid-template-columns:1fr 1fr;gap:0;padding:6px;border:0;border-radius:18px;background:var(--sand);cursor:pointer;text-align:start}
@@ -688,6 +694,7 @@ details.danger summary{padding:14px 0;padding-inline-end:44px;font-size:1rem} de
   .site-foot .wrap{padding:34px 26px;border-radius:32px}
   .mapbox{height:440px}
   .site-head nav a:not(.btn){display:none}
+  .site-head nav a.enter{display:inline-block;white-space:nowrap}   /* Sign in stays: with the other links gone there is room beside the button */
   .dash{grid-template-columns:1fr}
   .cases,.brandgrid,.sellgrid,.pitches,.feed,.ways{grid-template-columns:1fr} .preview{position:static}
   .svcs{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -700,6 +707,9 @@ details.danger summary{padding:14px 0;padding-inline-end:44px;font-size:1rem} de
   .side.fold.open a.nav:not([aria-current=page]),.side.fold.open form{order:4}
 }
 @media (max-width:560px){
+  .site-head nav a.enter{display:none}
+  .enterbar{display:flex;justify-content:flex-end;margin-block:2px 0;padding-block:0}
+  .enterbar a{display:inline-flex;align-items:center;min-height:38px;padding:0 16px;border-radius:999px;background:#fff;color:var(--ink);font-weight:700;font-size:.94rem;text-decoration:none}
   .shots{grid-template-columns:repeat(2,minmax(0,1fr))}
   .day{grid-template-columns:1fr} .day b{margin-bottom:22px}
   .choice{min-height:112px;font-size:1.15rem} .choice .yours{gap:5px;font-size:.8rem} .choice .yours i{width:18px;height:18px}

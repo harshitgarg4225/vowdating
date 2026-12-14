@@ -5,7 +5,9 @@
 
 <h2>{{ _('Password') }}</h2>
 <form method="post" action="/account" class="card stack" style="max-width:520px">
-<div class="field"><label for="current">{{ _('Current password') }}</label><input id="current" name="current" type="password" autocomplete="current-password" required></div>
+{# someone who applied with Google has no password yet: they may choose one, and nothing asks for the old one #}
+{% if user.password_hash %}<div class="field"><label for="current">{{ _('Current password') }}</label><input id="current" name="current" type="password" autocomplete="current-password" required></div>
+{% else %}<p>{{ _('You log in with Google, so you have no password. Choose one here if you would like a second way in.') }}</p>{% endif %}
 <div class="field"><label for="password">{{ _('New password') }}</label><input id="password" name="password" type="password" autocomplete="new-password" minlength="10" required><small>{{ _('At least 10 characters.') }}</small></div>
 <div><button class="btn small" type="submit">{{ _('Change password') }}</button></div>
 </form>
@@ -14,7 +16,7 @@
 <div class="card stack" style="max-width:520px">
 {% if user.google_sub %}
 <p>{% trans %}<b>Connected.</b> Continue with Google on the log-in page opens this dashboard.{% endtrans %}</p>
-<form method="post" action="/account"><button class="btn small plain" type="submit" name="disconnect" value="1">{{ _('Disconnect Google') }}</button></form>
+{% if user.password_hash %}<form method="post" action="/account"><button class="btn small plain" type="submit" name="disconnect" value="1">{{ _('Disconnect Google') }}</button></form>{% endif %}
 {% elif google %}
 <p>{{ _('Connect a Google account once, and after that Continue with Google on the log-in page opens this dashboard without the password.') }}</p>
 <div><a class="btn small" href="/auth/google?intent=connect-user">{{ _('Connect Google') }}</a></div>

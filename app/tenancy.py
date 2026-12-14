@@ -2,7 +2,7 @@
 
 A partner site is reached three ways, all showing the same pages:
   /p/<slug>                 works today, no DNS needed
-  <slug>.vowdating.ai       once a wildcard DNS record points at the app
+  <slug>.vowdating.co       once a wildcard DNS record points at the app
   their own domain          once it is saved as the partner's custom_domain
 """
 import re

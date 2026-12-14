@@ -23,7 +23,8 @@ class Settings:
                 raise RuntimeError("SECRET_KEY must be set in production")
             self.secret_key = "dev-only-not-a-secret"
 
-        self.base_domain = e("BASE_DOMAIN", "vowdating.ai").lower()
+        # VOW's own domain. A matchmaker's site can live at <slug>.<this> once a wildcard DNS record points at the app
+        self.base_domain = e("BASE_DOMAIN", "vowdating.co").lower()
         # partners set their own prices; VOW takes a share of what they collect, plus a price per VOW profile opened
         # starting values only: change them any time in the dashboard under Prices and limits
         self.platform_share_pct = int(e("PLATFORM_SHARE_PCT", "40"))       # VOW's share of what a partner collects

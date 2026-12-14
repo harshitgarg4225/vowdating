@@ -21,7 +21,7 @@
 <p class="lede">{{ _("Three things can happen. Here is each one with today's numbers.") }}</p>
 {{ money(x) }}
 <h2>{{ _('Who sees what') }}</h2>
-<div class="card"><ul class="plain">
+<div class="card"><ul class="plainlist">
 <li>{% trans %}<b>Your clients' names and numbers</b> stay with you. Another broker sees the details, and the photos if you allow them, never who it is.{% endtrans %}</li>
 <li>{% trans %}<b>How far each client goes</b> is yours to choose on their page: with photos, without photos, or not on the app at all.{% endtrans %}</li>
 <li>{% trans %}<b>"Broker profile"</b> is a label only brokers see. Members never know whether someone came through a broker or joined on their own.{% endtrans %}</li>
@@ -31,7 +31,7 @@
 <li>{% trans free=x.free %}<b>Your client's own page</b> shows {{ free }} profiles from the network with details only, and every person you choose to show them, with photos. On your 6-month or 12-month plan they see everyone.{% endtrans %}</li>
 </ul></div>
 <h2>{{ _('Getting clients in') }}</h2>
-<div class="card"><ul class="plain">
+<div class="card"><ul class="plainlist">
 <li>{% trans per_day=x.per_day %}<b>Upload biodatas</b>: up to {{ per_day }} files a day. Each becomes a profile; you check it and it goes to VOW for review.{% endtrans %}</li>
 <li>{% trans %}<b>Send your link</b>: clients answer one question at a time on their phone and land in your list.{% endtrans %}</li>
 <li>{% trans %}<b>Fill the form</b> yourself for someone who prefers that.{% endtrans %}</li>

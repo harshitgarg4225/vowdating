@@ -393,7 +393,8 @@
 "part": "journey",
 "fmt": true,
 "at": [
-"account.html:20",
+"account.html:22",
+"me.html:39",
 "you.html:52"
 ]
 },
@@ -2814,7 +2815,7 @@
 "at": [
 "app/forms.py:70",
 "app/routes/admin.py:738",
-"app/routes/member.py:477",
+"app/routes/member.py:478",
 "app/routes/public.py:199"
 ]
 },
@@ -3843,7 +3844,7 @@
 "part": "journey",
 "fmt": false,
 "at": [
-"app/routes/member.py:465"
+"app/routes/member.py:466"
 ]
 },
 "A friend joined through your link and added a photo. You can now see %(n)s more people.": {
@@ -3857,29 +3858,29 @@
 "part": "journey",
 "fmt": false,
 "at": [
-"app/routes/member.py:258",
-"app/routes/member.py:371"
+"app/routes/member.py:259",
+"app/routes/member.py:372"
 ]
 },
 "I am on %(brand)s to find someone serious about marriage. People are picked for me, no biodata PDFs. Join here: %(link)s": {
 "part": "journey",
 "fmt": true,
 "at": [
-"app/routes/member.py:404"
+"app/routes/member.py:405"
 ]
 },
 "Noted. If they say yes too, we introduce you both.": {
 "part": "journey",
 "fmt": false,
 "at": [
-"app/routes/member.py:219"
+"app/routes/member.py:220"
 ]
 },
 "Number saved. We can reach you again.": {
 "part": "journey",
 "fmt": false,
 "at": [
-"app/routes/member.py:483"
+"app/routes/member.py:484"
 ]
 },
 "Payment received. You can now see %(n)s more people.": {
@@ -3907,133 +3908,133 @@
 "part": "journey",
 "fmt": false,
 "at": [
-"app/routes/member.py:452"
+"app/routes/member.py:453"
 ]
 },
 "That number is already on another profile.": {
 "part": "journey",
 "fmt": false,
 "at": [
-"app/routes/member.py:479"
+"app/routes/member.py:480"
 ]
 },
 "Welcome back.": {
 "part": "journey",
 "fmt": false,
 "at": [
-"app/routes/member.py:465"
+"app/routes/member.py:466"
 ]
 },
 "%(n)s of %(of)s things that matter to you: %(what)s.": {
 "part": "journey",
 "fmt": true,
 "at": [
-"app/routes/onboard.py:145"
+"app/routes/onboard.py:146"
 ]
 },
 "As a dot with no name: your age, your kind of work and a rough area. No name, no photo, no number.": {
 "part": "journey",
 "fmt": false,
 "at": [
-"app/routes/onboard.py:250"
+"app/routes/onboard.py:251"
 ]
 },
 "Choose a file, or skip this for now.": {
 "part": "journey",
 "fmt": false,
 "at": [
-"app/routes/onboard.py:287"
+"app/routes/onboard.py:288"
 ]
 },
 "Enter at least one of the two.": {
 "part": "journey",
 "fmt": false,
 "at": [
-"app/routes/onboard.py:162"
+"app/routes/onboard.py:163"
 ]
 },
 "May we show you on the map?": {
 "part": "journey",
 "fmt": false,
 "at": [
-"app/routes/onboard.py:250"
+"app/routes/onboard.py:251"
 ]
 },
 "No message? Write to us and we will send the link again.": {
 "part": "journey",
 "fmt": false,
 "at": [
-"app/routes/onboard.py:427"
+"app/routes/onboard.py:430"
 ]
 },
 "No, keep me off the map": {
 "part": "journey",
 "fmt": false,
 "at": [
-"app/routes/onboard.py:253"
+"app/routes/onboard.py:254"
 ]
 },
 "Pick at least one, or tell us in your own words.": {
 "part": "journey",
 "fmt": false,
 "at": [
-"app/routes/onboard.py:115"
+"app/routes/onboard.py:116"
 ]
 },
 "Pick up to three. The fewer you pick, the more each one counts.": {
 "part": "journey",
 "fmt": false,
 "at": [
-"app/routes/onboard.py:113"
+"app/routes/onboard.py:114"
 ]
 },
 "Please tick this so we can message you about your matches.": {
 "part": "journey",
 "fmt": false,
 "at": [
-"app/routes/onboard.py:406"
+"app/routes/onboard.py:409"
 ]
 },
 "Proof received. We will check it and add the verified mark.": {
 "part": "journey",
 "fmt": false,
 "at": [
-"app/routes/onboard.py:291"
+"app/routes/onboard.py:292"
 ]
 },
 "Show me": {
 "part": "journey",
 "fmt": false,
 "at": [
-"app/routes/onboard.py:252"
+"app/routes/onboard.py:253"
 ]
 },
 "This should be the larger number.": {
 "part": "journey",
 "fmt": false,
 "at": [
-"app/routes/onboard.py:160"
+"app/routes/onboard.py:161"
 ]
 },
 "Type the cities, separated by commas.": {
 "part": "journey",
 "fmt": false,
 "at": [
-"app/routes/onboard.py:164"
+"app/routes/onboard.py:165"
 ]
 },
 "Yes, show my dot": {
 "part": "journey",
 "fmt": false,
 "at": [
-"app/routes/onboard.py:253"
+"app/routes/onboard.py:254"
 ]
 },
 "You already have a profile.": {
 "part": "journey",
 "fmt": false,
 "at": [
-"app/routes/onboard.py:427"
+"app/routes/onboard.py:430"
 ]
 },
 "Already married or engaged": {
@@ -4468,7 +4469,7 @@
 "part": "journey",
 "fmt": true,
 "at": [
-"base.html:31",
+"base.html:32",
 "partner_brand.html:24"
 ]
 },
@@ -4491,8 +4492,8 @@
 "part": "journey",
 "fmt": true,
 "at": [
-"base.html:37",
 "base.html:40",
+"base.html:43",
 "privacy.html:5",
 "you.html:54"
 ]
@@ -4508,7 +4509,16 @@
 "part": "journey",
 "fmt": true,
 "at": [
-"base.html:39"
+"base.html:42"
+]
+},
+"Sign in": {
+"part": "journey",
+"fmt": true,
+"at": [
+"base.html:31",
+"base.html:36",
+"signin.html:10"
 ]
 },
 "Skip to content": {
@@ -4522,7 +4532,7 @@
 "part": "journey",
 "fmt": true,
 "at": [
-"base.html:40"
+"base.html:43"
 ]
 },
 "The map": {
@@ -4589,8 +4599,8 @@
 "fmt": true,
 "at": [
 "dash_profile.html:4",
-"app/routes/member.py:257",
-"app/routes/member.py:370"
+"app/routes/member.py:258",
+"app/routes/member.py:371"
 ]
 },
 "Income": {
@@ -5524,7 +5534,7 @@
 "fmt": true,
 "at": [
 "landing.html:35",
-"me.html:47"
+"me.html:49"
 ]
 },
 "Questions people ask.": {
@@ -5932,25 +5942,36 @@
 "part": "journey",
 "fmt": true,
 "at": [
-"login.html:19",
-"signin.html:23"
+"login.html:14",
+"partners.html:47",
+"signin.html:21",
+"wiz_step.html:9"
 ]
 },
 "Email": {
 "part": "journey",
 "fmt": true,
 "at": [
-"login.html:13",
+"login.html:19",
 "app/choices.py:75",
 "app/choices.py:69"
+]
+},
+"It works once that Google account is connected: you joined or applied with it, or connected it from your own page.": {
+"part": "journey",
+"fmt": true,
+"at": [
+"login.html:15",
+"signin.html:22"
 ]
 },
 "or": {
 "part": "journey",
 "fmt": true,
 "at": [
-"login.html:18",
-"signin.html:22"
+"login.html:16",
+"signin.html:23",
+"wiz_step.html:11"
 ]
 },
 "An astrologer prepares the report for the two of you": {
@@ -6062,7 +6083,7 @@
 "part": "journey",
 "fmt": true,
 "at": [
-"me.html:51"
+"me.html:53"
 ]
 },
 "%(count)s people have said yes to you": {
@@ -6076,7 +6097,7 @@
 "part": "journey",
 "fmt": true,
 "at": [
-"me.html:51"
+"me.html:53"
 ]
 },
 "%(count)s person has said yes to you": {
@@ -6141,42 +6162,42 @@
 "part": "journey",
 "fmt": true,
 "at": [
-"me.html:59"
+"me.html:61"
 ]
 },
 "Everyone who fits, best first.": {
 "part": "journey",
 "fmt": true,
 "at": [
-"me.html:77"
+"me.html:79"
 ]
 },
 "Introduced. Carry on from WhatsApp.": {
 "part": "journey",
 "fmt": true,
 "at": [
-"me.html:42"
+"me.html:44"
 ]
 },
 "New members join every day, and we message you when there is someone for you.": {
 "part": "journey",
 "fmt": true,
 "at": [
-"me.html:69"
+"me.html:71"
 ]
 },
 "New today": {
 "part": "journey",
 "fmt": true,
 "at": [
-"me.html:64"
+"me.html:66"
 ]
 },
 "No new picks today": {
 "part": "journey",
 "fmt": true,
 "at": [
-"me.html:69"
+"me.html:71"
 ]
 },
 "Nobody is being shown your profile and there are no new picks.": {
@@ -6190,7 +6211,15 @@
 "part": "journey",
 "fmt": true,
 "at": [
-"me.html:54"
+"me.html:56"
+]
+},
+"Open your profile on any phone, even without this link": {
+"part": "journey",
+"fmt": true,
+"at": [
+"me.html:39",
+"you.html:52"
 ]
 },
 "People chosen around what you asked for. When you both say yes, we introduce you on WhatsApp.": {
@@ -6204,7 +6233,7 @@
 "part": "journey",
 "fmt": true,
 "at": [
-"me.html:51"
+"me.html:53"
 ]
 },
 "Save number": {
@@ -6218,21 +6247,21 @@
 "part": "journey",
 "fmt": true,
 "at": [
-"me.html:83"
+"me.html:85"
 ]
 },
 "These are the last of your %(allowed)s people. <a href=\"%(invite_url)s\">Invite a friend</a> to keep the picks coming.": {
 "part": "journey",
 "fmt": true,
 "at": [
-"me.html:71"
+"me.html:73"
 ]
 },
 "These are the last of your %(allowed)s people. <a href=\"%(plan_url)s\">Get a plan</a> or <a href=\"%(invite_url)s\">invite a friend</a> to keep the picks coming.": {
 "part": "journey",
 "fmt": true,
 "at": [
-"me.html:71"
+"me.html:73"
 ]
 },
 "Three messages to the number ending %(whatsapp)s failed, so we stopped sending and other people are not being shown your profile. Give us a number that works.": {
@@ -6260,14 +6289,14 @@
 "part": "journey",
 "fmt": true,
 "at": [
-"me.html:76"
+"me.html:78"
 ]
 },
 "We are introducing the two of you on WhatsApp. It usually takes a day.": {
 "part": "journey",
 "fmt": true,
 "at": [
-"me.html:42"
+"me.html:44"
 ]
 },
 "We cannot reach you on WhatsApp": {
@@ -6282,7 +6311,7 @@
 "fmt": true,
 "at": [
 "me.html:29",
-"partners.html:48",
+"partners.html:51",
 "app/choices.py:74",
 "app/choices.py:69"
 ]
@@ -6291,7 +6320,7 @@
 "part": "journey",
 "fmt": true,
 "at": [
-"me.html:69"
+"me.html:71"
 ]
 },
 "You are in.": {
@@ -6305,28 +6334,28 @@
 "part": "journey",
 "fmt": true,
 "at": [
-"me.html:40"
+"me.html:42"
 ]
 },
 "You can see %(left)s more of your %(allowed)s people. Browsing ahead uses the same %(allowed)s.": {
 "part": "journey",
 "fmt": true,
 "at": [
-"me.html:77"
+"me.html:79"
 ]
 },
 "You have seen everyone who fits right now.": {
 "part": "journey",
 "fmt": true,
 "at": [
-"me.html:69"
+"me.html:71"
 ]
 },
 "Your answer": {
 "part": "journey",
 "fmt": true,
 "at": [
-"me.html:50"
+"me.html:52"
 ]
 },
 "Your own profile is being reviewed before others see it. Save this page: it is your private link.": {
@@ -6504,8 +6533,8 @@
 "fmt": true,
 "at": [
 "message.html:8",
-"app/routes/member.py:257",
-"app/routes/member.py:370"
+"app/routes/member.py:258",
+"app/routes/member.py:371"
 ]
 },
 "Open profile": {
@@ -6530,7 +6559,7 @@
 "part": "journey",
 "fmt": true,
 "at": [
-"partners.html:50",
+"partners.html:53",
 "app/choices.py:79",
 "app/choices.py:69"
 ]
@@ -6583,91 +6612,105 @@
 "part": "journey",
 "fmt": true,
 "at": [
-"signin.html:14"
+"signin.html:17"
 ]
 },
 "Carry on as %(first_name)s.": {
 "part": "journey",
 "fmt": true,
 "at": [
-"signin.html:11"
+"signin.html:14"
 ]
 },
 "Check WhatsApp.": {
 "part": "journey",
 "fmt": true,
 "at": [
-"signin.html:13"
+"signin.html:16"
 ]
 },
 "If that number has a profile, its link is on the way.": {
 "part": "journey",
 "fmt": true,
 "at": [
-"signin.html:14"
+"signin.html:17"
 ]
 },
-"New here? <a href=\"%(base)s/start\">Create your profile</a>. On the team, or a matchmaker? <a href=\"/login\">Log in here</a>.": {
+"Joined with your mobile number?": {
 "part": "journey",
 "fmt": true,
 "at": [
-"signin.html:27"
+"signin.html:26"
+]
+},
+"Log in with your email and password.": {
+"part": "journey",
+"fmt": true,
+"at": [
+"signin.html:31"
+]
+},
+"Matchmaker, or on the team?": {
+"part": "journey",
+"fmt": true,
+"at": [
+"signin.html:31"
+]
+},
+"New here? <a href=\"%(base)s/start\">Create your profile</a>.": {
+"part": "journey",
+"fmt": true,
+"at": [
+"signin.html:32"
 ]
 },
 "Nothing arrived? The number may be different from the one you joined with. <a href=\"%(base)s/signin\">Try another number</a>.": {
 "part": "journey",
 "fmt": true,
 "at": [
-"signin.html:15"
-]
-},
-"Open your profile": {
-"part": "journey",
-"fmt": true,
-"at": [
-"signin.html:7"
-]
-},
-"Open your profile · %(name)s": {
-"part": "journey",
-"fmt": true,
-"at": [
-"signin.html:3"
-]
-},
-"Send me my link": {
-"part": "journey",
-"fmt": true,
-"at": [
-"signin.html:19"
-]
-},
-"The WhatsApp number you joined with": {
-"part": "journey",
-"fmt": true,
-"at": [
 "signin.html:18"
 ]
 },
-"There is no password to remember. Your private link opens your profile, and we can send it to you again.": {
-"part": "journey",
-"fmt": true,
-"at": [
-"signin.html:8"
-]
-},
-"This phone already knows you.": {
+"One tap with Google opens your profile, or your matchmaker dashboard.": {
 "part": "journey",
 "fmt": true,
 "at": [
 "signin.html:11"
 ]
 },
-"Works if you joined through Google, or connected it from the You page.": {
+"Send me my link": {
 "part": "journey",
 "fmt": true,
 "at": [
-"signin.html:24"
+"signin.html:28"
+]
+},
+"Sign in · %(name)s": {
+"part": "journey",
+"fmt": true,
+"at": [
+"signin.html:6"
+]
+},
+"The WhatsApp number you joined with": {
+"part": "journey",
+"fmt": true,
+"at": [
+"signin.html:27"
+]
+},
+"There is no password to remember. Your private link opens your profile, and we can send it to you again.": {
+"part": "journey",
+"fmt": true,
+"at": [
+"signin.html:11"
+]
+},
+"This phone already knows you.": {
+"part": "journey",
+"fmt": true,
+"at": [
+"signin.html:14"
 ]
 },
 "%(count)s more people fit you right now.": {
@@ -7002,7 +7045,7 @@
 "fmt": true,
 "at": [
 "wiz_prefs.html:17",
-"wiz_step.html:29"
+"wiz_step.html:34"
 ]
 },
 "One thing that is specific to you. You can use this with your three, or on its own.": {
@@ -7067,7 +7110,7 @@
 "at": [
 "wiz_proof.html:14",
 "wiz_regions.html:21",
-"wiz_step.html:35"
+"wiz_step.html:40"
 ]
 },
 "Get the verified mark": {
@@ -7176,46 +7219,46 @@
 "app/prefs.py:17"
 ]
 },
-"<a href=\"/auth/google?intent=join&amp;base=%(base)s\">Continue with Google</a> to skip typing your name.": {
-"part": "journey",
-"fmt": true,
-"at": [
-"wiz_step.html:33"
-]
-},
 "Already have a profile? <a href=\"%(base)s/signin\">Open it</a>.": {
 "part": "journey",
 "fmt": true,
 "at": [
-"wiz_step.html:33"
+"wiz_step.html:38"
 ]
 },
 "Enough for now": {
 "part": "journey",
 "fmt": true,
 "at": [
-"wiz_step.html:35"
+"wiz_step.html:40"
 ]
 },
 "I agree to be matched using what I share here and to be messaged on WhatsApp about it. <a href=\"%(base)s/privacy\" target=\"_blank\" rel=\"noopener\">How we handle your details</a>": {
 "part": "journey",
 "fmt": true,
 "at": [
-"wiz_step.html:26"
+"wiz_step.html:31"
 ]
 },
 "Question %(n)s of %(n2)s. Answer what you like; each one sharpens your picks.": {
 "part": "journey",
 "fmt": true,
 "at": [
-"wiz_step.html:8"
+"wiz_step.html:13"
 ]
 },
 "Skip this one": {
 "part": "journey",
 "fmt": true,
 "at": [
-"wiz_step.html:35"
+"wiz_step.html:40"
+]
+},
+"Your profile then opens on any phone, with nothing to remember.": {
+"part": "journey",
+"fmt": true,
+"at": [
+"wiz_step.html:10"
 ]
 },
 "%(count)s request in progress": {
@@ -7443,13 +7486,6 @@
 "you.html:35"
 ]
 },
-"Open your profile on any phone, even without this link": {
-"part": "journey",
-"fmt": true,
-"at": [
-"you.html:52"
-]
-},
 "Pause your profile, or ask us to delete it": {
 "part": "journey",
 "fmt": true,
@@ -7580,7 +7616,7 @@
 "account.html:3",
 "dash_base.html:21",
 "dash_base.html:29",
-"app/routes/auth.py:117"
+"app/routes/auth.py:122"
 ]
 },
 "%(label)s is needed.": {
@@ -7652,164 +7688,185 @@
 "app/vas.py:38"
 ]
 },
+"Choose a password first. Google is your only way in until you do.": {
+"part": "member",
+"fmt": false,
+"at": [
+"app/routes/auth.py:133"
+]
+},
 "Enter the 10-digit mobile number you joined with.": {
 "part": "member",
 "fmt": false,
 "at": [
-"app/routes/auth.py:230"
+"app/routes/auth.py:238"
 ]
 },
 "Google connected. %(email)s now opens this login.": {
 "part": "member",
 "fmt": true,
 "at": [
-"app/routes/auth.py:277"
+"app/routes/auth.py:285"
 ]
 },
 "Google connected. %(email)s now opens your profile on any phone.": {
 "part": "member",
 "fmt": true,
 "at": [
-"app/routes/auth.py:287"
+"app/routes/auth.py:295"
 ]
 },
 "Google disconnected. Your password still works.": {
 "part": "member",
 "fmt": false,
 "at": [
-"app/routes/auth.py:129"
+"app/routes/auth.py:137"
 ]
 },
 "Google sign-in was cancelled, or took too long. Try once more.": {
 "part": "member",
 "fmt": true,
 "at": [
-"app/routes/auth.py:266"
+"app/routes/auth.py:274"
 ]
 },
 "Log in first, then connect Google from Your login.": {
 "part": "member",
 "fmt": true,
 "at": [
-"app/routes/auth.py:272"
+"app/routes/auth.py:280"
 ]
 },
 "New password saved.": {
 "part": "member",
 "fmt": false,
 "at": [
-"app/routes/auth.py:171",
-"app/routes/auth.py:199"
+"app/routes/auth.py:179",
+"app/routes/auth.py:207"
 ]
 },
 "No profile or login is connected to %(email)s yet.": {
 "part": "member",
 "fmt": true,
 "at": [
-"app/routes/auth.py:303"
+"app/routes/auth.py:321"
 ]
 },
 "Open your own page first, then connect Google from You.": {
 "part": "member",
 "fmt": true,
 "at": [
-"app/routes/auth.py:282"
+"app/routes/auth.py:290"
 ]
 },
 "Password changed.": {
 "part": "member",
 "fmt": false,
 "at": [
-"app/routes/auth.py:137"
+"app/routes/auth.py:145"
+]
+},
+"Signed in as %(email)s. Fill in the rest, and Google opens your dashboard from now on.": {
+"part": "member",
+"fmt": true,
+"at": [
+"app/routes/auth.py:306"
 ]
 },
 "Signed in as %(email)s. Six quick answers and you are in.": {
 "part": "member",
 "fmt": true,
 "at": [
-"app/routes/auth.py:302"
+"app/routes/auth.py:316"
+]
+},
+"That Google account already opens a profile. Apply with your email and a password instead.": {
+"part": "member",
+"fmt": true,
+"at": [
+"app/routes/auth.py:304"
 ]
 },
 "That Google account already opens another login.": {
 "part": "member",
 "fmt": true,
 "at": [
-"app/routes/auth.py:274"
+"app/routes/auth.py:282"
 ]
 },
 "That Google account already opens another profile.": {
 "part": "member",
 "fmt": true,
 "at": [
-"app/routes/auth.py:284"
+"app/routes/auth.py:292"
 ]
 },
 "That email already has a login.": {
 "part": "member",
 "fmt": false,
 "at": [
-"app/routes/auth.py:100",
-"app/routes/public.py:254"
+"app/routes/auth.py:105",
+"app/routes/public.py:269"
 ]
 },
 "That email and password do not match.": {
 "part": "member",
 "fmt": false,
 "at": [
-"app/routes/auth.py:67"
+"app/routes/auth.py:72"
 ]
 },
 "Too many tries. Wait ten minutes and try again.": {
 "part": "member",
 "fmt": false,
 "at": [
-"app/routes/auth.py:59",
-"app/routes/auth.py:188",
-"app/routes/auth.py:228"
+"app/routes/auth.py:64",
+"app/routes/auth.py:196",
+"app/routes/auth.py:236"
 ]
 },
 "Use at least 10 characters for the new password.": {
 "part": "member",
 "fmt": false,
 "at": [
-"app/routes/auth.py:192",
-"app/routes/auth.py:133"
+"app/routes/auth.py:200",
+"app/routes/auth.py:141"
 ]
 },
 "Use at least 10 characters.": {
 "part": "member",
 "fmt": false,
 "at": [
-"app/routes/auth.py:166",
-"app/routes/public.py:256"
+"app/routes/auth.py:174",
+"app/routes/public.py:271"
 ]
 },
 "Your current password is not right.": {
 "part": "member",
 "fmt": false,
 "at": [
-"app/routes/auth.py:131"
+"app/routes/auth.py:139"
 ]
 },
 "Application received. Set up your brand and plans while we review it.": {
 "part": "member",
 "fmt": false,
 "at": [
-"app/routes/public.py:270"
+"app/routes/public.py:289"
 ]
 },
 "Enter an email address.": {
 "part": "member",
 "fmt": false,
 "at": [
-"app/routes/public.py:252"
+"app/routes/public.py:267"
 ]
 },
 "Pick a brand name with at least three letters.": {
 "part": "member",
 "fmt": false,
 "at": [
-"app/routes/public.py:242"
+"app/routes/public.py:257"
 ]
 },
 "Request sent.": {
@@ -7825,7 +7882,7 @@
 "fmt": false,
 "at": [
 "app/routes/public.py:197",
-"app/routes/public.py:246",
+"app/routes/public.py:261",
 "app/routes/services.py:91"
 ]
 },
@@ -7833,7 +7890,7 @@
 "part": "member",
 "fmt": false,
 "at": [
-"app/routes/public.py:248"
+"app/routes/public.py:263"
 ]
 },
 "That is a lot of requests from one place. Try again in an hour.": {
@@ -7848,7 +7905,7 @@
 "part": "member",
 "fmt": false,
 "at": [
-"app/routes/public.py:244"
+"app/routes/public.py:259"
 ]
 },
 "We never share your number until both of you agree.": {
@@ -8477,7 +8534,7 @@
 "part": "member",
 "fmt": true,
 "at": [
-"partners.html:47",
+"partners.html:50",
 "app/routes/services.py:28"
 ]
 },
@@ -9133,16 +9190,16 @@
 "part": "partner",
 "fmt": true,
 "at": [
-"account.html:16"
+"account.html:18"
 ]
 },
 "At least 10 characters.": {
 "part": "partner",
 "fmt": true,
 "at": [
-"account.html:9",
+"account.html:11",
 "forgot.html:17",
-"partners.html:53",
+"partners.html:58",
 "reset.html:11"
 ]
 },
@@ -9150,56 +9207,56 @@
 "part": "partner",
 "fmt": true,
 "at": [
-"account.html:10"
+"account.html:12"
 ]
 },
 "Connect a Google account once, and after that Continue with Google on the log-in page opens this dashboard without the password.": {
 "part": "partner",
 "fmt": true,
 "at": [
-"account.html:19"
+"account.html:21"
 ]
 },
 "Current password": {
 "part": "partner",
 "fmt": true,
 "at": [
-"account.html:8"
+"account.html:9"
 ]
 },
 "Disconnect Google": {
 "part": "partner",
 "fmt": true,
 "at": [
-"account.html:17"
+"account.html:19"
 ]
 },
 "Google": {
 "part": "partner",
 "fmt": true,
 "at": [
-"account.html:13"
+"account.html:15"
 ]
 },
 "Google sign-in is not switched on for this site yet.": {
 "part": "partner",
 "fmt": true,
 "at": [
-"account.html:24"
+"account.html:26"
 ]
 },
 "Google sign-in works on the main site address only. Open the dashboard there to connect it.": {
 "part": "partner",
 "fmt": true,
 "at": [
-"account.html:22"
+"account.html:24"
 ]
 },
 "New password": {
 "part": "partner",
 "fmt": true,
 "at": [
-"account.html:9",
+"account.html:11",
 "forgot.html:17",
 "reset.html:11"
 ]
@@ -9209,7 +9266,14 @@
 "fmt": true,
 "at": [
 "account.html:6",
-"login.html:14"
+"login.html:20"
+]
+},
+"You log in with Google, so you have no password. Choose one here if you would like a second way in.": {
+"part": "partner",
+"fmt": true,
+"at": [
+"account.html:10"
 ]
 },
 "A photo or scan cannot be read without the AI switched on. Type in what it says.": {
@@ -11729,7 +11793,7 @@
 "fmt": true,
 "at": [
 "forgot.html:6",
-"login.html:15"
+"login.html:21"
 ]
 },
 "If you are a partner": {
@@ -11768,19 +11832,12 @@
 "login.html:6"
 ]
 },
-"Google opens your login once you have connected it under Your login in the dashboard.": {
-"part": "partner",
-"fmt": true,
-"at": [
-"login.html:20"
-]
-},
 "Log in": {
 "part": "partner",
 "fmt": true,
 "at": [
 "login.html:5",
-"login.html:15"
+"login.html:21"
 ]
 },
 "Log in · %(name)s": {
@@ -11794,7 +11851,7 @@
 "part": "partner",
 "fmt": true,
 "at": [
-"login.html:22"
+"login.html:23"
 ]
 },
 "Also read from the file": {
@@ -11858,7 +11915,7 @@
 "fmt": true,
 "at": [
 "partner_biodata.html:8",
-"partners.html:44"
+"partners.html:45"
 ]
 },
 "The uploaded biodata": {
@@ -12490,7 +12547,7 @@
 "fmt": true,
 "at": [
 "partner_network.html:18",
-"partners.html:50",
+"partners.html:53",
 "app/routes/admin.py:434",
 "app/routes/admin.py:436"
 ]
@@ -13213,7 +13270,7 @@
 "part": "partner",
 "fmt": true,
 "at": [
-"partners.html:54"
+"partners.html:60"
 ]
 },
 "Apply to be a partner": {
@@ -13222,6 +13279,13 @@
 "at": [
 "partners.html:12",
 "partners.html:42"
+]
+},
+"Apply with Google and you need no password.": {
+"part": "partner",
+"fmt": true,
+"at": [
+"partners.html:47"
 ]
 },
 "Browse people we have onboarded and verified. Pick a client and we rank the network by what that client asked for.": {
@@ -13235,7 +13299,7 @@
 "part": "partner",
 "fmt": true,
 "at": [
-"partners.html:53"
+"partners.html:58"
 ]
 },
 "Clients upload an offer letter, salary slip or ITR. The VOW team verifies it.": {
@@ -13256,7 +13320,7 @@
 "part": "partner",
 "fmt": true,
 "at": [
-"partners.html:49"
+"partners.html:52"
 ]
 },
 "For matchmakers · VOW": {
@@ -13354,7 +13418,7 @@
 "part": "partner",
 "fmt": true,
 "at": [
-"partners.html:46"
+"partners.html:49"
 ]
 },
 "VOW receives <strong id=\"calc_vow\"></strong>: <span id=\"calc_share\"></span> as its %(share)s%% share and <span id=\"calc_opens\"></span> for profiles opened. An example with your own numbers, not a promise of earnings.": {
@@ -13399,11 +13463,18 @@
 "partners.html:36"
 ]
 },
+"You log in with Google as <b>%(email)s</b>. There is no password to choose.": {
+"part": "partner",
+"fmt": true,
+"at": [
+"partners.html:56"
+]
+},
 "Your brand name": {
 "part": "partner",
 "fmt": true,
 "at": [
-"partners.html:46"
+"partners.html:49"
 ]
 },
 "Your name on the door. Our engine behind it.": {
@@ -13480,7 +13551,7 @@
 "part": "owner",
 "fmt": true,
 "at": [
-"account.html:26"
+"account.html:28"
 ]
 },
 "id of one document": {
@@ -13522,14 +13593,14 @@
 "part": "owner",
 "fmt": false,
 "at": [
-"app/main.py:124"
+"app/main.py:141"
 ]
 },
 "VOW": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/main.py:46",
+"app/main.py:47",
 "app/routes/admin.py:713",
 "app/routes/admin.py:78",
 "app/routes/admin.py:99"
@@ -15254,35 +15325,35 @@
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/auth.py:96"
+"app/routes/auth.py:101"
 ]
 },
 "That email and set-up code do not match an admin login.": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/auth.py:190"
+"app/routes/auth.py:198"
 ]
 },
 "That set-up code is not right. Copy SETUP_TOKEN from the web service's Variables in Railway.": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/auth.py:94"
+"app/routes/auth.py:99"
 ]
 },
 "Use at least 10 characters for the password.": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/auth.py:98"
+"app/routes/auth.py:103"
 ]
 },
 "Your admin account is ready.": {
 "part": "owner",
 "fmt": false,
 "at": [
-"app/routes/auth.py:108"
+"app/routes/auth.py:113"
 ]
 },
 "And": {

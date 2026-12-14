@@ -4,8 +4,8 @@ Off until GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are set. The one redirect ad
 {PUBLIC_URL}/auth/google/callback, so the buttons show on the main site only, not on a partner's own domain.
 
 Google tells us who someone is; it never decides which account they get. A profile or a dashboard login is
-opened by Google only after its owner connected it while already signed in, or joined through Google in the
-first place. An email address typed into a profile or a partner application is never enough to get in:
+opened by Google only after its owner connected it while already signed in, or joined (a member) or applied (a
+matchmaker) through Google in the first place. An email address typed into a profile or a partner application is never enough to get in:
 anyone can type anyone's address.
 """
 import base64
@@ -21,7 +21,7 @@ from ..config import settings
 AUTH = "https://accounts.google.com/o/oauth2/v2/auth"
 TOKEN = "https://oauth2.googleapis.com/token"
 ISSUERS = ("https://accounts.google.com", "accounts.google.com")
-INTENTS = ("signin", "join", "connect-member", "connect-user")
+INTENTS = ("signin", "join", "apply", "connect-member", "connect-user")
 WAIT = 600          # seconds someone may spend on Google's screen
 
 

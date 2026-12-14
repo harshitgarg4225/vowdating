@@ -28,9 +28,12 @@
 <a href="{{ brand.home }}#how">{{ _('How it works') }}</a>
 <a href="{{ brand.base }}/services">{{ _('Wedding services') }}</a>
 {% if brand.is_platform %}<a href="/partners">{{ _('For matchmakers') }}</a>{% endif %}
+<a class="enter" href="{{ brand.base }}/signin">{{ _('Sign in') }}</a>
 <a class="btn small" href="{{ brand.base }}/start">{{ _('Create profile') }}</a>
 </nav>{% endif %}
 </div></header>
+{# on a phone the header has no room for a fourth thing, so Sign in gets a line of its own under it (vow.css, .enterbar) #}
+{% if not bare and not request.url.path.endswith(('/signin', '/login')) %}<p class="enterbar wrap"><a href="{{ brand.base }}/signin">{{ _('Sign in') }}</a></p>{% endif %}
 <main id="main">
 {% block content %}{% endblock %}
 </main>

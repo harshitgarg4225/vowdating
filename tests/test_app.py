@@ -654,7 +654,7 @@ def test_partner_split_wallet_and_opening_profiles(client, db):
     client.post(f"/admin/partners/{partner.id}", data={"status": "active"})
     page = anon.get("/p/sharma-matches").text
     assert "Sharma Matches" in page and "#124E66" in page and "₹3,000" in page and "₹15,000" not in page
-    assert "Sharma Matches" in anon.get("/", headers={"host": "sharma-matches.vowdating.ai"}).text   # subdomain route
+    assert "Sharma Matches" in anon.get("/", headers={"host": "sharma-matches.vowdating.co"}).text   # subdomain route
     with anon:                                                                       # someone joining through the partner's link
         anon.get("/p/sharma-matches/start?new=1")
         for key, value in {**ROHAN, "full_name": "Dev Kapoor", "whatsapp": "9833333333"}.items():
@@ -2209,3 +2209,116 @@ def test_notes_the_biodata_reader_leaves_can_be_translated():
             for note in notes:
                 out = i18n.stored(note, reader.NOTES)
                 assert not re.search(r"[A-Za-z]{2,} [a-z]{2,} [a-z]{2,}", out), (code, note, out)
+
+
+def test_sign_in_is_on_the_site_and_google_opens_everything(client, db, monkeypatch):
+    """Sign in is one tap from every public page and leads to one page for everyone. With Google switched on, one button
+    opens a profile or a dashboard; someone Google does not know yet can create a profile, and it is theirs to open; a
+    matchmaker can apply through Google and then has no password. The site has one address: the same name with or
+    without www, and the address Railway gave it, lead there."""
+    from app import throttle
+    from app.models import User
+    from app.services import google
+    throttle.HITS.clear()
+    asha = db.query(Profile).filter(Profile.full_name == "Asha Verma").one()
+    rohan = db.query(Profile).filter(Profile.full_name == "Rohan Mehta").one()
+    v = TestClient(app)
+    for path in ("/", "/partners", "/services", "/p/sharma-matches"):
+        page, base = v.get(path).text, "/p/sharma-matches" if path.startswith("/p/") else ""
+        assert f'<a class="enter" href="{base}/signin">Sign in</a>' in page, path                      # in the header, where there is room
+        assert f'<p class="enterbar wrap"><a href="{base}/signin">Sign in</a></p>' in page, path       # and under it on a phone
+    page = v.get("/signin").text
+    assert "<h1>Sign in</h1>" in page and "Joined with your mobile number?" in page and "Send me my link" in page
+    assert "Matchmaker, or on the team?" in page and '<a class="card go" href="/login">' in page
+    assert "enterbar" not in page and "enterbar" not in v.get("/login").text                            # the line does not point at its own page
+    assert "enterbar" not in v.get(f"/me/{asha.token}").text and "Continue with Google" not in page    # a member's own pages have no need of it
+
+    # Google, switched on. `who` is what Google says about the person signing in.
+    monkeypatch.setattr(settings, "google_client_id", "client-id.apps.example")
+    monkeypatch.setattr(settings, "google_client_secret", "not-a-real-secret")
+    monkeypatch.setattr(settings, "public_url", "http://testserver")                                    # Google's buttons show on the site's own address only
+    who = dict(sub="g-tara-1", email="tara@example.com", name="Tara Sethi")
+    monkeypatch.setattr(google, "finish", lambda code, nonce: dict(who) if code == "good" else None)
+
+    def through_google(c, intent):
+        r = c.get(f"/auth/google?intent={intent}", follow_redirects=False)
+        asked = parse_qs(urlparse(r.headers["location"]).query)
+        return c.get(f"/auth/google/callback?code=good&state={asked['state'][0]}", follow_redirects=False).headers["location"]
+
+    page = v.get("/signin").text
+    assert "One tap with Google" in page and page.index("Continue with Google") < page.index("Send me my link")
+    page = v.get("/login").text
+    assert page.index("Continue with Google") < page.index('name="password"')                          # Google first: some logins have no password
+
+    # someone Google does not know: nothing opens. They create a profile in the same sitting, and Google opens it from then on
+    n = TestClient(app)
+    assert through_google(n, "signin") == "/signin"
+    assert "No profile or login is connected to tara@example.com" in n.get("/signin").text
+    assert "/auth/google?intent=join" in TestClient(app).get("/start/gender").text                    # the first question offers Google
+    assert "/auth/google?intent=join" not in n.get("/start/gender").text                               # not to someone who has just been through it
+    n.post("/start/gender", data={"gender": "Woman"})
+    n.post("/start/looking_for", data={"looking_for": "A man"})
+    assert 'value="Tara Sethi"' in n.get("/start/full_name").text
+    n.post("/start/full_name", data={"full_name": "Tara Sethi"})
+    n.post("/start/whatsapp", data={"whatsapp": "9700011224", "consent": "1"})
+    n.post("/start/dob", data={"dob_d": "3", "dob_m": "4", "dob_y": "1995"})
+    n.post("/start/current_city", data={"current_city": "Mohali"})
+    tara = db.query(Profile).filter(Profile.full_name == "Tara Sethi").one()
+    assert (tara.google_sub, tara.email) == ("g-tara-1", "tara@example.com")
+    assert through_google(TestClient(app), "signin") == f"/me/{tara.token}"
+    # a member who has not connected Google is offered it on Today, one tap; one who has is not
+    db.refresh(rohan)
+    assert not rohan.google_sub and "/auth/google?intent=connect-member" in client.get(f"/me/{rohan.token}").text
+    assert "/auth/google?intent=connect-member" not in client.get(f"/me/{tara.token}").text
+
+    # a matchmaker applies through Google: the form knows them and asks for no password, and Google opens the dashboard
+    who.update(sub="g-kiran-1", email="kiran@example.com", name="Kiran Bedi")
+    k = TestClient(app)
+    page = k.get("/partners").text
+    assert "/auth/google?intent=apply" in page and 'name="password"' in page and 'name="email"' in page
+    assert through_google(k, "apply") == "/partners#apply"
+    page = k.get("/partners").text
+    assert "Signed in as kiran@example.com" in page and 'value="Kiran Bedi"' in page and "You log in with Google as" in page
+    assert 'name="password"' not in page and 'name="email"' not in page and "/auth/google?intent=apply" not in page
+    r = k.post("/partners", data={"brand_name": "Bedi Bandhan", "contact_name": "Kiran Bedi", "whatsapp": "9811100022",
+                                  "email": "someone-else@example.com", "city": "Delhi"}, follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"] == "/partner" and k.get("/partner").status_code == 200
+    u = db.query(User).filter(User.email == "kiran@example.com").one()                                  # the address Google vouched for, not the one sent
+    assert (u.google_sub, u.password_hash, u.role) == ("g-kiran-1", "", "partner")
+    assert not db.query(User).filter(User.email == "someone-else@example.com").first()
+    k2 = TestClient(app)
+    assert through_google(k2, "signin") == "/partner" and k2.get("/partner").status_code == 200
+    for nothing in ("", "password", "x" * 12):                                                          # no password opens a login that has none
+        assert TestClient(app).post("/login", data={"email": "kiran@example.com", "password": nothing}).status_code == 401
+    page = k2.get("/account").text
+    assert "You log in with Google, so you have no password" in page and "Disconnect Google" not in page and 'name="current"' not in page
+    assert "Choose a password first" in k2.post("/account", data={"disconnect": "1"}, follow_redirects=True).text
+    db.refresh(u)
+    assert u.google_sub == "g-kiran-1"                                                                  # still their way in
+    assert "Password changed" in k2.post("/account", data={"password": "a-second-way-in"}, follow_redirects=True).text
+    assert "Disconnect Google" in k2.get("/account").text
+    r = TestClient(app).post("/login", data={"email": "kiran@example.com", "password": "a-second-way-in"}, follow_redirects=False)
+    assert r.headers["location"] == "/partner"
+    # one Google account opens one thing: Tara's opens her profile, so it cannot also apply
+    who.update(sub="g-tara-1", email="tara@example.com", name="Tara Sethi")
+    t = TestClient(app)
+    assert through_google(t, "apply") == "/partners#apply"
+    page = t.get("/partners").text
+    assert "already opens a profile" in page and 'name="password"' in page
+
+    # one address. Pages being read are sent to it; the health check and anything posted are answered where they arrived
+    old = "web-production-09b35460.up.railway.app"
+    monkeypatch.setattr(settings, "public_url", "https://vowdating.co")
+    w = TestClient(app)
+    r = w.get("/partners?lang=hi", headers={"host": "www.vowdating.co"}, follow_redirects=False)
+    assert r.status_code == 307 and r.headers["location"] == "https://vowdating.co/partners?lang=hi"
+    r = w.get("/p/sharma-matches", headers={"host": old}, follow_redirects=False)
+    assert r.status_code == 307 and r.headers["location"] == "https://vowdating.co/p/sharma-matches"
+    assert w.get("/healthz", headers={"host": old}).json() == {"ok": True}
+    assert w.get("/", headers={"host": "vowdating.co"}).status_code == 200
+    assert "Sharma Matches" in w.get("/", headers={"host": "sharma-matches.vowdating.co"}).text        # a matchmaker's own name is a site of its own
+    assert w.post("/signin", data={"whatsapp": "12"}, headers={"host": "www.vowdating.co"}).status_code == 422
+    monkeypatch.setattr(settings, "public_url", "https://www.vowdating.co")                             # www as the one address works the same way
+    r = w.get("/services", headers={"host": "vowdating.co"}, follow_redirects=False)
+    assert r.status_code == 307 and r.headers["location"] == "https://www.vowdating.co/services"
+    throttle.HITS.clear()

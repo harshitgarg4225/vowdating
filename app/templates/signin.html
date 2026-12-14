@@ -1,11 +1,14 @@
 {% extends "base.html" %}
 {% from "_fields.html" import field %}
-{% block title %}{% trans name=brand.name %}Open your profile · {{ name }}{% endtrans %}{% endblock %}
+{# The one door for everyone who has been here before. With Google switched on, one button opens whatever that Google
+   account is connected to: a member's profile or a matchmaker's dashboard. Under it, a member's link by WhatsApp, and
+   the way to the email-and-password login. #}
+{% block title %}{% trans name=brand.name %}Sign in · {{ name }}{% endtrans %}{% endblock %}
 {% block head %}<meta name="robots" content="noindex">{% endblock %}
 {% block content %}
 <section class="band"><div class="wrap slim stack">
-<h1>{{ _('Open your profile') }}</h1>
-<p class="lede">{{ _('There is no password to remember. Your private link opens your profile, and we can send it to you again.') }}</p>
+<h1>{{ _('Sign in') }}</h1>
+<p class="lede">{% if google %}{{ _('One tap with Google opens your profile, or your matchmaker dashboard.') }}{% else %}{{ _('There is no password to remember. Your private link opens your profile, and we can send it to you again.') }}{% endif %}</p>
 {% for kind, msg in flashes %}<p class="flash {{ 'bad' if kind == 'bad' else '' }}" role="status">{{ msg|t }}</p>{% endfor %}
 {% if error %}<p class="flash bad" role="alert">{{ error|t }}</p>{% endif %}
 {% if mine %}<a class="card go" href="{{ brand.base }}/me/{{ mine.token }}"><div><h3>{% trans first_name=mine.first_name %}Carry on as {{ first_name }}.{% endtrans %}</h3><p>{{ _('This phone already knows you.') }}</p></div><span class="dotico"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>{% endif %}
@@ -14,16 +17,18 @@
 <p>{{ _('If that number has a profile, its link is on the way.') }}{% if by_hand %} {{ _('A person on our team sends it, so give it a little while.') }}{% endif %}</p>
 <p class="fine">{% trans base=brand.base %}Nothing arrived? The number may be different from the one you joined with. <a href="{{ base }}/signin">Try another number</a>.{% endtrans %}</p></div>
 {% else %}
-<form method="post" action="{{ brand.base }}/signin" class="card stack">
-{{ field({'name': 'whatsapp', 'label': _('The WhatsApp number you joined with'), 'type': 'tel', 'ui': 'phone'}, '') }}
-<div><button class="btn" type="submit">{{ _('Send me my link') }}</button></div>
-</form>
 {% if google %}
+<a class="btn wide" href="/auth/google?base={{ brand.base }}">{{ _('Continue with Google') }}</a>
+<p class="fine">{{ _('It works once that Google account is connected: you joined or applied with it, or connected it from your own page.') }}</p>
 <p class="or"><span>{{ _('or') }}</span></p>
-<a class="btn plain wide" href="/auth/google?base={{ brand.base }}">{{ _('Continue with Google') }}</a>
-<p class="fine">{{ _('Works if you joined through Google, or connected it from the You page.') }}</p>
 {% endif %}
+<form method="post" action="{{ brand.base }}/signin" class="card stack">
+<h3>{{ _('Joined with your mobile number?') }}</h3>
+{{ field({'name': 'whatsapp', 'label': _('The WhatsApp number you joined with'), 'type': 'tel', 'ui': 'phone'}, '') }}
+<div><button class="btn{{ ' plain' if google else '' }}" type="submit">{{ _('Send me my link') }}</button></div>
+</form>
 {% endif %}
-<p class="fine">{% trans base=brand.base %}New here? <a href="{{ base }}/start">Create your profile</a>. On the team, or a matchmaker? <a href="/login">Log in here</a>.{% endtrans %}</p>
+<a class="card go" href="/login"><div><h3>{{ _('Matchmaker, or on the team?') }}</h3><p>{{ _('Log in with your email and password.') }}</p></div><span class="dotico"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
+<p class="fine">{% trans base=brand.base %}New here? <a href="{{ base }}/start">Create your profile</a>.{% endtrans %}</p>
 </div></section>
 {% endblock %}

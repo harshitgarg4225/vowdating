@@ -41,16 +41,22 @@
 <section class="band" id="apply"><div class="wrap narrow">
 <h2 style="margin-bottom:8px">{{ _('Apply to be a partner') }}</h2>
 <p class="lede" style="margin-bottom:24px">{{ _('You get your dashboard straight away. Your page goes live once we have approved your application.') }}</p>
+{% for kind, msg in flashes %}<p class="flash {{ 'bad' if kind == 'bad' else '' }}" role="status">{{ msg|t }}</p>{% endfor %}
 {% if errors %}<p class="flash bad">{{ _('Some answers need another look.') }}</p>{% endif %}
+{# with Google switched on, a matchmaker can apply through it: Google then opens the dashboard and no password is asked for #}
+{% if google and not g %}<p class="row" style="margin-bottom:22px"><a class="btn plain" href="/auth/google?intent=apply">{{ _('Continue with Google') }}</a><span class="fine">{{ _('Apply with Google and you need no password.') }}</span></p>{% endif %}
 <form method="post" action="/partners#apply" class="form-grid">
 {% for f in [{'name': 'brand_name', 'label': _('Your brand name'), 'type': 'text', 'required': True, 'help': _('This becomes your link, for example %(link)s.', link='/p/sharma-matches'|ltr)},
               {'name': 'contact_name', 'label': _('Your name'), 'type': 'text', 'required': True},
               {'name': 'whatsapp', 'label': _('WhatsApp number'), 'type': 'tel', 'ui': 'phone', 'required': True},
               {'name': 'email', 'label': _('Email (your login)'), 'type': 'email', 'required': True},
               {'name': 'city', 'label': _('City'), 'type': 'text', 'ui': 'city', 'suggest': 'cities', 'top': choices.TOP_CITIES, 'placeholder': _('Type your city')}] %}
-{{ field(f, values.get(f.name, ''), errors.get(f.name)) }}
+{% if not (g and f.name == 'email') %}{{ field(f, values.get(f.name, ''), errors.get(f.name)) }}{% endif %}
 {% endfor %}
+{% if g %}<div class="field"><p>{% trans email=g.email %}You log in with Google as <b>{{ email }}</b>. There is no password to choose.{% endtrans %}</p>{% if errors.get('email') %}<p class="err">{{ errors.get('email')|t }}</p>{% endif %}</div>
+{% else %}
 <div class="field"><label for="password">{% trans %}Choose a password <span class="req">needed</span>{% endtrans %}</label><input id="password" name="password" type="password" minlength="10" autocomplete="new-password" required><small>{{ _('At least 10 characters.') }}</small>{% if errors.get('password') %}<p class="err">{{ errors.get('password')|t }}</p>{% endif %}</div>
+{% endif %}
 <div class="field wide"><button class="btn" type="submit">{{ _('Apply and open my dashboard') }}</button></div>
 </form>
 </div></section>

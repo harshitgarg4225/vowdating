@@ -10,6 +10,7 @@
 Answers are saved as they are given, so someone who stops halfway is still a usable lead.
 """
 import json
+import time
 from datetime import date
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -308,6 +309,8 @@ def create_from_wiz(request, db, brand, wiz):
     if held:
         p.pref_regions = json.dumps(prefs.clean_regions(json.dumps(held)))
     g = request.session.pop("google", None) or {}              # they came in through Google: it opens this profile from now on
+    if g.get("at") and time.time() - g["at"] > 30 * 60:        # a sign-in that found nothing, too long ago to be this same sitting
+        g = {}
     if g.get("sub") and not db.query(Profile.id).filter(Profile.google_sub == g["sub"]).first():
         p.google_sub, p.email = g["sub"], g.get("email", "")
     poll = request.session.pop("poll", None)

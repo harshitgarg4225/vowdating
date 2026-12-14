@@ -9,16 +9,17 @@
 {# owner #}
 {% if needs_setup %}<p class="flash">{% trans %}No admin account yet. <a href="/setup">Set it up</a>.{% endtrans %}</p>{% endif %}
 {# /owner #}
+{# with Google switched on it comes first: someone who applied with Google has no password at all #}
+{% if google %}
+<a class="btn wide" href="/auth/google">{{ _('Continue with Google') }}</a>
+<p class="fine">{{ _('It works once that Google account is connected: you joined or applied with it, or connected it from your own page.') }}</p>
+<p class="or"><span>{{ _('or') }}</span></p>
+{% endif %}
 <form method="post" action="/login" class="stack">
 <div class="field"><label for="email">{{ _('Email') }}</label><input id="email" name="email" type="email" autocomplete="username" required></div>
 <div class="field"><label for="password">{{ _('Password') }}</label><input id="password" name="password" type="password" autocomplete="current-password" required></div>
-<div class="row"><button class="btn" type="submit">{{ _('Log in') }}</button><a href="/forgot">{{ _('Forgot your password?') }}</a></div>
+<div class="row"><button class="btn{{ ' plain' if google else '' }}" type="submit">{{ _('Log in') }}</button><a href="/forgot">{{ _('Forgot your password?') }}</a></div>
 </form>
-{% if google %}
-<p class="or"><span>{{ _('or') }}</span></p>
-<a class="btn plain wide" href="/auth/google">{{ _('Continue with Google') }}</a>
-<p class="fine">{{ _('Google opens your login once you have connected it under Your login in the dashboard.') }}</p>
-{% endif %}
 <p class="fine">{% trans %}Looking for your own profile? <a href="/signin">Open it here</a>. A matchmaker without a login? <a href="/partners">Apply to become a partner</a>.{% endtrans %}</p>
 </div></section>
 {% endblock %}

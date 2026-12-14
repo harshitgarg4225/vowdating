@@ -192,6 +192,7 @@ def home(request: Request, token: str, slug: str | None = None, welcome: int = 0
     shown = db.query(Pick).filter(Pick.viewer_id == m.id, Pick.source == "broker", Pick.action == "").order_by(Pick.id.desc()).all()
     shown = still_shown(db, m, shown)
     return render(request, "me.html", brand=brand, bare=True, m=m, picks=today_picks, earlier=earlier, shown=shown, welcome=welcome,
+                  google=google.here(request),
                   q=question_state(db, m), a=a, waiting=waiting, wall=wall, news=told, fans=len(fans - decided),
                   both=both, unanswered=unanswered,
                   regions=bool(prefs.regions(m)), has_plans=bool(membership.plans_for(db, m)),

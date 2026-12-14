@@ -3,6 +3,7 @@ import asyncio
 import os
 import re
 from contextlib import asynccontextmanager
+from urllib.parse import urlparse
 
 from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
@@ -78,6 +79,22 @@ async def safe_headers(request: Request, call_next):
     if path.startswith(PRIVATE) or "/me/" in path:
         h["Cache-Control"] = "no-store"
     return response
+
+
+@app.middleware("http")
+async def one_address(request: Request, call_next):
+    """The site has one address, the one in PUBLIC_URL. A page asked for at the same name with or without www, or at the
+    address Railway gave the service, is sent there, so links, sign-ins and search results all land on one name.
+    A matchmaker's own domain and <slug>.<base domain> are left alone: those are sites in their own right. Only pages
+    being read are moved (GET and HEAD). The health check, and anything posted, is answered where it arrived."""
+    host = (request.headers.get("x-forwarded-host") or request.headers.get("host") or "").split(":")[0].lower()
+    home = (urlparse(settings.public_url).hostname or "").lower()
+    twin = home[4:] if home.startswith("www.") else "www." + home
+    if (request.method in ("GET", "HEAD") and home and host != home and request.url.path != "/healthz"
+            and (host == twin or host.endswith(".up.railway.app"))):
+        query = request.url.query
+        return RedirectResponse(settings.public_url + request.url.path + ("?" + query if query else ""), status_code=307)
+    return await call_next(request)
 
 
 app.add_middleware(SessionMiddleware, secret_key=settings.secret_key, session_cookie="vow_session",

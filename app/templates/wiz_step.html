@@ -4,6 +4,11 @@
 {% block content %}
 <section class="wiz">
 <div class="bar" role="progressbar" aria-valuenow="{{ progress }}" aria-valuemin="0" aria-valuemax="100" aria-label="{{ _('How far along you are') }}"><span style="width:{{ progress }}%"></span></div>
+{% for kind, msg in flashes %}<p class="flash {{ 'bad' if kind == 'bad' else '' }}" role="status">{{ msg|t }}</p>{% endfor %}
+{# the first question, with Google switched on: joining through it means Google opens the profile afterwards, on any phone #}
+{% if door and google %}<div class="stack wiz-google"><a class="btn plain wide" href="/auth/google?intent=join&amp;base={{ brand.base }}">{{ _('Continue with Google') }}</a>
+<p class="fine">{{ _('Your profile then opens on any phone, with nothing to remember.') }}</p>
+<p class="or"><span>{{ _('or') }}</span></p></div>{% endif %}
 <form method="post" action="{{ brand.base }}/start/{{ step.key }}" class="stack" style="gap:22px">
 {% if count %}<p class="fine howmany">{% trans n=count[0], n2=count[1] %}Question {{ n }} of {{ n2 }}. Answer what you like; each one sharpens your picks.{% endtrans %}</p>{% endif %}
 <h1 class="q">{{ step.title|t }}</h1>
@@ -30,7 +35,7 @@
 {% endif %}
 </form>
 {% if door %}
-<p class="fine wiz-door">{% if google %}{% trans base=brand.base %}<a href="/auth/google?intent=join&amp;base={{ base }}">Continue with Google</a> to skip typing your name.{% endtrans %} {% endif %}{% trans base=brand.base %}Already have a profile? <a href="{{ base }}/signin">Open it</a>.{% endtrans %}</p>
+<p class="fine wiz-door">{% trans base=brand.base %}Already have a profile? <a href="{{ base }}/signin">Open it</a>.{% endtrans %}</p>
 {% endif %}
 <div class="row wiz-foot">{% if back %}<a href="{{ brand.base }}{{ back }}">{% if leave %}{{ _('Enough for now') }}{% else %}{{ _('Back') }}{% endif %}</a>{% else %}<span></span>{% endif %}{% if skip %}<a href="{{ brand.base }}{{ skip }}">{{ _('Skip this one') }}</a>{% endif %}</div>
 </section>

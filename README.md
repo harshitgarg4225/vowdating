@@ -1,4 +1,4 @@
-# VOW (vowdating.ai)
+# VOW (vowdating.co)
 
 Matchmaking for people who are ready to marry. One small Python app, a scheduler, and a folder of agents.
 
@@ -42,9 +42,9 @@ Everything is in one Postgres database on Railway: profiles, picks, who said int
 | --- | --- | --- |
 | A member | No password. Their private link `/me/<token>` is the login, and the phone remembers it for 14 days. | `/signin` sends the link to their WhatsApp number again. Until a provider is connected, the request shows on your overview with a button that opens WhatsApp for you to send it. The page answers the same whether or not the number has a profile. |
 | The team and partners | Email and password at `/login` (eight wrong tries from one connection and it waits ten minutes). | You make a partner a one-day password link from **Partners**. You reset your own at `/forgot` with `SETUP_TOKEN`. |
-| Anyone, with Google | **Continue with Google** on `/signin`, `/login` and the first joining screen. | |
+| Anyone, with Google | **Continue with Google** on `/signin` (where the header's **Sign in** leads), `/login`, the first joining screen and the matchmaker's application. One button opens whatever that Google account is connected to: a dashboard login first, otherwise a profile. | A matchmaker who applied through Google has no password; they can choose one under **Your login**, and cannot disconnect Google until they have. |
 
-Google sign-in is off until `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set. In Google Cloud, create an OAuth client of type "Web application" and add `<PUBLIC_URL>/auth/google/callback` as its redirect address. Google only opens an account whose owner connected it while signed in (**You** for a member, **Your login** in a dashboard), or who joined through Google. An email typed into a profile or a partner application never opens anything: anyone can type anyone's address.
+Google sign-in is off until `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set. In Google Cloud, create an OAuth client of type "Web application" and add `<PUBLIC_URL>/auth/google/callback` as its redirect address. Google only opens an account whose owner connected it while signed in (**Today** or **You** for a member, **Your login** in a dashboard), or who joined (a member) or applied (a matchmaker) through Google. A Google account nobody has connected opens nothing; if that visitor then creates a profile in the same sitting, the profile is connected to it. An email typed into a profile or a partner application never opens anything: anyone can type anyone's address. While the site is moving to its own domain, register both redirect addresses with Google (the Railway one and the domain's): only the one that matches `PUBLIC_URL` is used.
 
 Every page carries safe headers. A private page is never cached and never sends its address to another site.
 
@@ -258,7 +258,7 @@ Three rules keep it readable. **Type is always deep sea:** none of the three col
 
 ## Deploying
 
-Railway builds the `Dockerfile` on every push to `main`. The service needs `DATABASE_URL`, `SECRET_KEY`, `SETUP_TOKEN` and a volume for `UPLOAD_DIR`. Set `PUBLIC_URL` when the domain changes: it is used in every link the app sends and in the Google redirect address. See `.env.example` for every variable.
+Railway builds the `Dockerfile` on every push to `main`. The service needs `DATABASE_URL`, `SECRET_KEY`, `SETUP_TOKEN` and a volume for `UPLOAD_DIR`. Set `PUBLIC_URL` when the domain changes: it is used in every link the app sends and in the Google redirect address, and it is the site's one address: the same name with or without `www`, and the `*.up.railway.app` address, send their pages there (`one_address` in `app/main.py`; a matchmaker's own domain is left alone). `BASE_DOMAIN` (vowdating.co) is the name matchmakers' subdomains hang from. Railway serves a root domain only through a DNS provider that can flatten a CNAME at the root, which GoDaddy cannot: point the domain's nameservers at Cloudflare and add the records there. See `.env.example` for every variable.
 
 ## Credits
 

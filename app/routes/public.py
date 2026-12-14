@@ -12,7 +12,7 @@ from ..forms import parse_pin, parse_profile
 from ..models import IntroRequest, Partner, Plan, Profile, User, Vendor, now
 from ..security import current_user, hash_password
 from ..seed import ensure_plans
-from ..services import rates, storage, whatsapp
+from ..services import google, rates, storage, whatsapp
 from ..tenancy import RESERVED, resolve_brand, slugify
 from ..ui import flash, render
 
@@ -223,9 +223,21 @@ def partner_terms(db):
     return dict(share=rates.get(db, "platform_share_pct"), price=rates.get(db, "unlock_price_inr"))
 
 
+def applying_with_google(request, db) -> dict:
+    """A matchmaker who came to the application through Google: {sub, email, name}, or {}. Their login is opened by
+    that Google account from the start, so the form asks for no password."""
+    g = request.session.get("g_apply") or {}
+    if g.get("sub") and db.query(User.id).filter(User.google_sub == g["sub"]).first():       # it opens a login already
+        request.session.pop("g_apply", None)
+        return {}
+    return g if g.get("sub") and g.get("email") else {}
+
+
 @router.get("/partners", include_in_schema=False)
 def partners_page(request: Request, db=Depends(get_db)):
-    return render(request, "partners.html", brand=resolve_brand(request, db), errors={}, values={}, **partner_terms(db))
+    g = applying_with_google(request, db)
+    return render(request, "partners.html", brand=resolve_brand(request, db), errors={}, g=g, google=google.here(request),
+                  values={"contact_name": g.get("name") or ""} if g else {}, **partner_terms(db))
 
 
 @router.post("/partners", include_in_schema=False)
@@ -235,6 +247,9 @@ async def partners_apply(request: Request, db=Depends(get_db)):
     values = {k: (form.get(k) or "").strip() for k in ("brand_name", "contact_name", "whatsapp", "email", "city")}
     password = form.get("password") or ""
     errors = {}
+    g = applying_with_google(request, db)
+    if g:
+        values["email"] = g["email"]              # the address Google vouches for, whatever the form sent
     slug = slugify(values["brand_name"])
     number = whatsapp.normalise(values["whatsapp"])
     email = values["email"].lower()
@@ -252,18 +267,22 @@ async def partners_apply(request: Request, db=Depends(get_db)):
         errors["email"] = "Enter an email address."
     elif db.query(User).filter(User.email == email).first():
         errors["email"] = "That email already has a login."
-    if len(password) < 10:
+    if not g and len(password) < 10:
         errors["password"] = "Use at least 10 characters."
     if errors:
-        return render(request, "partners.html", status_code=422, brand=brand, errors=errors, values=values, **partner_terms(db))
+        return render(request, "partners.html", status_code=422, brand=brand, errors=errors, values=values, g=g,
+                      google=google.here(request), **partner_terms(db))
     partner = Partner(slug=slug, brand_name=values["brand_name"][:80], contact_name=values["contact_name"][:80],
                       whatsapp=number, email=email, city=values["city"][:80], logo_text=values["brand_name"][:1].upper(),
                       credit_limit_inr=settings_credit())
     db.add(partner)
     db.flush()
-    user = User(email=email, password_hash=hash_password(password), role="partner", partner_id=partner.id)
+    # through Google: that account opens the login and there is no password (an empty hash matches nothing)
+    user = User(email=email, password_hash="" if g else hash_password(password), role="partner", partner_id=partner.id,
+                google_sub=g.get("sub", ""))
     db.add(user)
     db.commit()
+    request.session.pop("g_apply", None)
     ensure_plans(db, partner.id)
     whatsapp.ops_alert(db, f"New partner application: {partner.brand_name} ({partner.city})")
     request.session["uid"] = user.id

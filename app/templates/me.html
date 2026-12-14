@@ -35,6 +35,8 @@
 {% elif m.status == 'new' %}
 <p class="fine note">{{ _('Your own profile is being reviewed before others see it. Save this page: it is your private link.') }}</p>
 {% endif %}
+{# with Google switched on, and until they connect it: the one way back in that needs no link #}
+{% if google and not m.google_sub %}<div class="rows"><a href="/auth/google?intent=connect-member&amp;base={{ brand.base }}"><span><b>{{ _('Connect Google') }}</b>{{ _('Open your profile on any phone, even without this link') }}</span>{{ icon('arrow', 18) }}</a></div>{% endif %}
 
 {% if both %}
 <h2 class="sub first" id="yes">{{ _('You both said yes.') }}</h2>

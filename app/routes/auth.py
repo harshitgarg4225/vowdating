@@ -2,14 +2,19 @@
 
   A member        has no password. Their private link (/me/<token>) is the login; this browser remembers it. If they
                   lose it: /signin sends the link to their WhatsApp number again, or opens the profile through Google
-                  if they connected Google earlier.
-  The team and    email and password at /login, or Google once connected under /account. A forgotten password is
-  partners        replaced with a link the team makes (Partners page), or by the owner with SETUP_TOKEN at /forgot.
+                  if they joined with Google or connected it.
+  The team and    email and password at /login, or Google once connected under /account. A matchmaker who applied
+  partners        through Google has no password at all (an empty hash), until they choose one. A forgotten password
+                  is replaced with a link the team makes (Partners page), or by the owner with SETUP_TOKEN at /forgot.
+
+/signin is where the site's "Sign in" leads, for everyone: with Google switched on, one button opens whatever that
+Google account is connected to (a dashboard login first, otherwise a profile).
 
 Google (services/google.py) only ever opens an account whose owner connected it. See that file for why.
 """
 import hmac
 import re
+import time
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse
@@ -124,10 +129,13 @@ async def account_save(request: Request, db=Depends(get_db), user=Depends(curren
         return RedirectResponse("/login", status_code=303)
     form = await request.form()
     if form.get("disconnect"):
+        if not user.password_hash:                              # they applied with Google and never chose a password: it is their only way in
+            flash(request, "Choose a password first. Google is your only way in until you do.", "bad")
+            return RedirectResponse("/account", status_code=303)
         user.google_sub = ""
         db.commit()
         flash(request, "Google disconnected. Your password still works.")
-    elif not verify_password(form.get("current") or "", user.password_hash):
+    elif user.password_hash and not verify_password(form.get("current") or "", user.password_hash):
         flash(request, "Your current password is not right.", "bad")
     elif len(form.get("password") or "") < 10:
         flash(request, "Use at least 10 characters for the new password.", "bad")
@@ -291,6 +299,12 @@ def google_back(request: Request, code: str = "", state: str = "", db=Depends(ge
         sign_in(request, user)
         return leave(home_for(user))
     m = db.query(Profile).filter(Profile.google_sub == sub, Profile.is_demo.is_(False)).first()
+    if intent == "apply":                                       # a matchmaker applying: the form opens knowing them, and asks for no password
+        if m:                                                   # one Google account opens one thing: their profile has it already
+            return leave("/partners#apply", _("That Google account already opens a profile. Apply with your email and a password instead."), "bad")
+        request.session["g_apply"] = {"sub": sub, "email": who["email"], "name": who["name"]}
+        return leave("/partners#apply", _("Signed in as %(email)s. Fill in the rest, and Google opens your dashboard from now on.",
+                                          email=who["email"]))
     if m:
         request.session["me"] = m.token
         return leave(link_of(m)[len(settings.public_url):])
@@ -300,4 +314,8 @@ def google_back(request: Request, code: str = "", state: str = "", db=Depends(ge
         request.session["google"] = {"sub": sub, "email": who["email"]}
         track.hit(db, "start")
         return leave(f"{base}/start/gender", _("Signed in as %(email)s. Six quick answers and you are in.", email=who["email"]))
+    # nobody has connected this Google account. If they go on to create a profile in this sitting, it is theirs to open with
+    request.session["google"] = {"sub": sub, "email": who["email"], "at": int(time.time())}     # kept for half an hour (onboard.create_from_wiz)
+    if who["name"] and not request.session.get("wiz"):
+        request.session["wiz"] = {"full_name": who["name"]}
     return leave(f"{base}/signin", _("No profile or login is connected to %(email)s yet.", email=who["email"]), "bad")
